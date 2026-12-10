@@ -262,23 +262,66 @@
 }
 
 /* Hero: a subtle drop of accent shadow on the right (replaces the pixel field).
-   Two soft, overlapping glows, like ink spreading in water. Lands out of a wider blur when the
-   visitor arrives (the intro sets data-landed); still with reduced motion. */
-.hero-drop {
-  background:
-    radial-gradient(ellipse 30% 38% at 80% 42%, rgb(255 59 18 / 0.32), transparent 70%),
-    radial-gradient(ellipse 22% 26% at 70% 58%, rgb(255 59 18 / 0.18), transparent 70%);
-  filter: blur(40px);
+   Two soft glows drifting slowly on their own paths, like ink moving in water: a stronger one
+   and a fainter one. The pair lands out of a wider blur when the visitor arrives (the intro sets
+   data-landed). Reduced motion: both still. */
+.hero-drop::before,
+.hero-drop::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  will-change: transform;
+}
+/* The main shadow */
+.hero-drop::before {
+  width: 46vmax;
+  height: 40vmax;
+  top: 12%;
+  right: -6%;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.34), transparent);
+  animation: hero-drift-a 18s ease-in-out infinite alternate;
+}
+/* The fainter one, smaller and slower, drifting the other way */
+.hero-drop::after {
+  width: 30vmax;
+  height: 26vmax;
+  top: 42%;
+  right: 14%;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.16), transparent);
+  animation: hero-drift-b 26s ease-in-out infinite alternate;
+}
+@keyframes hero-drift-a {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(-6vmax, 4vmax) scale(1.08);
+  }
+  100% {
+    transform: translate(-2vmax, -5vmax) scale(0.95);
+  }
+}
+@keyframes hero-drift-b {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(7vmax, -5vmax) scale(0.92);
+  }
+  100% {
+    transform: translate(3vmax, 4vmax) scale(1.1);
+  }
 }
 @keyframes hero-drop {
   from {
     opacity: 0;
-    filter: blur(90px);
+    filter: blur(40px);
     scale: 0.85;
   }
   to {
     opacity: 1;
-    filter: blur(40px);
+    filter: blur(0);
     scale: 1;
   }
 }
@@ -286,6 +329,8 @@ html[data-landed] .hero-drop {
   animation: hero-drop 1.6s ease-out 0.1s backwards;
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero-drop::before,
+  .hero-drop::after,
   html[data-landed] .hero-drop {
     animation: none;
   }
