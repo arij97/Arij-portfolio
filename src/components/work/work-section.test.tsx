@@ -46,13 +46,9 @@ test("every featured project tells its full Blur → Explore → Focus story", (
   }
 });
 
-test("the second featured card mirrors the first: preview on the right from md up", () => {
+test("every project has one screenshot slot", () => {
   render(<WorkSection />);
-  const [first, second] = PROJECTS.filter((x) => x.weight === "featured");
-  const firstPreview = within(screen.getByRole("article", { name: first.title })).getByTestId("work-preview");
-  const secondPreview = within(screen.getByRole("article", { name: second.title })).getByTestId("work-preview");
-  expect(firstPreview.className).not.toContain("md:order-last");
-  expect(secondPreview.className).toContain("md:order-last");
+  expect(screen.getAllByTestId("work-preview")).toHaveLength(PROJECTS.length);
 });
 
 test("every project says its case study is coming, honestly, and isn't a dead link", () => {
@@ -81,50 +77,76 @@ test("decorative previews are hidden from screen readers", () => {
   }
 });
 
-describe("blur to focus on every card", () => {
-  test("medium cards tell a mini Blur → Focus story", () => {
+describe("the focus reel", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** matchMedia: wide screen, reduced motion */
+  function media({ wide, reduced }: { wide: boolean; reduced: boolean }) {
+    vi.stubGlobal("matchMedia", (q: string) => ({
+      matches: q.includes("reduce") ? reduced : q.includes("min-width") ? wide : false,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  }
+
+  test("medium and compact projects tell a short Blur → Focus story", () => {
     render(<WorkSection />);
-    for (const p of PROJECTS.filter((x) => x.weight === "medium")) {
+    for (const p of PROJECTS.filter((x) => x.weight !== "featured")) {
       const card = screen.getByRole("article", { name: p.title });
       expect(within(card).getByText("Blur")).toBeInTheDocument();
-      expect(within(card).getByText("Focus")).toBeInTheDocument();
-      expect(within(card).getByText(p.blur)).toBeInTheDocument();
+      expect(within(card).queryByText("Explore")).toBeNull();
       expect(within(card).getByText(p.focus)).toBeInTheDocument();
     }
   });
 
-  test("cards start sharp (no JS = never stuck blurred), then sharpen into view once seen", () => {
-    // One observer per card: remember which callback watches which element.
-    const watchers = new Map<Element, () => void>();
-    const trigger = (el: Element) => watchers.get(el)?.();
-    class FakeIO {
-      constructor(private cb: IntersectionObserverCallback) {}
-      observe(el: Element) {
-        watchers.set(el, () =>
-          this.cb([{ isIntersecting: true, target: el } as IntersectionObserverEntry], this as never),
-        );
-      }
-      unobserve() {}
-      disconnect() {}
-    }
-    vi.stubGlobal("IntersectionObserver", FakeIO);
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
-
+  test("importance shows: the two featured projects lead, bigger, with the full story", () => {
     render(<WorkSection />);
-    const card = screen.getByRole("article", { name: PROJECTS[0].title });
-    // After mount, waiting to come into view: out of focus
-    expect(card).toHaveAttribute("data-focus", "out");
-    // Scrolled into view: in focus, and stays that way
-    act(() => trigger(card));
-    expect(card).toHaveAttribute("data-focus", "in");
-    vi.unstubAllGlobals();
+    const featured = screen.getAllByRole("article").filter((a) => a.dataset.weight === "featured");
+    expect(featured.map((a) => a.getAttribute("aria-labelledby"))).toEqual(["work-0", "work-1"]);
+    for (const a of featured) {
+      expect(within(a).getByText(/Featured/)).toBeInTheDocument();
+      expect(within(a).getByRole("heading").className).toContain("lg:text-5xl");
+    }
+    const others = screen.getAllByRole("article").filter((a) => a.dataset.weight !== "featured");
+    for (const a of others) expect(within(a).getByRole("heading").className).not.toContain("lg:text-5xl");
   });
 
-  test("reduced motion: cards are simply sharp", () => {
-    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+  test("no JS or reduced motion: a plain list, every project sharp", () => {
+    media({ wide: true, reduced: true });
     render(<WorkSection />);
-    expect(screen.getByRole("article", { name: PROJECTS[0].title })).toHaveAttribute("data-focus", "in");
-    vi.unstubAllGlobals();
+    const reel = screen.getByTestId("work-reel");
+    expect(reel).toHaveAttribute("data-mode", "list");
+    expect(screen.queryByTestId("reel-run")).toBeNull();
+    for (const a of screen.getAllByRole("article")) expect(a).not.toHaveAttribute("data-sharp", "false");
+  });
+
+  test("wide screens: the section pins and projects slide past, the first one sharp, counter 01 / 05", () => {
+    media({ wide: true, reduced: false });
+    render(<WorkSection />);
+    expect(screen.getByTestId("work-reel")).toHaveAttribute("data-mode", "reel");
+    expect(screen.getByTestId("reel-run")).toBeInTheDocument();
+    expect(screen.getByTestId("reel-counter")).toHaveTextContent("01 / 05");
+    const [first, second] = screen.getAllByRole("article");
+    expect(first).toHaveAttribute("data-sharp", "true");
+    expect(second).toHaveAttribute("data-sharp", "false");
+  });
+
+  test("keyboard: tabbing into a later project scrolls the page to bring it to the middle", () => {
+    media({ wide: true, reduced: false });
+    const scrollTo = vi.fn();
+    vi.stubGlobal("scrollTo", scrollTo);
+    render(<WorkSection />);
+    const card = screen.getByRole("article", { name: PROJECTS[3].title });
+    act(() => within(card).getByRole("button").focus());
+    expect(scrollTo).toHaveBeenCalled();
+  });
+
+  test("phones: a swipe row you can also reach and scroll with the keyboard", () => {
+    media({ wide: false, reduced: false });
+    render(<WorkSection />);
+    expect(screen.getByTestId("work-reel")).toHaveAttribute("data-mode", "swipe");
+    const row = screen.getByRole("region", { name: "Projects, swipe sideways" });
+    expect(row).toHaveAttribute("tabindex", "0");
   });
 });
 

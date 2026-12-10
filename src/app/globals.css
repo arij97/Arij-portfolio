@@ -792,3 +792,36 @@ html {
     transition: none;
   }
 }
+
+/* Selected work focus reel (src/components/work/work-reel.tsx). --d = distance from the middle
+   (0 sharp … 1.5 soft), set per frame while scrolling. Only the middle project is framed in red. */
+.reel-slide {
+  --d: 0;
+  filter: blur(calc(var(--d) * 6px));
+  scale: calc(1 - min(var(--d), 1) * 0.08);
+  transform-origin: center;
+}
+[data-mode="swipe"] .reel-slide {
+  filter: blur(calc(var(--d) * 3px));
+}
+[data-mode="reel"] .reel-slide[data-sharp="false"] {
+  pointer-events: none;
+}
+.reel-slide .reel-shot {
+  outline: 2px solid transparent;
+  outline-offset: 8px;
+  transition: outline-color 0.5s ease-out;
+}
+.reel-slide[data-sharp="true"] .reel-shot {
+  outline-color: var(--color-brand);
+}
+.reel-slide[data-sharp="false"] .work-shot-img {
+  filter: grayscale(1);
+  scale: 1.05;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-slide {
+    filter: none;
+    scale: none;
+  }
+}
