@@ -94,3 +94,24 @@ describe("focus frame: words blur, the square stays sharp", () => {
     expect(headline()).toHaveAttribute("data-blurred", "false");
   });
 });
+
+describe("accent shadow drop, on the right", () => {
+  test("replaces the pixel field: a soft #ff3b12 drop, decorative only", () => {
+    render(<Hero />);
+    expect(screen.queryByTestId("pixel-field")).toBeNull();
+    const drop = screen.getByTestId("hero-drop");
+    expect(drop).toHaveAttribute("aria-hidden", "true");
+    expect(drop).toHaveClass("hero-drop", "pointer-events-none");
+  });
+
+  test("the headline stays simple: no shadow copy of the text", () => {
+    render(<Hero />);
+    expect(screen.queryByTestId("hero-shadow")).toBeNull();
+    expect(screen.getByTestId("hero-drop").textContent).toBe("");
+  });
+});
+
+test("headline is bigger: up to 11rem on wide screens", () => {
+  render(<Hero />);
+  expect(screen.getByRole("heading", { level: 2 }).className).toContain("text-[clamp(4rem,14vw,11rem)]");
+});

@@ -1,16 +1,22 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { cellsBetween, trailAlpha, type Cell } from "./pixel-math";
+import { trailAlpha } from "./pixel-math";
 
-const ACCENT = "#ff3b12";
-const CELL = 28; // px, same grid size as the hero's pixel field
-const LIFE = 700; // ms for a cell to fade out
-/** Opacity of the newest cell: subtle on both the black and white sections. */
-export const TRAIL_OPACITY = 0.22;
+const ACCENT = "255, 59, 18"; // #ff3b12
+const LIFE = 650; // ms for a shadow to fade out
+const SPACING = 10; // px between shadow stamps, so fast moves stay smooth
+const MAX_SPOTS = 80;
+/** Radius of each soft shadow, in px: round and blurred, no hard edges. */
+export const TRAIL_RADIUS = 64;
+/** Opacity at the centre of the newest shadow: subtle on both the black and white sections. */
+export const TRAIL_OPACITY = 0.12;
+
+type Spot = { x: number; y: number; born: number };
 
 /**
- * Site-wide, subtle cursor trail: linked #ff3b12 cells that fade out behind a mouse.
+ * Site-wide, subtle cursor trail: a soft #ff3b12 shadow that follows a mouse with a little lag
+ * and fades out when it stops. Blur to focus, in miniature: the cursor's wake is out of focus.
  * Fixed over the page (above content, below the header and assistant), never catches clicks.
  * Off for touch and with reduced motion; hidden from screen readers.
  */
@@ -23,8 +29,8 @@ export function CursorTrail() {
     if (!canvas || !ctx) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const trail = new Map<string, { cell: Cell; born: number }>();
-    let last: Cell | null = null;
+    const spots: Spot[] = [];
+    let last: { x: number; y: number } | null = null;
     let frame = 0;
 
     const schedule = () => {
@@ -42,34 +48,46 @@ export function CursorTrail() {
       }
       ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx!.clearRect(0, 0, w, h);
-      ctx!.fillStyle = ACCENT;
       const now = performance.now();
-      for (const [key, { cell, born }] of trail) {
-        const a = TRAIL_OPACITY * trailAlpha(now - born, LIFE);
-        if (a <= 0) {
-          trail.delete(key);
-          continue;
-        }
-        ctx!.globalAlpha = a;
-        // Exact cells on whole pixels: overlapping translucent cells would show as grid lines
-        ctx!.fillRect(cell[0] * CELL, cell[1] * CELL, CELL, CELL);
+      while (spots.length && trailAlpha(now - spots[0].born, LIFE) <= 0) spots.shift();
+      for (const { x, y, born } of spots) {
+        const age = trailAlpha(now - born, LIFE);
+        // Older shadows spread a little wider as they fade: they drift out of focus
+        const r = TRAIL_RADIUS * (1.3 - 0.3 * age);
+        const g = ctx!.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(${ACCENT}, ${TRAIL_OPACITY * age})`);
+        g.addColorStop(1, `rgba(${ACCENT}, 0)`);
+        ctx!.fillStyle = g;
+        ctx!.fillRect(x - r, y - r, r * 2, r * 2);
       }
-      ctx!.globalAlpha = 1;
-      if (trail.size > 0) schedule();
+      if (spots.length > 0) schedule();
     }
+
+    const stamp = (x: number, y: number, born: number) => {
+      spots.push({ x, y, born });
+      if (spots.length > MAX_SPOTS) spots.shift();
+    };
 
     const onPointer = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-      const cell: Cell = [Math.floor(e.clientX / CELL), Math.floor(e.clientY / CELL)];
       const born = performance.now();
-      for (const c of last ? cellsBetween(last, cell) : [cell]) {
-        trail.set(`${c[0]},${c[1]}`, { cell: c, born });
+      const p = { x: e.clientX, y: e.clientY };
+      if (!last) {
+        stamp(p.x, p.y, born);
+      } else {
+        // Fill the gap between events so a quick flick is a smooth smear, not dots
+        const dist = Math.hypot(p.x - last.x, p.y - last.y);
+        if (dist < SPACING) return;
+        const steps = Math.min(8, Math.floor(dist / SPACING));
+        for (let i = 1; i <= steps; i++) {
+          stamp(last.x + ((p.x - last.x) * i) / steps, last.y + ((p.y - last.y) * i) / steps, born);
+        }
       }
-      last = cell;
+      last = p;
       schedule();
     };
     const reset = () => {
-      last = null; // scrolling or leaving the window: don't bridge across the jump
+      last = null; // scrolling or leaving the window: don't smear across the jump
     };
 
     window.addEventListener("pointermove", onPointer, { passive: true });

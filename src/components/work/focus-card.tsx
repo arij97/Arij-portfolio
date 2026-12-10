@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type RefObject } from "react";
 
 /**
- * An <article> that comes into focus as it scrolls into view: blur → focus, once.
- * - Server render / no JS: no data-focus, so it's simply sharp (never stuck blurred).
+ * Blur → focus, once, as an element scrolls into view. Returns the value for `data-focus`.
+ * - Server render / no JS: undefined, so it's simply sharp (never stuck blurred).
  * - Reduced motion: "in" straight away.
  * - Otherwise: "out" until it's 15% visible, then "in" for good.
  * Styles live in globals.css ([data-focus]).
  */
-export function FocusCard(props: ComponentProps<"article">) {
-  const ref = useRef<HTMLElement>(null);
+export function useComesIntoFocus(ref: RefObject<Element | null>): "in" | "out" | undefined {
   const [focus, setFocus] = useState<"in" | "out" | undefined>(undefined);
 
   useEffect(() => {
@@ -33,7 +32,14 @@ export function FocusCard(props: ComponentProps<"article">) {
     );
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+  }, [ref]);
 
+  return focus;
+}
+
+/** An <article> that comes into focus as it scrolls into view (see useComesIntoFocus). */
+export function FocusCard(props: ComponentProps<"article">) {
+  const ref = useRef<HTMLElement>(null);
+  const focus = useComesIntoFocus(ref);
   return <article ref={ref} data-focus={focus} {...props} />;
 }

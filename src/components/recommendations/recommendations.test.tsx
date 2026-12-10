@@ -58,3 +58,42 @@ test("the button has a 44px touch target", () => {
     expect(b.className).toContain("min-h-11");
   }
 });
+
+describe("blur to focus while scrolling", () => {
+  test("the black section is a sheet that rises over the off-white Work section", () => {
+    render(<Recommendations />);
+    const section = screen.getByRole("region", { name: "Recommendations" });
+    expect(section).toHaveClass("rec-sheet", "bg-black");
+    expect(section.parentElement).toHaveClass("bg-neutral-50");
+  });
+
+  test("the heading writes in letter by letter, but is read as one word", () => {
+    render(<Recommendations />);
+    const heading = screen.getByRole("heading", { level: 2, name: "Recommendations" });
+    const letters = heading.querySelectorAll(".rec-letter");
+    expect(letters).toHaveLength("Recommendations".length);
+    expect(letters[0].parentElement).toHaveAttribute("aria-hidden");
+  });
+
+  test("the heading starts sharp (no JS = never stuck blurred)", () => {
+    render(<Recommendations />);
+    // Before the observer runs in a browser, nothing marks it out of focus
+    const heading = screen.getByRole("heading", { level: 2, name: "Recommendations" });
+    expect(heading.closest('[data-focus="out"]')).toBeNull();
+  });
+
+  test("cards come into focus one after another", () => {
+    render(<Recommendations />);
+    const delays = screen.getAllByRole("article").map((a) => a.style.transitionDelay);
+    expect(delays).toEqual(["0ms", "150ms", "300ms"]);
+  });
+
+  test("pull quotes sharpen word by word, but screen readers hear one sentence", () => {
+    render(<Recommendations />);
+    const quote = screen.getAllByRole("article")[0].querySelector("blockquote")!;
+    expect(quote.querySelector(".sr-only")).toHaveTextContent(RECOMMENDATIONS[0].pull);
+    const words = quote.querySelectorAll(".rec-word");
+    expect(words.length).toBe(RECOMMENDATIONS[0].pull.split(" ").length);
+    expect(words[0].parentElement).toHaveAttribute("aria-hidden");
+  });
+});

@@ -1,18 +1,21 @@
 "use client";
 
-import { useId, useState } from "react";
-import { FocusCard } from "@/components/work/focus-card";
+import { useId, useRef, useState, type CSSProperties } from "react";
+import { FocusCard, useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import { RECOMMENDATIONS, type Recommendation } from "./recommendations-data";
 
 const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const HEADING = "Recommendations";
+/** Cards come into focus one after another (ms). */
+const CARD_STAGGER = 150;
 
 /**
  * One focus quote: the pulled-out line big, who said it, and the full text behind a disclosure.
  * Blur to focus: the card sharpens into view as it scrolls in (FocusCard), and opening it
  * brings the whole recommendation into focus.
  */
-function Quote({ rec }: { rec: Recommendation }) {
+function Quote({ rec, index }: { rec: Recommendation; index: number }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
 
@@ -20,13 +23,24 @@ function Quote({ rec }: { rec: Recommendation }) {
     <FocusCard
       aria-label={`Recommendation from ${rec.name}`}
       className="flex flex-col gap-6 border-t border-white/15 pt-6"
+      style={{ transitionDelay: `${index * CARD_STAGGER}ms`, "--card-delay": `${index * CARD_STAGGER}ms` } as CSSProperties}
     >
-      {/* The one accent: a big opening mark */}
-      <span aria-hidden="true" className="font-display -mb-6 text-6xl leading-none font-extrabold text-brand">
+      {/* The one accent: a big opening mark. It lands first, then the words sharpen in. */}
+      <span aria-hidden="true" className="rec-mark font-display -mb-6 text-6xl leading-none font-extrabold text-brand">
         “
       </span>
       <blockquote className="text-xl leading-snug text-foreground sm:text-2xl">
-        <p>{rec.pull}</p>
+        <p>
+          {/* Screen readers hear one sentence; the words are visual only */}
+          <span className="sr-only">{rec.pull}</span>
+          <span aria-hidden="true">
+            {rec.pull.split(" ").map((word, i) => (
+              <span key={i} className="rec-word inline-block" style={{ "--i": i } as CSSProperties}>
+                {word}&nbsp;
+              </span>
+            ))}
+          </span>
+        </p>
       </blockquote>
 
       <div className="flex items-center gap-3">
@@ -80,28 +94,46 @@ function Quote({ rec }: { rec: Recommendation }) {
   );
 }
 
-/** Recommendations, right under Selected work: three focus quotes on black. */
+/**
+ * Recommendations, right under Selected work: three focus quotes on black.
+ * Arrival, blur to focus: the black sheet rises over the off-white Work section as you scroll
+ * (scroll-driven, globals.css .rec-sheet), the heading writes in letter by letter, and the
+ * cards come into focus one after another. Reduced motion: all simply sharp.
+ */
 export function Recommendations() {
+  const head = useRef<HTMLDivElement>(null);
+  const headFocus = useComesIntoFocus(head);
+
   return (
-    <section
-      id="recommendations"
-      aria-labelledby="recommendations-heading"
-      className="relative z-20 scroll-mt-20 bg-black px-4 py-24 text-foreground sm:px-10 sm:py-32"
-    >
-      <div className="mb-14 grid gap-3">
-        <p className={cn(label, "text-muted-foreground")}>In their words</p>
-        <h2
-          id="recommendations-heading"
-          className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
-        >
-          Recommendations
-        </h2>
-      </div>
-      <div className="grid items-start gap-14 lg:grid-cols-3 lg:gap-10">
-        {RECOMMENDATIONS.map((rec) => (
-          <Quote key={rec.name} rec={rec} />
-        ))}
-      </div>
-    </section>
+    // Off-white behind the sheet, so its rounded top edge shows against Work while it rises
+    <div className="relative z-20 bg-neutral-50">
+      <section
+        id="recommendations"
+        aria-labelledby="recommendations-heading"
+        className="rec-sheet relative scroll-mt-20 bg-black px-4 py-24 text-foreground sm:px-10 sm:py-32"
+      >
+        <div ref={head} data-focus={headFocus} className="rec-head mb-14 grid gap-3">
+          <p className={cn(label, "text-muted-foreground")}>In their words</p>
+          <h2
+            id="recommendations-heading"
+            className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
+          >
+            <span className="sr-only">{HEADING}</span>
+            <span aria-hidden="true">
+              {[...HEADING].map((ch, i) => (
+                <span key={i} className="rec-letter inline-block" style={{ "--i": i } as CSSProperties}>
+                  {ch}
+                </span>
+              ))}
+            </span>
+          </h2>
+        </div>
+        <div className="grid items-start gap-14 lg:grid-cols-3 lg:gap-10">
+          {RECOMMENDATIONS.map((rec, i) => (
+            <Quote key={rec.name} rec={rec} index={i} />
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

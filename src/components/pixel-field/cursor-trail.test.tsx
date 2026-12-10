@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { CursorTrail, TRAIL_OPACITY } from "./cursor-trail";
-import { PixelField } from "./pixel-field";
+import { CursorTrail, TRAIL_OPACITY, TRAIL_RADIUS } from "./cursor-trail";
 
 const listeners = () => {
   const spy = vi.spyOn(window, "addEventListener");
@@ -24,8 +23,12 @@ test("decorative, fixed over the whole page, never blocks clicks", () => {
   expect(canvas).toHaveClass("pointer-events-none", "fixed", "inset-0");
 });
 
-test("subtle: newest cells stay well under a quarter opacity", () => {
+test("subtle: the shadow's core stays well under a quarter opacity", () => {
   expect(TRAIL_OPACITY).toBeLessThanOrEqual(0.25);
+});
+
+test("a soft shadow, not pixels: wide and round, much bigger than a grid cell", () => {
+  expect(TRAIL_RADIUS).toBeGreaterThanOrEqual(48);
 });
 
 test("follows the mouse when motion is allowed", () => {
@@ -39,12 +42,5 @@ test("off with reduced motion: no pointer listener at all", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
   const count = listeners();
   render(<CursorTrail />);
-  expect(count()).toBe(0);
-});
-
-test("the hero field no longer has its own trail (one cursor effect site-wide)", () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  const count = listeners();
-  render(<PixelField />);
   expect(count()).toBe(0);
 });

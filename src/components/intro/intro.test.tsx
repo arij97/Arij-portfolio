@@ -34,6 +34,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.documentElement.style.overflow = "";
+  delete document.documentElement.dataset.landed;
 });
 
 const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000 + 20));
@@ -106,6 +107,8 @@ describe("landing", () => {
     wait(ENTER_DURATION);
     expect(intro()).toBeNull();
     expect(screen.getByRole("region", { name: "Hero" })).toHaveFocus();
+    // The hero's own arrival animation can start now
+    expect(document.documentElement).toHaveAttribute("data-landed");
   });
 
   test("scrolling is blocked during the intro and comes back after", () => {

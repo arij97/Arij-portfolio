@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { PixelField } from "@/components/pixel-field/pixel-field";
 import { cn } from "@/lib/utils";
 
 /** Shared by the real headline and its sharp, clipped copy so they line up exactly. */
 const HEADLINE =
-  "font-display text-[clamp(3.5rem,12vw,8rem)] leading-[0.88] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
+  "font-display text-[clamp(4rem,14vw,11rem)] leading-[0.88] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
 const FACTS = [
   "Design Engineer · ClearCompany",
@@ -65,9 +64,14 @@ export function Hero() {
       aria-label="Hero"
       className="relative z-20 outline-none flex min-h-svh flex-col justify-end bg-black px-4 pt-28 pb-16 sm:px-10 sm:pb-20"
     >
-      {/* Accent grid behind everything: shaded field in the empty space + cursor trail.
-          The text below is positioned so it always draws above it. */}
-      <PixelField className="absolute inset-0" />
+      {/* A drop of accent shadow on the right, in the empty space: soft, blurred, subtle.
+          Out of focus on purpose, so the sharp headline is the focus. Settles in on landing
+          (globals.css .hero-drop). The text below is positioned so it draws above it. */}
+      <div
+        data-testid="hero-drop"
+        aria-hidden="true"
+        className="hero-drop pointer-events-none absolute inset-0 overflow-hidden"
+      />
       {/* w-fit: the hover area is the words themselves, not the empty space beside them */}
       <div ref={wrap} className="relative w-fit">
         <h2

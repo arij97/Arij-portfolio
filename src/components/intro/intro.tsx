@@ -146,6 +146,8 @@ export function Intro() {
   // Gone: land at the top, hand focus to the hero.
   useEffect(() => {
     if (phase !== "gone") return;
+    // Lets the hero play its own arrival (its accent shadow settles in)
+    document.documentElement.dataset.landed = "";
     window.scrollTo?.(0, 0);
     document.getElementById("hero")?.focus({ preventScroll: true });
   }, [phase]);

@@ -260,3 +260,95 @@
     text-shadow: 0 0 12px rgb(255 59 18 / 0.6);
   }
 }
+
+/* Hero: a subtle drop of accent shadow on the right (replaces the pixel field).
+   Two soft, overlapping glows, like ink spreading in water. Lands out of a wider blur when the
+   visitor arrives (the intro sets data-landed); still with reduced motion. */
+.hero-drop {
+  background:
+    radial-gradient(ellipse 30% 38% at 80% 42%, rgb(255 59 18 / 0.32), transparent 70%),
+    radial-gradient(ellipse 22% 26% at 70% 58%, rgb(255 59 18 / 0.18), transparent 70%);
+  filter: blur(40px);
+}
+@keyframes hero-drop {
+  from {
+    opacity: 0;
+    filter: blur(90px);
+    scale: 0.85;
+  }
+  to {
+    opacity: 1;
+    filter: blur(40px);
+    scale: 1;
+  }
+}
+html[data-landed] .hero-drop {
+  animation: hero-drop 1.6s ease-out 0.1s backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-landed] .hero-drop {
+    animation: none;
+  }
+}
+
+/* Recommendations: blur to focus on arrival (see src/components/recommendations). */
+/* 1. The black sheet rises over Work as you scroll: rounded, slightly small and soft → full and sharp.
+      Scroll-driven, so it follows the scroll both ways. Browsers without it: simply sharp. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes rec-sheet {
+      from {
+        border-radius: 48px 48px 0 0;
+        scale: 0.94;
+        filter: blur(6px);
+      }
+      to {
+        border-radius: 0;
+        scale: 1;
+        filter: blur(0);
+      }
+    }
+    .rec-sheet {
+      transform-origin: 50% 0;
+      animation: rec-sheet linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60vh;
+    }
+  }
+}
+/* 2. Heading letters, quote mark and quote words sharpen in once seen ([data-focus] from JS:
+      no JS means no attribute, so never stuck blurred). */
+.rec-letter,
+.rec-word,
+.rec-mark {
+  transition:
+    opacity 0.6s ease-out,
+    filter 0.6s ease-out,
+    translate 0.6s ease-out;
+}
+.rec-letter {
+  transition-delay: calc(var(--i) * 35ms);
+}
+.rec-mark {
+  transition-delay: var(--card-delay, 0ms);
+}
+.rec-word {
+  transition-delay: calc(var(--card-delay, 0ms) + 200ms + var(--i) * 30ms);
+}
+[data-focus="out"] .rec-letter,
+[data-focus="out"] .rec-word {
+  opacity: 0;
+  filter: blur(8px);
+}
+[data-focus="out"] .rec-mark {
+  opacity: 0;
+  filter: blur(8px);
+  translate: 0 -12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-letter,
+  .rec-word,
+  .rec-mark {
+    transition: none;
+  }
+}
