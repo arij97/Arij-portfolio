@@ -1,3 +1,4 @@
+import { wgslTurbopackRule } from "@vgpu/wgsl/next";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -10,6 +11,8 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+      // WGSL shaders for the intro triangle, compiled by vgpu's own loader.
+      "*.wgsl": wgslTurbopackRule(),
     },
   },
 };
