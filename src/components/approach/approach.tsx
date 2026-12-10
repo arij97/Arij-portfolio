@@ -12,7 +12,7 @@ const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
  *
  * Focus pull, blur to focus: like a camera pulling focus down the process, only the step in the
  * middle of the screen is sharp; the others sit blurred and dim (globals.css [data-pull]).
- * Desktop: the heading and a rail stay pinned on the left, and the hollow #ff3b12 square slides
+ * Desktop: the heading and a rail stay pinned on the left, and the hollow #f0251d square slides
  * down the rail to the step in focus. Phones: steps stack, each sharpens as it reaches the middle.
  * No JS, no IntersectionObserver or reduced motion: every step is simply sharp.
  */

@@ -51,7 +51,7 @@
 }
 
 :root {
-  --accent-brand: #ff3b12;
+  --accent-brand: #f0251d;
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -87,7 +87,7 @@
 }
 
 .dark {
-  --accent-brand: #ff3b12;
+  --accent-brand: #f0251d;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -253,7 +253,7 @@
   height: 40vmax;
   top: 12%;
   right: -6%;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.45), transparent);
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.45), transparent);
   animation: hero-drift-a 6s ease-in-out infinite alternate;
 }
 /* The fainter one, smaller and slower, drifting the other way */
@@ -262,7 +262,7 @@
   height: 26vmax;
   top: 42%;
   right: 14%;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.22), transparent);
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.22), transparent);
   animation: hero-drift-b 8s ease-in-out infinite alternate;
 }
 @keyframes hero-drift-a {
@@ -390,7 +390,7 @@ html[data-landed] .hero-drop {
   height: 30vmax;
   top: 10%;
   left: 8%;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.28), transparent);
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.28), transparent);
   animation: hero-drift-b 14s ease-in-out infinite alternate;
 }
 .rec-glow::after {
@@ -398,7 +398,7 @@ html[data-landed] .hero-drop {
   height: 24vmax;
   bottom: 0;
   right: 6%;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.14), transparent);
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.14), transparent);
   animation: hero-drift-a 18s ease-in-out infinite alternate;
 }
 /* Hover focus: the card under the mouse (or holding keyboard focus) stays sharp, the others
@@ -479,7 +479,7 @@ html[data-landed] .hero-drop {
   height: 22vmax;
   top: 0;
   left: 0;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.35), transparent);
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.35), transparent);
   animation: toolkit-drift-a 14s ease-in-out infinite alternate;
 }
 .toolkit-glow::after {
@@ -487,7 +487,7 @@ html[data-landed] .hero-drop {
   height: 18vmax;
   bottom: 0;
   right: 0;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.18), transparent);
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.18), transparent);
   animation: toolkit-drift-b 18s ease-in-out infinite alternate;
 }
 @keyframes toolkit-drift-a {
@@ -518,7 +518,7 @@ html[data-landed] .hero-drop {
 @media (hover: hover) {
   .toolkit-tile:hover {
     translate: 0 -4px;
-    border-color: rgb(255 59 18 / 0.7);
+    border-color: rgb(240 37 29 / 0.7);
     background-color: rgb(255 255 255 / 0.1);
   }
 }
@@ -551,7 +551,7 @@ html[data-landed] .hero-drop {
 @media (hover: hover) {
   .toolkit-chip:hover {
     translate: 0 -3px;
-    border-color: rgb(255 59 18 / 0.7);
+    border-color: rgb(240 37 29 / 0.7);
   }
 }
 @media (prefers-reduced-motion: reduce) {

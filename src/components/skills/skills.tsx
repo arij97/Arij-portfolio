@@ -82,7 +82,7 @@ function ToolChip({ tool, index }: { tool: GroupTool; index: number }) {
 
 /**
  * Daily toolkit: the tools, made obvious. AI tools lead as frosted-glass tiles (glassmorphism)
- * over a moving #ff3b12 glow, each saying what it's for; the rest follow as frosted chips with
+ * over a moving #f0251d glow, each saying what it's for; the rest follow as frosted chips with
  * their logos (or initials), grouped into Design, Build and Collaborate.
  * Blur to focus: the tiles sharpen in one after another once seen; hovering one lifts it and
  * brightens its edge. Reduced motion: still glow, tiles simply sharp.

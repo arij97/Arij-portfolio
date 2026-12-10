@@ -140,7 +140,7 @@ function Compact({ project, index }: { project: Project; index: number }) {
 /**
  * Selected work, ranked: two featured projects, two medium, one compact.
  * A light section (off-white): muted text is neutral-600 for AA contrast on white,
- * and the accent appears only as the #1 project's square (small #ff3b12 text fails on white).
+ * and the accent appears only as the #1 project's square (small #f0251d text fails on white).
  */
 export function WorkSection() {
   const featured = PROJECTS.filter((p) => p.weight === "featured");

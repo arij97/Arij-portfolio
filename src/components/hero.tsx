@@ -12,7 +12,7 @@ const FACTS = [
 
 /**
  * Hero, right after the intro hands off. Intro copy is Arij's own; facts line from the CV.
- * The headline has a focus frame (FocusHeading): a hollow #ff3b12 square follows the mouse,
+ * The headline has a focus frame (FocusHeading): a hollow #f0251d square follows the mouse,
  * the words blur and only what's inside the square stays sharp.
  */
 export function Hero() {

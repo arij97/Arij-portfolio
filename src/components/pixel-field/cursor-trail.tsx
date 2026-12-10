@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { trailAlpha } from "./pixel-math";
 
-const ACCENT = "255, 59, 18"; // #ff3b12
+const ACCENT = "240, 37, 29"; // #f0251d
 const LIFE = 650; // ms for a shadow to fade out
 const SPACING = 5; // px between shadow stamps, so fast moves stay smooth
 const MAX_SPOTS = 140;
@@ -15,7 +15,7 @@ export const TRAIL_OPACITY = 0.08;
 type Spot = { x: number; y: number; born: number };
 
 /**
- * Site-wide, subtle cursor trail: a soft #ff3b12 shadow that follows a mouse with a little lag
+ * Site-wide, subtle cursor trail: a soft #f0251d shadow that follows a mouse with a little lag
  * and fades out when it stops. Blur to focus, in miniature: the cursor's wake is out of focus.
  * Fixed over the page (above content, below the header and assistant), never catches clicks.
  * Off for touch and with reduced motion; hidden from screen readers.

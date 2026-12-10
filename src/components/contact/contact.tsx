@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { AVAILABILITY, BEHANCE, CLOSING, CV_URL, EMAIL, LINKEDIN } from "./contact-data";
 
 const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
-/** Black on #ff3b12 is 5.9:1 (AA). Focus ring in black so it shows on the accent. */
+/** Black on #f0251d is 5.0:1 (AA). Focus ring in black so it shows on the accent. */
 const focusRing = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
 function ExternalLink({ href, children }: { href: string; children: string }) {

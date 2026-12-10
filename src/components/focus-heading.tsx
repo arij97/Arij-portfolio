@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 import { cn } from "@/lib/utils";
 
 /**
- * A heading with a focus frame: a hollow #ff3b12 square follows the mouse over the words.
+ * A heading with a focus frame: a hollow #f0251d square follows the mouse over the words.
  * While it does, the words blur and only what's inside the square stays sharp.
  * Decorative and mouse/pen only: touch never blurs, screen readers hear the heading once.
  * Used by the hero headline and the Recommendations heading.

@@ -96,7 +96,7 @@ describe("focus frame: words blur, the square stays sharp", () => {
 });
 
 describe("accent shadow drop, on the right", () => {
-  test("replaces the pixel field: a soft #ff3b12 drop, decorative only", () => {
+  test("replaces the pixel field: a soft #f0251d drop, decorative only", () => {
     render(<Hero />);
     expect(screen.queryByTestId("pixel-field")).toBeNull();
     const drop = screen.getByTestId("hero-drop");
