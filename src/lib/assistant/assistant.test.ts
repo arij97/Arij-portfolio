@@ -1,4 +1,5 @@
 import { RECOMMENDATIONS } from "@/components/recommendations/recommendations-data";
+import { AI_TOOLS, AREAS, TOOLS } from "@/components/skills/skills-data";
 import { KNOWLEDGE, SYSTEM_PROMPT } from "./knowledge";
 import { LIMITS, createRateLimiter, validateChat } from "./limits";
 
@@ -13,6 +14,12 @@ describe("knowledge: public facts only", () => {
       expect(KNOWLEDGE).toContain(`${r.name} (${r.role}; ${r.relationship})`);
       for (const para of r.text) expect(KNOWLEDGE).toContain(para);
     }
+  });
+  test("knows the same capabilities as the Skills section", () => {
+    for (const a of AREAS) expect(KNOWLEDGE).toContain(`${a.title}: ${a.skills.join(", ")}`);
+  });
+  test("knows the same tools as the Daily toolkit, including Granola and vibe coding", () => {
+    for (const t of [...AI_TOOLS.map((x) => x.name), ...TOOLS]) expect(KNOWLEDGE).toContain(t);
   });
   test("never includes the phone number or age from the CV", () => {
     expect(KNOWLEDGE).not.toMatch(/\+216|22-601-376|28[ -]year/i);

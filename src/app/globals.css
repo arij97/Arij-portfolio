@@ -464,3 +464,26 @@ html[data-landed] .hero-drop {
     transition: none;
   }
 }
+
+/* Skills: blur to focus, sideways. Only the panel in the middle is sharp ([data-focus-on] is
+   set by JS, so no JS or reduced motion means everything is simply sharp). */
+.skills-panel {
+  transition:
+    filter 0.5s ease-out,
+    opacity 0.5s ease-out;
+}
+[data-focus-on] .skills-panel[data-active="false"] {
+  filter: blur(4px);
+  opacity: 0.35;
+}
+/* The focus square travels along the progress line */
+.skills-progress > span {
+  left: calc(var(--p) * (100% - 11px));
+  transition: left 0.2s linear;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skills-panel,
+  .skills-progress > span {
+    transition: none;
+  }
+}

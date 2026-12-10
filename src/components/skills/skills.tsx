@@ -1,0 +1,303 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { cn } from "@/lib/utils";
+import { AI_TOOLS, AREAS, TOOLS } from "./skills-data";
+
+const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+
+/** 0..1 progress of the pinned track, from the section's top (px, viewport-relative). */
+export function trackProgress(
+  sectionTop: number,
+  sectionHeight: number,
+  viewport: number,
+): number {
+  const run = sectionHeight - viewport;
+  return run <= 0 ? 0 : clamp01(-sectionTop / run);
+}
+
+/** Which panel is in focus at progress p: the one nearest the middle. */
+export const activeIndex = (p: number, n: number) =>
+  Math.round(clamp01(p) * (n - 1));
+
+/**
+ * Daily toolkit: the tools, made obvious. AI tools lead as accent tiles saying what each is for;
+ * the rest follow as chips. Accent tiles use black text (#ff3b12 + white would fail AA).
+ */
+function Toolkit() {
+  return (
+    <div className="grid gap-8 border-t border-white/10 px-4 py-20 sm:px-10 sm:py-24">
+      <div className="grid gap-3">
+        <p className={cn(label, "text-muted-foreground")}>
+          Prompt to prototype
+        </p>
+        <h3 className="font-display text-4xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
+          Daily toolkit
+        </h3>
+      </div>
+      <ul
+        aria-label="AI tools"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {AI_TOOLS.map((t) => (
+          <li
+            key={t.name}
+            className="grid content-between gap-6 bg-brand p-5 text-black sm:p-6"
+          >
+            <h4 className="font-display text-3xl leading-none font-extrabold uppercase [font-stretch:75%] sm:text-4xl">
+              {t.name}
+            </h4>
+            <p className="font-mono text-xs tracking-[0.12em] uppercase">
+              {t.use}
+            </p>
+          </li>
+        ))}
+      </ul>
+      <ul aria-label="Design and build tools" className="flex flex-wrap gap-2">
+        {TOOLS.map((t) => (
+          <li
+            key={t}
+            className="border border-white/25 px-4 py-2.5 text-base text-foreground"
+          >
+            {t}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Index of the panel whose centre is closest to `mid` (px along the row). */
+export function nearestToCentre(
+  centres: readonly number[],
+  mid: number,
+): number {
+  let best = 0;
+  centres.forEach((c, i) => {
+    if (Math.abs(c - mid) < Math.abs(centres[best] - mid)) best = i;
+  });
+  return best;
+}
+
+/**
+ * static — no JS yet, or reduced motion: a plain layout (grid on desktop, swipe row on phones), all sharp
+ * track  — desktop with motion: the section pins and the panels slide sideways as you scroll down
+ * swipe  — phones with motion: a row you swipe, each panel sharpening as it snaps to the centre
+ */
+type Mode = "static" | "track" | "swipe";
+
+/**
+ * Skills, organised by capability, on black. Blur to focus, sideways: only the panel in the
+ * middle is sharp; the ones coming and going are blurred and dim (globals.css .skills-panel).
+ */
+export function Skills() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const runRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLUListElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
+  const panelRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const [mode, setMode] = useState<Mode>("static");
+  const [active, setActive] = useState(0);
+
+  // Pick the mode, and switch if the window crosses the desktop breakpoint.
+  useEffect(() => {
+    if (!window.matchMedia) return;
+    const wide = window.matchMedia("(min-width: 768px)");
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const decide = () =>
+      setMode(reduced.matches ? "static" : wide.matches ? "track" : "swipe");
+    decide();
+    wide.addEventListener?.("change", decide);
+    reduced.addEventListener?.("change", decide);
+    return () => {
+      wide.removeEventListener?.("change", decide);
+      reduced.removeEventListener?.("change", decide);
+    };
+  }, []);
+
+  // Desktop: vertical scroll drives the sideways track.
+  useEffect(() => {
+    if (mode !== "track") return;
+    const trackEl = trackRef.current;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const run = runRef.current;
+      const track = trackRef.current;
+      if (!run || !track) return;
+      const p = trackProgress(
+        run.getBoundingClientRect().top,
+        run.offsetHeight,
+        window.innerHeight,
+      );
+      const max = Math.max(0, track.scrollWidth - window.innerWidth);
+      track.style.transform = `translate3d(${-p * max}px, 0, 0)`;
+      progressRef.current?.style.setProperty("--p", String(p));
+      setActive(activeIndex(p, AREAS.length));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (trackEl) trackEl.style.transform = "";
+    };
+  }, [mode]);
+
+  // Phones: the panel nearest the centre of the swipe row is in focus.
+  useEffect(() => {
+    if (mode !== "swipe") return;
+    const row = trackRef.current;
+    if (!row) return;
+    const update = () => {
+      const mid = row.scrollLeft + row.clientWidth / 2;
+      const centres = panelRefs.current.map((el) =>
+        el ? el.offsetLeft + el.offsetWidth / 2 : Infinity,
+      );
+      setActive(nearestToCentre(centres, mid));
+    };
+    row.addEventListener("scroll", update, { passive: true });
+    return () => row.removeEventListener("scroll", update);
+  }, [mode]);
+
+  const focusOn = mode === "track" || mode === "swipe";
+
+  return (
+    <section
+      ref={sectionRef}
+      id="skills"
+      aria-labelledby="skills-heading"
+      data-mode={mode}
+      data-focus-on={focusOn ? "" : undefined}
+      className="relative z-20 scroll-mt-20 bg-black text-foreground"
+    >
+      {/* Track mode: this run is tall enough that scrolling down slides all five panels past */}
+      <div
+        ref={runRef}
+        data-testid="skills-run"
+        style={
+          mode === "track"
+            ? { height: `${100 + (AREAS.length - 1) * 70}vh` }
+            : undefined
+        }
+      >
+        <div
+          className={cn(
+            mode === "track"
+              ? "sticky top-0 flex h-svh flex-col justify-center gap-8 overflow-hidden pt-24 pb-8"
+              : "py-24 sm:py-32",
+          )}
+        >
+          <div className="flex flex-wrap items-end justify-between gap-6 px-4 sm:px-10">
+            <div className="grid gap-3">
+              <p className={cn(label, "text-muted-foreground")}>What I bring</p>
+              <h2
+                id="skills-heading"
+                className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
+              >
+                Skills
+              </h2>
+            </div>
+            {/* Where you are: 01 / 05 and a progress line with the focus square (decorative) */}
+            {focusOn && (
+              <div aria-hidden="true" className="flex items-center gap-4">
+                <span
+                  className={cn(label, "tabular-nums text-muted-foreground")}
+                >
+                  {String(active + 1).padStart(2, "0")} /{" "}
+                  {String(AREAS.length).padStart(2, "0")}
+                </span>
+                <div
+                  ref={progressRef}
+                  data-testid="skills-progress"
+                  className="skills-progress relative h-px w-32 bg-white/20 sm:w-48"
+                  style={
+                    {
+                      "--p": mode === "swipe" ? active / (AREAS.length - 1) : 0,
+                    } as CSSProperties
+                  }
+                >
+                  <span className="absolute -top-[5px] size-[11px] border-[1.5px] border-brand bg-black" />
+                </div>
+              </div>
+            )}
+          </div>
+
+          <ul
+            ref={trackRef}
+            aria-label="Capabilities"
+            className={cn(
+              "flex",
+              mode === "track"
+                ? "w-max gap-8 px-[15vw] will-change-transform"
+                : // Phones: swipe row with snap, the next panel peeking in. Desktop static: a grid.
+                  "snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-10 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3",
+            )}
+          >
+            {AREAS.map((area, i) => (
+              <li
+                key={area.title}
+                ref={(el) => {
+                  panelRefs.current[i] = el;
+                }}
+                data-active={focusOn ? String(i === active) : undefined}
+                className={cn(
+                  "skills-panel flex shrink-0 flex-col gap-6 border border-white/10 bg-white/[0.03] p-6 sm:p-8",
+                  mode === "track"
+                    ? "max-h-full min-h-[min(50vh,28rem)] w-[70vw] justify-between"
+                    : "w-[85%] snap-center md:w-auto",
+                )}
+              >
+                <div className="grid gap-4">
+                  <span
+                    aria-hidden="true"
+                    className={cn(label, "text-muted-foreground")}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3
+                    className={cn(
+                      "font-display leading-[0.9] font-extrabold uppercase [font-stretch:75%]",
+                      mode === "track"
+                        ? "text-[clamp(2.5rem,min(6vw,9vh),6.5rem)]"
+                        : "text-4xl sm:text-5xl",
+                    )}
+                  >
+                    {area.title}
+                  </h3>
+                </div>
+                <div className="grid gap-6">
+                  <ul
+                    aria-label={`${area.title} skills`}
+                    className="flex flex-wrap gap-2"
+                  >
+                    {area.skills.map((s) => (
+                      <li
+                        key={s}
+                        className="border border-white/20 px-3 py-2 text-sm text-foreground sm:text-base"
+                      >
+                        {s}
+                      </li>
+                    ))}
+                  </ul>
+                  {/* [DRAFT COPY] */}
+                  <p className="max-w-[60ch] leading-relaxed text-muted-foreground">
+                    {area.proof}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+
+      <Toolkit />
+    </section>
+  );
+}

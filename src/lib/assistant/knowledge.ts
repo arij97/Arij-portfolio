@@ -3,11 +3,21 @@
 // Keep this text stable: it's the cached prefix of every request.
 
 import { RECOMMENDATIONS } from "@/components/recommendations/recommendations-data";
+import { AI_TOOLS, AREAS, TOOLS } from "@/components/skills/skills-data";
 
 /** Same source as the Recommendations section, so the site and the assistant never disagree. */
 const RECOMMENDATIONS_TEXT = RECOMMENDATIONS.map(
   (r) => `### ${r.name} (${r.role}; ${r.relationship})\n${r.text.join("\n\n")}`,
 ).join("\n\n");
+
+/** Same source as the Skills section. */
+/** Same source as the Daily toolkit. */
+const TOOLKIT_TEXT = [
+  `AI tools, prompt to prototype: ${AI_TOOLS.map((t) => `${t.name} (${t.use.toLowerCase()})`).join(", ")}.`,
+  `Design and build: ${TOOLS.join(", ")}.`,
+].join("\n");
+
+const CAPABILITIES_TEXT = AREAS.map((a) => `- ${a.title}: ${a.skills.join(", ")}`).join("\n");
 
 export const KNOWLEDGE = `
 # Arij Ben Hammadi
@@ -34,10 +44,13 @@ Design Engineer (Senior Product Designer on the CV). Works across UX research, p
 ${RECOMMENDATIONS_TEXT}
 
 ## Skills
+By capability (as on the site):
+${CAPABILITIES_TEXT}
+
 User research and empathy; designing intuitive journeys and interfaces; rapid prototyping and user testing; design systems and tokens; accessibility (WCAG); HTML, CSS and React front-end; AI-assisted design and prototyping.
 
 ## Tools
-Figma, Storybook, Style Dictionary, React, VS Code, Miro, Balsamiq, Sketch, Zeplin, Adobe Illustrator and Photoshop, Claude, Cursor.
+${TOOLKIT_TEXT}
 
 ## Education and certificates
 - Higher School of Design Science and Technology (2016–2019)
