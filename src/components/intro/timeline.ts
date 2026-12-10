@@ -2,7 +2,8 @@
 //   0.0–0.6  outline fades in
 //   0.6–2.0  light travels the three edges
 //   2.0–2.6  floor glow and name fade in
-//   2.6+     scroll hint fades in (over 0.4s)
+//   0.0–2.6  loader counts 0 → 100%
+//   2.6+     loader lights up for LIT_HOLD, then the handoff plays on its own (ENTER_DURATION)
 
 export const INTRO_DURATION = 2.6;
 
@@ -43,23 +44,34 @@ export function introFrame(t: number): IntroFrame {
   };
 }
 
-// ── Scroll handoff ─────────────────────────────────────────────────────────────
-// As the visitor scrolls the first 80% of a screen, the scene shrinks toward the
-// top-left and the site logo takes over.
+// ── Loader ─────────────────────────────────────────────────────────────────────
+
+/** Loader percent (whole numbers) at time t: it fills over the intro, then lights up. */
+export function loaderPercent(t: number): number {
+  return Math.round(100 * clamp01(t / INTRO_DURATION));
+}
+
+// ── Enter handoff ──────────────────────────────────────────────────────────────
+// Once the loader lights up (not on scroll), the scene shrinks into the site logo and blurs out,
+// then the intro is removed for good.
+
+/** Seconds the loader stays lit at 100% before going in. */
+export const LIT_HOLD = 0.35;
+
+/** Seconds the handoff takes once the loader has lit up: quick. */
+export const ENTER_DURATION = 0.7;
+
+/** 0..1 handoff progress, eased, `elapsed` seconds after it starts. */
+export function enterProgress(elapsed: number): number {
+  return ease(clamp01(elapsed / ENTER_DURATION));
+}
 
 /** Where the square sits in the scene layer, as fractions of its width/height (dead center). */
 export const SHAPE_ORIGIN = { x: 0.5, y: 0.5 } as const;
 /** Logo center, in px from the top-left of the viewport. */
 export const LOGO_CENTER = 32;
 const LOGO_SCALE = 0.15;
-const HANDOFF_DISTANCE = 0.8; // of the viewport height
 const ARRIVE = 0.85; // handoff progress at which the triangle reaches the logo spot
-
-/** 0..1 handoff progress for a scroll position. */
-export function handoffProgress(scrollY: number, viewportHeight: number): number {
-  if (viewportHeight <= 0) return 1;
-  return clamp01(scrollY / (HANDOFF_DISTANCE * viewportHeight));
-}
 
 /**
  * CSS transform for the scene layer (origin at SHAPE_ORIGIN) at handoff progress h.

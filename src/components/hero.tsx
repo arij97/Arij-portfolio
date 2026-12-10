@@ -60,8 +60,10 @@ export function Hero() {
 
   return (
     <section
+      id="hero"
+      tabIndex={-1}
       aria-label="Hero"
-      className="relative z-20 flex min-h-svh flex-col justify-end bg-black px-4 pt-28 pb-16 sm:px-10 sm:pb-20"
+      className="relative z-20 outline-none flex min-h-svh flex-col justify-end bg-black px-4 pt-28 pb-16 sm:px-10 sm:pb-20"
     >
       {/* Accent grid behind everything: shaded field in the empty space + cursor trail.
           The text below is positioned so it always draws above it. */}

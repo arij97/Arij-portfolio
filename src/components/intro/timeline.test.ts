@@ -1,4 +1,12 @@
-import { INTRO_DURATION, handoffProgress, handoffTransform, introFrame, logoVisible } from "./timeline";
+import {
+  ENTER_DURATION,
+  INTRO_DURATION,
+  enterProgress,
+  handoffTransform,
+  introFrame,
+  loaderPercent,
+  logoVisible,
+} from "./timeline";
 
 test("starts dark", () =>
   expect(introFrame(0)).toEqual({ outline: 0, edges: 0, floor: 0, name: 0, hint: 0 }));
@@ -31,15 +39,26 @@ test("negative time clamps", () => expect(introFrame(-1)).toEqual(introFrame(0))
 
 test("duration", () => expect(INTRO_DURATION).toBe(2.6));
 
-describe("scroll handoff", () => {
-  test("progress is 0 at the top and 1 after 80% of a screen", () => {
-    expect(handoffProgress(0, 1000)).toBe(0);
-    expect(handoffProgress(400, 1000)).toBeCloseTo(0.5);
-    expect(handoffProgress(800, 1000)).toBe(1);
-    expect(handoffProgress(5000, 1000)).toBe(1);
+describe("loader", () => {
+  test("counts 0 to 100 over the intro, in whole percents", () => {
+    expect(loaderPercent(0)).toBe(0);
+    expect(loaderPercent(INTRO_DURATION / 2)).toBe(50);
+    expect(loaderPercent(INTRO_DURATION)).toBe(100);
+    expect(loaderPercent(99)).toBe(100);
+    expect(loaderPercent(-1)).toBe(0);
   });
-  test("negative scroll (iOS bounce) clamps to 0", () => expect(handoffProgress(-50, 1000)).toBe(0));
-  test("zero-height viewport does not divide by zero", () => expect(handoffProgress(10, 0)).toBe(1));
+});
+
+describe("enter handoff (plays on its own once lit, not on scroll)", () => {
+  test("is quick: under a second", () => expect(ENTER_DURATION).toBeLessThan(1));
+  test("runs 0 to 1 over the enter duration, easing in and out", () => {
+    expect(enterProgress(0)).toBe(0);
+    expect(enterProgress(ENTER_DURATION / 2)).toBeCloseTo(0.5);
+    expect(enterProgress(ENTER_DURATION)).toBe(1);
+    expect(enterProgress(ENTER_DURATION * 3)).toBe(1);
+    // Eased: slower than linear at the start
+    expect(enterProgress(ENTER_DURATION * 0.1)).toBeLessThan(0.1);
+  });
 
   test("at 0 the scene is untouched", () =>
     expect(handoffTransform(0, 1200, 800)).toEqual({ x: 0, y: 0, scale: 1, opacity: 1, blur: 0 }));
