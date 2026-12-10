@@ -141,7 +141,11 @@ export function createRenderer(options: RendererOptions): Renderer {
         time: orbTime,
         view: {
           ...cameraControls,
-          pointer: [pointerCurrentX, pointerCurrentY],
+          // Portfolio: a slow idle sway on top of the mouse, so the shape keeps moving
+          pointer: [
+            Math.max(-1, Math.min(1, pointerCurrentX + Math.sin(orbTime * 0.55) * 0.8)),
+            Math.max(-1, Math.min(1, pointerCurrentY + Math.sin(orbTime * 0.4) * 0.45)),
+          ],
         },
         floorAo,
         floorGrid: debug.floorGrid,

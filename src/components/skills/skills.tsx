@@ -3,7 +3,23 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
-import { AI_TOOLS, AREAS, TOOLS } from "./skills-data";
+import {
+  siCss,
+  siFigma,
+  siHtml5,
+  siMiro,
+  siReact,
+  siSketch,
+  siStorybook,
+  type SimpleIcon,
+} from "simple-icons";
+import {
+  AI_TOOLS,
+  AREAS,
+  TOOL_GROUPS,
+  type GroupTool,
+  type LogoKey,
+} from "./skills-data";
 
 const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
@@ -22,25 +38,76 @@ export function trackProgress(
 export const activeIndex = (p: number, n: number) =>
   Math.round(clamp01(p) * (n - 1));
 
+/** Monochrome brand logos from Simple Icons (CC0), drawn in white */
+const LOGOS: Record<LogoKey, SimpleIcon> = {
+  figma: siFigma,
+  sketch: siSketch,
+  react: siReact,
+  html5: siHtml5,
+  css: siCss,
+  storybook: siStorybook,
+  miro: siMiro,
+};
+
+/** One tool chip: logo (or initials when there's no logo), then the name. The mark is decorative. */
+function ToolChip({ tool, index }: { tool: GroupTool; index: number }) {
+  const icon = tool.logo ? LOGOS[tool.logo] : undefined;
+  return (
+    <li
+      style={{ "--i": index } as CSSProperties}
+      className="toolkit-chip flex min-h-12 items-center gap-3 border border-white/15 bg-white/[0.06] px-4 py-2.5 text-base text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.12)] backdrop-blur-xl"
+    >
+      {icon ? (
+        <svg
+          data-mark="logo"
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          className="size-5 shrink-0 fill-white"
+        >
+          <path d={icon.path} />
+        </svg>
+      ) : (
+        <span
+          data-mark="initials"
+          aria-hidden="true"
+          className="flex size-6 shrink-0 items-center justify-center border border-white/40 font-mono text-[10px] tracking-wider text-white"
+        >
+          {tool.initials}
+        </span>
+      )}
+      <span data-name>{tool.name}</span>
+    </li>
+  );
+}
+
 /**
  * Daily toolkit: the tools, made obvious. AI tools lead as frosted-glass tiles (glassmorphism)
- * over a moving #ff3b12 glow, each saying what it's for; the rest follow as chips.
+ * over a moving #ff3b12 glow, each saying what it's for; the rest follow as frosted chips with
+ * their logos (or initials), grouped into Design, Build and Collaborate.
  * Blur to focus: the tiles sharpen in one after another once seen; hovering one lifts it and
  * brightens its edge. Reduced motion: still glow, tiles simply sharp.
  */
 function Toolkit() {
   const tiles = useRef<HTMLUListElement>(null);
   const focus = useComesIntoFocus(tiles);
+  const toolsWrap = useRef<HTMLDivElement>(null);
+  const groupsFocus = useComesIntoFocus(toolsWrap);
 
   return (
     <div className="grid gap-8 border-t border-white/10 px-4 py-20 sm:px-10 sm:py-24">
       <div className="grid gap-3">
-        <p className={cn(label, "text-muted-foreground")}>Prompt to prototype</p>
+        <p className={cn(label, "text-muted-foreground")}>
+          Prompt to prototype
+        </p>
         <h3 className="font-display text-4xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
           Daily toolkit
         </h3>
       </div>
-      <div className="relative">
+      <div
+        ref={toolsWrap}
+        data-focus={groupsFocus}
+        className="relative grid gap-10"
+      >
         {/* Moving accent glow behind the glass (decorative) */}
         <div
           data-testid="toolkit-glow"
@@ -63,22 +130,39 @@ function Toolkit() {
               )}
             >
               {/* Accent marker: the site's square */}
-              <span aria-hidden="true" className="absolute top-5 right-5 size-2.5 bg-brand sm:top-6 sm:right-6" />
+              <span
+                aria-hidden="true"
+                className="absolute top-5 right-5 size-2.5 bg-brand sm:top-6 sm:right-6"
+              />
               <h4 className="font-display text-3xl leading-none font-extrabold uppercase [font-stretch:75%] sm:text-4xl">
                 {t.name}
               </h4>
-              <p className="font-mono text-xs tracking-[0.12em] text-white/75 uppercase">{t.use}</p>
+              <p className="font-mono text-xs tracking-[0.12em] text-white/75 uppercase">
+                {t.use}
+              </p>
             </li>
           ))}
         </ul>
+        {/* The rest, grouped so they scan like the capability areas */}
+        <div className="relative grid gap-6">
+          {TOOL_GROUPS.map((g) => (
+            <div
+              key={g.label}
+              className="grid gap-3 md:grid-cols-[9rem_1fr] md:items-start md:gap-6"
+            >
+              <p className={cn(label, "text-white/70 md:pt-4")}>{g.label}</p>
+              <ul
+                aria-label={`${g.label} tools`}
+                className="flex flex-wrap gap-2"
+              >
+                {g.tools.map((t, i) => (
+                  <ToolChip key={t.name} tool={t} index={i} />
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       </div>
-      <ul aria-label="Design and build tools" className="flex flex-wrap gap-2">
-        {TOOLS.map((t) => (
-          <li key={t} className="border border-white/25 px-4 py-2.5 text-base text-foreground">
-            {t}
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

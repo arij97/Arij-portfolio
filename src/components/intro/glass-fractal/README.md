@@ -5,6 +5,7 @@ From the "Glass Fractal" example by vgpu (https://vgpu.sh/examples/glass-fractal
 Changes from the original:
 - **Assets are served by this site** (`public/glass-fractal/`), not fetched from vgpu.sh: `hero-glass-assets.ts` points at `/glass-fractal/…`. Same files, downloaded unchanged.
 - **Removed the lil-gui debug panel** (`renderer.ts`): the `createMaterialDebugGui` helpers, the `lil-gui` import and its cleanup. The scene's debug draws and `?debug=reflection` still work from the URL.
+- **Smaller and moving more** (`settings.ts`, `renderer.ts`): camera pulled back about 1.45x, mouse tilt up from 5° to 18° and quicker to follow, plus a slow idle sway added to the pointer (from the orb's running clock) so it keeps moving without a mouse.
 - **index.tsx** exports `GlassFractal` with an `onError` prop (startup failures fall back to the still image), marks the canvas `aria-hidden`, uses `touch-action: pan-y` so phones can scroll past it, and drops the Fractal / Orb switch: once ready it calls `setSphereMix(1)`, so the fractal morphs into the Orb (instantly with reduced motion), which keeps animating.
 
 The intro (../intro.tsx) shrinks this layer into the site logo on enter and unmounts it, so `dispose()` releases the GPU. Browsers without WebGPU, and reduced motion, get the still fallback (../intro-fallback.tsx).

@@ -32,11 +32,13 @@ export interface HeroFractalGlass {
 
 export const HERO_FRACTAL_CAMERA = {
   cameraRotation: [0, 0, 0],
-  cameraDistance: [5.44, 1.33, 0.55],
+  // Portfolio: camera pulled back ~1.45x so the shape sits smaller in the intro (was [5.44, 1.33, 0.55])
+  cameraDistance: [7.9, 1.93, 0.8],
   cameraTarget: [0, 0.16, 0],
   fov: 20,
-  maxMouseRotation: 5,
-  mouseLerp: 0.02,
+  // Portfolio: more movement (was 5° and 0.02)
+  maxMouseRotation: 18,
+  mouseLerp: 0.05,
 } satisfies HeroFractalCamera;
 export const HERO_FRACTAL_MATERIAL = {
   baseColor: [71 / 255, 71 / 255, 71 / 255],

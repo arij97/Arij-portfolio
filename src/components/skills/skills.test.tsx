@@ -132,11 +132,30 @@ describe("daily toolkit: the tools, made obvious", () => {
     expect(delays).toEqual(["0", "1", "2", "3"]);
   });
 
-  test("the rest of the CV tools are listed too", async () => {
-    const { TOOLS } = await import("./skills-data");
+  test("the other tools sit in three labelled groups, each read by name once", async () => {
+    const { TOOL_GROUPS } = await import("./skills-data");
     render(<Skills />);
-    const rest = screen.getByRole("list", { name: "Design and build tools" });
-    expect(within(rest).getAllByRole("listitem").map((li) => li.textContent)).toEqual([...TOOLS]);
+    for (const g of TOOL_GROUPS) {
+      const list = screen.getByRole("list", { name: `${g.label} tools` });
+      expect(within(list).getAllByRole("listitem").map((li) => li.querySelector("[data-name]")?.textContent)).toEqual(
+        g.tools.map((t) => t.name),
+      );
+    }
+  });
+
+  test("each chip shows its logo, or its initials when Simple Icons has no logo, both decorative", async () => {
+    const { TOOL_GROUPS } = await import("./skills-data");
+    render(<Skills />);
+    const chips = TOOL_GROUPS.flatMap((g) =>
+      within(screen.getByRole("list", { name: `${g.label} tools` })).getAllByRole("listitem"),
+    );
+    const tools = TOOL_GROUPS.flatMap((g) => g.tools);
+    chips.forEach((chip, i) => {
+      const mark = chip.querySelector("[data-mark]")!;
+      expect(mark).toHaveAttribute("aria-hidden", "true");
+      expect(mark.getAttribute("data-mark")).toBe(tools[i].logo ? "logo" : "initials");
+      expect(chip).toHaveClass("toolkit-chip", "backdrop-blur-xl");
+    });
   });
 
   test("the toolkit has its own heading", () => {

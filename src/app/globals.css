@@ -476,25 +476,25 @@ html[data-landed] .hero-drop {
   height: 22vmax;
   top: 0;
   left: 0;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.8), transparent);
-  animation: toolkit-drift-a 7s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.35), transparent);
+  animation: toolkit-drift-a 14s ease-in-out infinite alternate;
 }
 .toolkit-glow::after {
   width: 26vmax;
   height: 18vmax;
   bottom: 0;
   right: 0;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.5), transparent);
-  animation: toolkit-drift-b 9s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.18), transparent);
+  animation: toolkit-drift-b 18s ease-in-out infinite alternate;
 }
 @keyframes toolkit-drift-a {
   to {
-    transform: translate(48vw, 6vmax) scale(1.15);
+    transform: translate(30vw, 4vmax) scale(1.08);
   }
 }
 @keyframes toolkit-drift-b {
   to {
-    transform: translate(-46vw, -5vmax) scale(0.9);
+    transform: translate(-28vw, -3vmax) scale(0.95);
   }
 }
 /* Tiles: sharpen in one after another once seen; lift and brighten on hover */
@@ -528,6 +528,34 @@ html[data-landed] .hero-drop {
     transition: none;
   }
   .toolkit-tile:hover {
+    translate: none;
+  }
+}
+/* Tool chips: glass like the tiles; sharpen in group by group, lift on hover */
+.toolkit-chip {
+  transition:
+    opacity 0.5s ease-out,
+    filter 0.5s ease-out,
+    translate 0.3s ease-out,
+    border-color 0.3s ease-out;
+  transition-delay: calc(var(--i) * 70ms), calc(var(--i) * 70ms), 0ms, 0ms;
+}
+[data-focus="out"] .toolkit-chip {
+  opacity: 0;
+  filter: blur(8px);
+  translate: 0 10px;
+}
+@media (hover: hover) {
+  .toolkit-chip:hover {
+    translate: 0 -3px;
+    border-color: rgb(255 59 18 / 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolkit-chip {
+    transition: none;
+  }
+  .toolkit-chip:hover {
     translate: none;
   }
 }

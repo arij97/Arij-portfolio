@@ -48,16 +48,38 @@ export const AI_TOOLS: readonly Tool[] = [
   { name: "Vibe coding", use: "Prototype fast, validate before committing" },
 ];
 
-export const TOOLS: readonly string[] = [
-  "Figma",
-  "Style Dictionary",
-  "Storybook",
-  "React",
-  "HTML / CSS",
-  "VS Code",
-  "Miro",
-  "Balsamiq",
-  "Sketch",
-  "Zeplin",
-  "Adobe Illustrator & Photoshop",
+/** Logo keys from Simple Icons (CC0). Tools it has no logo for show their initials instead. */
+export type LogoKey = "figma" | "sketch" | "react" | "html5" | "css" | "storybook" | "miro";
+export type GroupTool = { name: string; logo?: LogoKey; initials: string };
+
+export const TOOL_GROUPS: readonly { label: string; tools: readonly GroupTool[] }[] = [
+  {
+    label: "Design",
+    tools: [
+      { name: "Figma", logo: "figma", initials: "Fi" },
+      { name: "Sketch", logo: "sketch", initials: "Sk" },
+      { name: "Balsamiq", initials: "Ba" },
+      { name: "Adobe Illustrator & Photoshop", initials: "Ai" },
+    ],
+  },
+  {
+    label: "Build",
+    tools: [
+      { name: "React", logo: "react", initials: "Re" },
+      { name: "HTML / CSS", logo: "html5", initials: "HC" },
+      { name: "Storybook", logo: "storybook", initials: "Sb" },
+      { name: "Style Dictionary", initials: "SD" },
+      { name: "VS Code", initials: "VS" },
+    ],
+  },
+  {
+    label: "Collaborate",
+    tools: [
+      { name: "Miro", logo: "miro", initials: "Mi" },
+      { name: "Zeplin", initials: "Ze" },
+    ],
+  },
 ];
+
+/** Every non-AI tool, flat (the assistant's knowledge uses this) */
+export const TOOLS: readonly string[] = TOOL_GROUPS.flatMap((g) => g.tools.map((t) => t.name));
