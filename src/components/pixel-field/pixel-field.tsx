@@ -48,10 +48,10 @@ export function PixelField({ className }: { className?: string }) {
       ctx!.clearRect(0, 0, w, h);
       ctx!.fillStyle = ACCENT;
 
-      // +0.5px overlap hides hairline seams between joined cells
+      // Exact cells on whole pixels: overlapping translucent cells would show as grid lines
       const fill = (c: number, r: number, a: number) => {
         ctx!.globalAlpha = a;
-        ctx!.fillRect(c * CELL, r * CELL, CELL + 0.5, CELL + 0.5);
+        ctx!.fillRect(c * CELL, r * CELL, CELL, CELL);
       };
 
       // Shaded field

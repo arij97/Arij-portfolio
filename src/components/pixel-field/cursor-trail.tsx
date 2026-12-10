@@ -51,8 +51,8 @@ export function CursorTrail() {
           continue;
         }
         ctx!.globalAlpha = a;
-        // +0.5px overlap hides hairline seams between joined cells
-        ctx!.fillRect(cell[0] * CELL, cell[1] * CELL, CELL + 0.5, CELL + 0.5);
+        // Exact cells on whole pixels: overlapping translucent cells would show as grid lines
+        ctx!.fillRect(cell[0] * CELL, cell[1] * CELL, CELL, CELL);
       }
       ctx!.globalAlpha = 1;
       if (trail.size > 0) schedule();
