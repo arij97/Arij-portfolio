@@ -57,11 +57,18 @@ function WithHero() {
   );
 }
 
-test("name is a hidden heading; no tagline on screen, just the scene and the loader", () => {
+test("no tagline on screen, just the scene and the loader; the page's h1 lives in the hero", () => {
   mode = null;
   render(<Intro />);
-  expect(screen.getByRole("heading", { name: "Arij Ben Hammadi" })).toHaveClass("sr-only");
   expect(screen.queryByText("Designing with clarity")).toBeNull();
+  expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+});
+
+test("once in, a Skip to content link leads keyboard users past the nav (WCAG 2.4.1)", () => {
+  render(<WithHero />);
+  expect(screen.queryByRole("link", { name: "Skip to content" })).toBeNull();
+  landAll();
+  expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#hero");
 });
 
 describe("percentage loader", () => {

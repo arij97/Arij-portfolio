@@ -1,6 +1,6 @@
 import { EMAIL, LINKEDIN } from "./contact-data";
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const link =
   "inline-flex min-h-11 items-center text-neutral-300 underline-offset-4 hover:text-white hover:underline rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 

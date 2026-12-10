@@ -23,6 +23,8 @@ export function Hero() {
       aria-label="Hero"
       className="relative z-20 outline-none flex min-h-svh flex-col justify-end bg-black px-4 pt-28 pb-16 sm:px-10 sm:pb-20"
     >
+      {/* The page's h1: Arij's name, for screen readers and search (always present, unlike the intro) */}
+      <h1 className="sr-only">Arij Ben Hammadi</h1>
       {/* A drop of accent shadow on the right, in the empty space: soft, blurred, subtle.
           Out of focus on purpose, so the sharp headline is the focus. Settles in on landing
           (globals.css .hero-drop). The text below is positioned so it draws above it. */}
@@ -49,7 +51,7 @@ export function Hero() {
 
       <ul
         aria-label="At a glance"
-        className="relative mt-8 flex flex-col gap-2 font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase sm:flex-row sm:flex-wrap sm:gap-x-8"
+        className="relative mt-8 flex flex-col gap-2 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase sm:flex-row sm:flex-wrap sm:gap-x-8"
       >
         {FACTS.map((f) => (
           <li key={f}>{f}</li>

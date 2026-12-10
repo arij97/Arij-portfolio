@@ -109,7 +109,7 @@ function Field({
 
 /** Underline is white/50 on black (≥3:1 for the field edge); invalid fields get the accent */
 const input = cn(
-  "w-full border-b border-white/50 bg-transparent pb-2 text-lg text-white placeholder:text-neutral-400",
+  "min-h-11 w-full border-b border-white/50 bg-transparent pt-2 pb-2 text-lg text-white placeholder:text-neutral-400",
   "transition-colors hover:border-white focus:border-white",
   formFocus,
   "aria-[invalid=true]:border-b-2 aria-[invalid=true]:border-brand",
@@ -335,7 +335,7 @@ export function Contact({
                     errors.consent ? `${id("consent")}-error` : undefined
                   }
                   className={cn(
-                    "mt-0.5 size-5 shrink-0 accent-[#f0251d]",
+                    "mt-0.5 size-6 shrink-0 accent-[#f0251d]",
                     formFocus,
                   )}
                 />

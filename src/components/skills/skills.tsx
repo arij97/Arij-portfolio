@@ -21,7 +21,7 @@ import {
   type LogoKey,
 } from "./skills-data";
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /** 0..1 progress of the pinned track, from the section's top (px, viewport-relative). */
@@ -331,12 +331,15 @@ export function Skills() {
           <ul
             ref={trackRef}
             aria-label="Capabilities"
+          // When the row scrolls on its own (phones, no JS), it must be reachable by keyboard so the
+          // arrow keys can scroll it (WCAG 2.1.1). The pinned desktop track scrolls with the page.
+          tabIndex={mode === "track" ? undefined : 0}
             className={cn(
               "flex",
               mode === "track"
                 ? "w-max gap-8 px-[15vw] will-change-transform"
                 : // Phones: swipe row with snap, the next panel peeking in. Desktop static: a grid.
-                  "snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-10 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3",
+                  "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-10 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3",
             )}
           >
             {AREAS.map((area, i) => (

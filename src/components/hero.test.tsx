@@ -115,3 +115,9 @@ test("headline is bigger: up to 11rem on wide screens", () => {
   render(<Hero />);
   expect(screen.getByRole("heading", { level: 2 }).className).toContain("text-[clamp(4rem,14vw,11rem)]");
 });
+
+test("the page's h1 (Arij's name) lives in the hero, so it's there after the intro is gone", () => {
+  render(<Hero />);
+  const h1 = screen.getByRole("heading", { level: 1, name: "Arij Ben Hammadi" });
+  expect(h1).toHaveClass("sr-only");
+});

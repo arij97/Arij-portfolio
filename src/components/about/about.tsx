@@ -13,7 +13,7 @@ import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import { ABOUT_HEADLINE, BIO, PORTRAIT, STAMP, STATS } from "./about-data";
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 
 /** "**bold**" in the copy becomes <strong> */
 function Rich({ text }: { text: string }) {

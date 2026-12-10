@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { APPROACH_INTRO, STEPS } from "./approach-data";
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 
 /**
  * Approach: how Arij works, in five steps. A light section (off-white), so muted text is
@@ -81,7 +81,7 @@ export function Approach() {
               data-active={pull ? String(i === active) : undefined}
               className="approach-step grid gap-4 sm:grid-cols-[4rem_1fr] sm:gap-6"
             >
-              <span aria-hidden="true" className={cn(label, "pt-3 text-neutral-600")}>
+              <span aria-hidden="true" className={cn(label, "pt-3 text-neutral-700")}>
                 {String(i + 1).padStart(2, "0")}
               </span>
               <div className="grid gap-4">
@@ -93,7 +93,7 @@ export function Approach() {
                   {step.proof.map((p) => (
                     <li
                       key={p}
-                      className={cn(label, "border border-black/15 px-2.5 py-1.5 tracking-[0.12em] text-neutral-600")}
+                      className={cn(label, "border border-black/15 px-2.5 py-1.5 tracking-[0.12em] text-neutral-700")}
                     >
                       {p}
                     </li>

@@ -68,10 +68,10 @@ test("each project can be unblurred by asking the assistant about it", async () 
   window.addEventListener(ASK_EVENT, listen);
   render(<WorkSection />);
   const card = screen.getByRole("article", { name: PROJECTS[1].title });
-  await user.click(within(card).getByRole("button", { name: `Ask about ${PROJECTS[1].title}` }));
+  await user.click(within(card).getByRole("button", { name: `Ask about this project: ${PROJECTS[1].title}` }));
   window.removeEventListener(ASK_EVENT, listen);
   expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[1].title}.`]);
-  expect(screen.getAllByRole("button", { name: /^Ask about / })).toHaveLength(PROJECTS.length);
+  expect(screen.getAllByRole("button", { name: /^Ask about this project: / })).toHaveLength(PROJECTS.length);
 });
 
 test("decorative previews are hidden from screen readers", () => {
@@ -126,4 +126,12 @@ describe("blur to focus on every card", () => {
     expect(screen.getByRole("article", { name: PROJECTS[0].title })).toHaveAttribute("data-focus", "in");
     vi.unstubAllGlobals();
   });
+});
+
+test("Ask buttons: the spoken name starts with the visible words, and the target is 44px (WCAG 2.5.3, 2.5.8)", () => {
+  render(<WorkSection />);
+  for (const b of screen.getAllByRole("button", { name: /^Ask about this project/ })) {
+    expect(b).toHaveAccessibleName(expect.stringMatching(/^Ask about this project: /));
+    expect(b.className).toContain("min-h-11");
+  }
 });

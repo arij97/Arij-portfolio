@@ -426,9 +426,10 @@ html[data-landed] .hero-drop {
     filter 0.5s ease-out,
     opacity 0.5s ease-out;
 }
+/* Out of focus but still readable: dimmed text stays ≥4.5:1 (WCAG 1.4.3), a light blur does the rest */
 [data-pull="on"] .approach-step[data-active="false"] {
-  filter: blur(3px);
-  opacity: 0.35;
+  filter: blur(1.5px);
+  opacity: 0.75;
 }
 /* The focus square slides down the rail to the step in focus */
 .approach-marker {
@@ -449,9 +450,10 @@ html[data-landed] .hero-drop {
     filter 0.5s ease-out,
     opacity 0.5s ease-out;
 }
+/* Out of focus but still readable (≥4.5:1, WCAG 1.4.3) */
 [data-focus-on] .skills-panel[data-active="false"] {
-  filter: blur(4px);
-  opacity: 0.35;
+  filter: blur(1.5px);
+  opacity: 0.75;
 }
 /* The focus square travels along the progress line */
 .skills-progress > span {
@@ -672,4 +674,13 @@ html[data-header-on="accent"] .site-header-item button {
   .about-stamp-text {
     animation: none;
   }
+}
+
+/* Logo row paused by its button (WCAG 2.2.2) */
+[data-paused="true"] .logo-track {
+  animation-play-state: paused;
+}
+/* Keyboard focus never hides under the fixed header (WCAG 2.4.11) */
+html {
+  scroll-padding-top: 6rem;
 }

@@ -6,9 +6,10 @@ import { FocusCard, useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import { RECOMMENDATIONS, type Recommendation } from "./recommendations-data";
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const HEADING = "Recommendations";
-const HEADING_TYPE = "font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl";
+const HEADING_TYPE =
+  "font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl";
 /** Cards come into focus one after another (ms). */
 const CARD_STAGGER = 150;
 
@@ -26,10 +27,18 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
     <FocusCard
       aria-label={`Recommendation from ${rec.name}`}
       className="rec-card flex flex-col gap-6 border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl sm:p-8"
-      style={{ transitionDelay: `${index * CARD_STAGGER}ms`, "--card-delay": `${index * CARD_STAGGER}ms` } as CSSProperties}
+      style={
+        {
+          transitionDelay: `${index * CARD_STAGGER}ms`,
+          "--card-delay": `${index * CARD_STAGGER}ms`,
+        } as CSSProperties
+      }
     >
       {/* The one accent: a big opening mark. It lands first, then the words sharpen in. */}
-      <span aria-hidden="true" className="rec-mark font-display -mb-6 text-6xl leading-none font-extrabold text-brand">
+      <span
+        aria-hidden="true"
+        className="rec-mark font-display -mb-6 text-6xl leading-none font-extrabold text-brand"
+      >
         “
       </span>
       <blockquote className="text-xl leading-snug text-foreground sm:text-2xl">
@@ -38,7 +47,11 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
           <span className="sr-only">{rec.pull}</span>
           <span aria-hidden="true">
             {rec.pull.split(" ").map((word, i) => (
-              <span key={i} className="rec-word inline-block" style={{ "--i": i } as CSSProperties}>
+              <span
+                key={i}
+                className="rec-word inline-block"
+                style={{ "--i": i } as CSSProperties}
+              >
                 {word}&nbsp;
               </span>
             ))}
@@ -56,7 +69,9 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
         <div className="grid gap-0.5">
           <p className="font-medium text-foreground">{rec.name}</p>
           <p className={cn(label, "text-muted-foreground")}>{rec.role}</p>
-          <p className={cn(label, "text-muted-foreground")}>{rec.relationship}</p>
+          <p className={cn(label, "text-muted-foreground")}>
+            {rec.relationship}
+          </p>
         </div>
       </div>
 
@@ -66,7 +81,9 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
         inert={!open}
         className={cn(
           "grid transition-[grid-template-rows,opacity,filter] duration-500 ease-out motion-reduce:transition-none",
-          open ? "grid-rows-[1fr] opacity-100 blur-none" : "grid-rows-[0fr] opacity-0 blur-sm",
+          open
+            ? "grid-rows-[1fr] opacity-100 blur-none"
+            : "grid-rows-[0fr] opacity-0 blur-sm",
         )}
       >
         <div className="overflow-hidden">
@@ -82,7 +99,8 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Read ${rec.name}'s full recommendation`}
+        // Spoken name starts with the visible words, then says whose (WCAG 2.5.3)
+        aria-label={`${open ? "Show less" : "Read full recommendation"} from ${rec.name}`}
         onClick={() => setOpen((o) => !o)}
         className={cn(
           label,
@@ -90,7 +108,13 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
           "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white",
         )}
       >
-        <span aria-hidden className={cn("size-2 bg-brand transition-transform", open && "rotate-45")} />
+        <span
+          aria-hidden
+          className={cn(
+            "size-2 bg-brand transition-transform",
+            open && "rotate-45",
+          )}
+        />
         <span aria-hidden>{open ? "Show less" : "Read full recommendation"}</span>
       </button>
     </FocusCard>
@@ -116,7 +140,11 @@ export function Recommendations() {
         aria-labelledby="recommendations-heading"
         className="sheet-rise relative scroll-mt-20 bg-black px-4 py-24 text-foreground sm:px-10 sm:py-32"
       >
-        <div ref={head} data-focus={headFocus} className="rec-head mb-14 grid gap-3">
+        <div
+          ref={head}
+          data-focus={headFocus}
+          className="rec-head mb-14 grid gap-3"
+        >
           <p className={cn(label, "text-muted-foreground")}>In their words</p>
           <FocusHeading
             id="recommendations-heading"
@@ -127,7 +155,11 @@ export function Recommendations() {
             <span className="sr-only">{HEADING}</span>
             <span aria-hidden="true">
               {[...HEADING].map((ch, i) => (
-                <span key={i} className="rec-letter inline-block" style={{ "--i": i } as CSSProperties}>
+                <span
+                  key={i}
+                  className="rec-letter inline-block"
+                  style={{ "--i": i } as CSSProperties}
+                >
                   {ch}
                 </span>
               ))}

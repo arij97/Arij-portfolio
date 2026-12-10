@@ -163,3 +163,16 @@ describe("daily toolkit: the tools, made obvious", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Daily toolkit" })).toBeInTheDocument();
   });
 });
+
+test("phones: the swipe row can be reached and scrolled with the keyboard (WCAG 2.1.1)", () => {
+  media({ wide: false, reduced: false });
+  render(<Skills />);
+  const row = screen.getByRole("list", { name: "Capabilities" });
+  expect(row).toHaveAttribute("tabindex", "0");
+});
+
+test("desktop: the pinned track is driven by page scroll, so the row itself isn't a tab stop", () => {
+  media({ wide: true, reduced: false });
+  render(<Skills />);
+  expect(screen.getByRole("list", { name: "Capabilities" })).not.toHaveAttribute("tabindex");
+});

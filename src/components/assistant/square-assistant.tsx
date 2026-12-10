@@ -31,7 +31,7 @@ const markTeaserSeen = () => {
   }
 };
 const TEASER = "Something blurry? I can bring Arij's work into focus.";
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
 type Msg = { role: "user" | "assistant"; chunks: string[]; failed?: boolean };

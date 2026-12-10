@@ -14,7 +14,7 @@ export function SiteLogo({ visible }: { visible: boolean }) {
       tabIndex={visible ? 0 : -1}
       aria-hidden={!visible}
       className={cn(
-        "site-header-item fixed top-5 left-6 z-30 block rounded-sm mix-blend-difference transition-[opacity,filter,scale] duration-500 ease-out motion-reduce:transition-opacity sm:top-6 sm:left-10",
+        "site-header-item fixed top-3 left-4 z-30 block rounded-sm p-2 mix-blend-difference transition-[opacity,filter,scale] duration-500 ease-out motion-reduce:transition-opacity sm:top-4 sm:left-8",
         "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white",
         visible
           ? "scale-100 opacity-100 blur-none"

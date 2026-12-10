@@ -38,7 +38,8 @@ test("the full text opens and closes with a real button, and is hidden while clo
   render(<Recommendations />);
   const r = RECOMMENDATIONS[1];
   const card = screen.getByRole("article", { name: `Recommendation from ${r.name}` });
-  const button = within(card).getByRole("button", { name: `Read ${r.name}'s full recommendation` });
+  // The spoken name starts with the visible words (WCAG 2.5.3)
+  const button = within(card).getByRole("button", { name: `Read full recommendation from ${r.name}` });
   expect(button).toHaveAttribute("aria-expanded", "false");
   const panel = document.getElementById(button.getAttribute("aria-controls")!)!;
   expect(panel).toHaveAttribute("inert");

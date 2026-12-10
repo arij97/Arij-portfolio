@@ -1,9 +1,19 @@
+"use client";
+
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 /** Companies Arij has worked with (confirmed by Arij). Text wordmarks until logo files arrive. */
-export const COMPANIES = ["ClearCompany", "EY", "Avidida", "AI-RE", "Cimpress", "Winderon"] as const;
+export const COMPANIES = [
+  "ClearCompany",
+  "EY",
+  "Avidida",
+  "AI-RE",
+  "Cimpress",
+  "Winderon",
+] as const;
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 
 /** One moving row; the names appear twice so translating by -50% loops seamlessly. */
 function Track({ focus }: { focus: "soft" | "sharp" }) {
@@ -35,14 +45,32 @@ function Track({ focus }: { focus: "soft" | "sharp" }) {
  * pass. Hover pauses the row and brings every name into focus. Reduced motion: still and sharp.
  */
 export function LogoStrip() {
+  const [paused, setPaused] = useState(false);
   return (
     <section
       aria-labelledby="logos-heading"
+      data-paused={paused}
       className="group relative z-20 overflow-hidden border-y border-black/10 bg-neutral-50 py-12 text-neutral-950"
     >
-      <h2 id="logos-heading" className={cn(label, "mb-8 px-4 text-neutral-600 sm:px-10")}>
-        Worked with
-      </h2>
+      <div className="mb-6 flex items-center justify-between gap-4 px-4 sm:px-10">
+        <h2 id="logos-heading" className={cn(label, "text-neutral-600")}>
+          Worked with
+        </h2>
+        {/* The row moves on its own for more than 5 seconds, so it can be paused (WCAG 2.2.2) */}
+        <button
+          type="button"
+          aria-pressed={paused}
+          aria-label="Pause the moving logos"
+          onClick={() => setPaused((p) => !p)}
+          className={cn(
+            label,
+            "inline-flex min-h-11 items-center gap-2 rounded-sm px-2 text-neutral-700 hover:text-neutral-950 motion-reduce:hidden",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
+          )}
+        >
+          <span aria-hidden="true">{paused ? "▶ Play" : "❚❚ Pause"}</span>
+        </button>
+      </div>
 
       {/* Screen readers: one plain list */}
       <ul className="sr-only">

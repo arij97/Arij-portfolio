@@ -3,7 +3,7 @@ import { AskAboutProject } from "./ask-about-project";
 import { FocusCard } from "./focus-card";
 import { PROJECTS, type Project } from "./projects";
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs tracking-[0.2em] uppercase";
 
 /**
  * "Case study soon" (honest state, no dead links) plus a way to unblur the project now:
