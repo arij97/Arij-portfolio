@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 
+/** Shared by the real headline and its sharp, clipped copy so they line up exactly. */
+const HEADLINE =
+  "font-display text-[clamp(3.5rem,12vw,8rem)] leading-[0.88] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
+
 const FACTS = [
   "Senior Product Designer · ClearCompany",
   "Design systems · AI · Accessibility",
@@ -12,10 +16,12 @@ const FACTS = [
 /**
  * Hero, right after the intro hands off. [DRAFT COPY] Copy from Arij's CV and old site.
  * A hollow #ff3b12 square follows the mouse over the headline (decorative, mouse/pen only).
+ * While it does, the words blur and only what's inside the square stays sharp: a focus frame.
  */
 export function Hero() {
   const wrap = useRef<HTMLDivElement>(null);
   const square = useRef<HTMLSpanElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
   const target = useRef({ x: 0, y: 0 });
   const pos = useRef({ x: 0, y: 0 });
   const [visible, setVisible] = useState(false);
@@ -29,8 +35,15 @@ export function Hero() {
     const tick = () => {
       pos.current.x += (target.current.x - pos.current.x) * k;
       pos.current.y += (target.current.y - pos.current.y) * k;
+      const { x, y } = pos.current;
       if (square.current) {
-        square.current.style.transform = `translate3d(${pos.current.x}px, ${pos.current.y}px, 0) translate(-50%, -50%)`;
+        square.current.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      }
+      // Clip the sharp copy to the square, so the words come into focus inside it.
+      if (lens.current && square.current && wrap.current) {
+        const half = square.current.offsetWidth / 2;
+        const { offsetWidth: w, offsetHeight: h } = wrap.current;
+        lens.current.style.clipPath = `inset(${y - half}px ${w - x - half}px ${h - y - half}px ${x - half}px)`;
       }
       frame = requestAnimationFrame(tick);
     };
@@ -51,7 +64,12 @@ export function Hero() {
     >
       <div ref={wrap} className="relative">
         <h2
-          className="font-display text-[clamp(3.5rem,12vw,8rem)] leading-[0.88] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]"
+          data-blurred={visible}
+          className={cn(
+            HEADLINE,
+            "transition-[filter] duration-300 motion-reduce:transition-none",
+            visible && "blur-[6px]",
+          )}
           onPointerEnter={(e) => {
             if (!isHover(e)) return;
             const p = local(e);
@@ -69,6 +87,18 @@ export function Hero() {
           <br />
           to focus.
         </h2>
+        {/* Sharp copy of the headline, visible only inside the square (visual only) */}
+        <div
+          ref={lens}
+          data-testid="hero-focus"
+          data-visible={visible}
+          aria-hidden="true"
+          className={cn(HEADLINE, "pointer-events-none absolute inset-0", visible ? "opacity-100" : "opacity-0")}
+          style={{ clipPath: "inset(100%)" }}
+        >
+          From blur <br />
+          to focus.
+        </div>
         {/* Hollow square that follows the cursor over the headline */}
         <span
           ref={square}

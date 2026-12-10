@@ -58,3 +58,35 @@ describe("hover square", () => {
     expect(square()).toHaveAttribute("data-visible", "false");
   });
 });
+
+describe("focus frame: words blur, the square stays sharp", () => {
+  const headline = () => screen.getByRole("heading", { level: 2 });
+  const lens = () => screen.getByTestId("hero-focus");
+
+  test("headline is sharp until a mouse is over it", () => {
+    render(<Hero />);
+    expect(headline()).toHaveAttribute("data-blurred", "false");
+  });
+
+  test("mouse over: headline blurs and a sharp copy shows inside the square", () => {
+    render(<Hero />);
+    fireEvent.pointerEnter(headline(), { pointerType: "mouse", clientX: 50, clientY: 20 });
+    expect(headline()).toHaveAttribute("data-blurred", "true");
+    expect(lens()).toHaveAttribute("data-visible", "true");
+    fireEvent.pointerLeave(headline(), { pointerType: "mouse" });
+    expect(headline()).toHaveAttribute("data-blurred", "false");
+    expect(lens()).toHaveAttribute("data-visible", "false");
+  });
+
+  test("the sharp copy is visual only, so screen readers hear the headline once", () => {
+    render(<Hero />);
+    expect(lens()).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
+  });
+
+  test("touch never blurs the headline", () => {
+    render(<Hero />);
+    fireEvent.pointerEnter(headline(), { pointerType: "touch", clientX: 50, clientY: 20 });
+    expect(headline()).toHaveAttribute("data-blurred", "false");
+  });
+});
