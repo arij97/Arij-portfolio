@@ -9,13 +9,13 @@ const HEADLINE =
   "font-display text-[clamp(3.5rem,12vw,8rem)] leading-[0.88] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
 const FACTS = [
-  "Senior Product Designer · ClearCompany",
+  "Design Engineer · ClearCompany",
   "Design systems · AI · Accessibility",
   "FR · EN · AR",
 ];
 
 /**
- * Hero, right after the intro hands off. [DRAFT COPY] Copy from Arij's CV and old site.
+ * Hero, right after the intro hands off. Intro copy is Arij's own; facts line from the CV.
  * A hollow #ff3b12 square follows the mouse over the headline (decorative, mouse/pen only).
  * While it does, the words blur and only what's inside the square stays sharp: a focus frame.
  */
@@ -117,10 +117,14 @@ export function Hero() {
         />
       </div>
 
-      <p className="relative mt-8 max-w-[60ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
-        I&apos;m Arij, a senior product designer. I bring tangled problems into focus: clear systems,
-        accessible interfaces. I design it, then I build it.
-      </p>
+      {/* Arij's own copy */}
+      <div className="relative mt-8 max-w-[60ch] space-y-3 text-base leading-relaxed sm:text-lg">
+        <p className="text-foreground">I turn blurred ideas into clear, working experiences.</p>
+        <p className="text-muted-foreground">
+          I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the
+          first pixel to the final build, I make things happen.
+        </p>
+      </div>
 
       <ul
         aria-label="At a glance"

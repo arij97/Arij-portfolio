@@ -18,17 +18,21 @@ test("headline is the hero heading, read as one phrase", () => {
   expect(screen.getByRole("heading", { level: 2, name: "From blur to focus." })).toBeInTheDocument();
 });
 
-test("intro introduces Arij in plain text", () => {
+test("intro uses Arij's own copy", () => {
   render(<Hero />);
-  expect(screen.getByText(/I'm Arij, a senior product designer\./)).toBeInTheDocument();
-  expect(screen.getByText(/I design it, then I build it\./)).toBeInTheDocument();
+  expect(screen.getByText("I turn blurred ideas into clear, working experiences.")).toBeInTheDocument();
+  expect(
+    screen.getByText(
+      "I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the first pixel to the final build, I make things happen.",
+    ),
+  ).toBeInTheDocument();
 });
 
 test("facts line is a list", () => {
   render(<Hero />);
   const facts = screen.getByRole("list", { name: "At a glance" });
   expect(within(facts).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-    "Senior Product Designer · ClearCompany",
+    "Design Engineer · ClearCompany",
     "Design systems · AI · Accessibility",
     "FR · EN · AR",
   ]);
