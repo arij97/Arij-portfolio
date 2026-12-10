@@ -2,11 +2,13 @@ import {
   ENTER_DURATION,
   INTRO_DURATION,
   enterProgress,
+  doorSize,
+  flyFrame,
   heroLands,
   introFrame,
   loaderPercent,
   logoVisible,
-  spreadFrame,
+  walkFrame,
 } from "./timeline";
 
 test("starts dark", () =>
@@ -50,7 +52,44 @@ describe("loader", () => {
   });
 });
 
-describe("enter handoff: the orb spreads open onto the page (plays on its own at 100%)", () => {
+describe("the walk: a small figure walks down the corridor toward the light as the loader fills", () => {
+  test("starts near you, low and bigger; ends at the doorway, small", () => {
+    const start = walkFrame(0);
+    const end = walkFrame(1);
+    expect(start.scale).toBeGreaterThan(end.scale);
+    expect(start.depth).toBe(0);
+    expect(end.depth).toBe(1);
+  });
+  test("keeps moving the whole time, easing out as it reaches the door", () => {
+    const d = [0.2, 0.4, 0.6, 0.8, 1].map((t) => walkFrame(t).depth);
+    for (let i = 1; i < d.length; i++) expect(d[i]!).toBeGreaterThan(d[i - 1]!);
+    expect(d[4]! - d[3]!).toBeLessThan(d[1]! - d[0]!);
+  });
+  test("blur to focus: the scene sharpens from a soft blur to crisp edges by the end", () => {
+    expect(walkFrame(0).focus).toBe(0);
+    expect(walkFrame(0.5).focus).toBeGreaterThan(0.3);
+    expect(walkFrame(1).focus).toBe(1);
+  });
+  test("clamps outside 0..1", () => {
+    expect(walkFrame(-1)).toEqual(walkFrame(0));
+    expect(walkFrame(2)).toEqual(walkFrame(1));
+  });
+});
+
+describe("the doorway's shape", () => {
+  test("wide and low on wide screens", () => {
+    const d = doorSize(1600, 900);
+    expect(d.x).toBeGreaterThan(d.y * 2);
+  });
+  test("taller and narrower on phones, so it still reads as a door", () => {
+    const d = doorSize(375, 812);
+    expect(d.y).toBeGreaterThan(d.x * 0.8);
+    // never wider than the screen
+    expect(d.x * 2).toBeLessThan(375 / 812);
+  });
+});
+
+describe("enter handoff: the view flies through the light into the page (plays on its own at 100%)", () => {
   test("smooth, not rushed: about a second", () => {
     expect(ENTER_DURATION).toBeGreaterThanOrEqual(1);
     expect(ENTER_DURATION).toBeLessThanOrEqual(1.4);
@@ -62,33 +101,23 @@ describe("enter handoff: the orb spreads open onto the page (plays on its own at
     expect(enterProgress(ENTER_DURATION * 3)).toBe(1);
     expect(enterProgress(ENTER_DURATION * 0.1)).toBeLessThan(0.1);
   });
-
-  test("at 0 the scene is untouched: no hole, no swell, no blur", () => {
-    expect(spreadFrame(0, 1200, 800)).toEqual({ scale: 1, blur: 0, hole: 0, soft: 0, opacity: 1, copy: 1 });
+  test("at 0 the scene is untouched", () => {
+    expect(flyFrame(0)).toEqual({ scale: 1, blur: 0, opacity: 1, copy: 1 });
   });
-  test("the orb swells and softens as it spreads", () => {
-    const mid = spreadFrame(0.5, 1200, 800);
-    expect(mid.scale).toBeGreaterThan(1);
-    expect(mid.blur).toBeGreaterThan(0);
-    expect(spreadFrame(1, 1200, 800).scale).toBeGreaterThan(mid.scale);
+  test("pushes forward through the doorway, faster and faster, until its light fills the screen", () => {
+    const s = [0.25, 0.5, 0.75, 1].map((h) => flyFrame(h).scale);
+    for (let i = 1; i < s.length; i++) expect(s[i]!).toBeGreaterThan(s[i - 1]!);
+    expect(s[1]! - 1).toBeLessThan(s[3]! - s[2]!);
+    expect(flyFrame(1).scale).toBeGreaterThanOrEqual(8);
   });
-  test("a soft round window opens from the orb's centre and grows past the corners", () => {
-    const steps = [0.1, 0.3, 0.5, 0.7, 0.9].map((h) => spreadFrame(h, 1200, 800));
-    for (let i = 1; i < steps.length; i++) expect(steps[i]!.hole).toBeGreaterThan(steps[i - 1]!.hole);
-    // At 1, hole (in the scaled layer) covers the screen's half-diagonal, soft edge included
-    const end = spreadFrame(1, 1200, 800);
-    expect(end.hole * end.scale).toBeGreaterThanOrEqual(Math.hypot(600, 400));
+  test("the red light then fades into the black hero; loader and Skip clear first", () => {
+    expect(flyFrame(0.5).copy).toBe(0);
+    expect(flyFrame(0.6).opacity).toBe(1);
+    expect(flyFrame(1).opacity).toBe(0);
   });
-  test("starts slowly from the orb, then opens up", () => {
-    expect(spreadFrame(0.25, 1200, 800).hole).toBeLessThan(spreadFrame(1, 1200, 800).hole * 0.2);
-  });
-  test("the loader and Skip clear out in the first half; the layer is gone at the end", () => {
-    expect(spreadFrame(0.5, 1200, 800).copy).toBe(0);
-    expect(spreadFrame(1, 1200, 800).opacity).toBe(0);
-  });
-  test("the hero's red shadows settle in while the window opens; the logo shows near the end", () => {
+  test("the hero's red shadows settle in as you pass through; the logo shows near the end", () => {
     expect(heroLands(0.3)).toBe(false);
-    expect(heroLands(0.35)).toBe(true);
+    expect(heroLands(0.6)).toBe(true);
     expect(logoVisible(0.84)).toBe(false);
     expect(logoVisible(0.85)).toBe(true);
   });

@@ -16,11 +16,11 @@ import {
   heroLands,
   loaderPercent,
   logoVisible,
-  spreadFrame,
+  flyFrame,
 } from "./timeline";
 
 // The WebGPU scene only runs in the browser.
-const GlassFractal = dynamic(() => import("./glass-fractal"), { ssr: false });
+const Corridor = dynamic(() => import("./corridor"), { ssr: false });
 
 const small = "font-mono text-xs tracking-[0.3em] uppercase";
 
@@ -29,8 +29,8 @@ const prefersReducedMotion = () =>
 
 /**
  * intro   — the scene plays and the loader fills
- * leaving — loader at 100% (or Skip / Esc): the orb spreads open onto the page, a soft round window
- *           growing from its centre while it swells and blurs; the hero's red shadows settle in
+ * leaving — loader at 100% (or Skip / Esc): the view flies through the glowing doorway; its red light
+ *           fills the screen, then fades onto the black hero as its red shadows settle in
  * gone    — the intro is removed for good; scrolling back up stops at the hero
  */
 type Phase = "intro" | "leaving" | "gone";
@@ -51,24 +51,17 @@ export function Intro() {
   const copy = useRef<HTMLDivElement>(null);
   const band = useRef<HTMLDivElement>(null);
 
-  /** The orb spreads open onto the page at handoff progress h (0..1). */
+  /** The view flies through the glowing doorway into the page, at handoff progress h (0..1). */
   const applyHandoff = useCallback((h: number) => {
     const el = layer.current;
     if (!el) return;
-    const f = spreadFrame(h, window.innerWidth, window.innerHeight);
+    const f = flyFrame(h);
     el.style.transform = `scale(${f.scale})`;
     el.style.opacity = String(f.opacity);
     el.style.filter = f.blur > 0 ? `blur(${f.blur}px)` : "none";
-    // A soft round window from the orb's centre, growing past the corners: the hero shows through
-    const mask =
-      h > 0
-        ? `radial-gradient(circle at ${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%, transparent ${f.hole}px, #000 ${f.hole + f.soft}px)`
-        : "none";
-    el.style.maskImage = mask;
-    el.style.webkitMaskImage = mask;
-    // Loader and Skip clear out in the first half, so the orb spreads on a clean background
+    // Loader and Skip clear out in the first half
     if (copy.current) copy.current.style.opacity = String(f.copy);
-    // The hero's red shadows settle in while the window opens, so the orb seems to land as them
+    // The hero's red shadows settle in as you pass through the light
     if (heroLands(h)) document.documentElement.dataset.landed = "";
     setLogoReached(logoVisible(h));
   }, []);
@@ -228,11 +221,11 @@ export function Intro() {
           aria-label="Introduction"
           className="relative min-h-svh bg-black text-foreground"
         >
-          {/* Glass fractal scene (vgpu), light as the example designs it. Fixed so it stays on
-              screen while the orb spreads open, revealing the black hero behind it. */}
+          {/* Corridor scene (vgpu shader + walking figure). Fixed so it stays on screen while the
+              view flies through the doorway, revealing the black hero behind it. */}
           <div
             ref={layer}
-            className="fixed inset-0 bg-[#fafafa] will-change-transform"
+            className="fixed inset-0 bg-[#120010] will-change-transform"
             style={{
               transformOrigin: `${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%`,
             }}
@@ -240,12 +233,12 @@ export function Intro() {
             {mode === "fallback" ? (
               <IntroFallback />
             ) : (
-              <GlassFractal onError={fail} />
+              <Corridor progress={loaded ? 1 : percent / 100} onError={fail} />
             )}
           </div>
 
           <div ref={copy}>
-            {/* Bottom-centre, under the glass shape and clear of it; Skip sits bottom-right
+            {/* Bottom-centre, under the doorway and clear of it; Skip sits bottom-right
                 (phones: Skip moves up above, so they never overlap) */}
             <div className="absolute inset-x-4 bottom-6 flex flex-col items-center gap-1 text-center">
               <div
@@ -257,16 +250,16 @@ export function Intro() {
                 className={cn(
                   small,
                   "flex min-h-11 items-center gap-3",
-                  "text-neutral-600",
+                  "text-neutral-300",
                 )}
               >
                 <span aria-hidden>Loading</span>
                 <span
                   aria-hidden
-                  className="relative h-px w-24 bg-black/15 sm:w-32"
+                  className="relative h-px w-24 bg-white/20 sm:w-32"
                 >
                   <span
-                    className="absolute inset-y-0 left-0 bg-neutral-900"
+                    className="absolute inset-y-0 left-0 bg-white"
                     style={{ width: `${loaded ? 100 : percent}%` }}
                   />
                 </span>
@@ -283,7 +276,7 @@ export function Intro() {
               size="sm"
               className={cn(
                 small,
-                "absolute right-4 bottom-28 tracking-[0.2em] text-neutral-600 sm:bottom-6 hover:bg-black/5 hover:text-neutral-950",
+                "absolute right-4 bottom-28 tracking-[0.2em] text-neutral-300 sm:bottom-6 hover:bg-white/10 hover:text-white",
               )}
               onClick={go}
             >

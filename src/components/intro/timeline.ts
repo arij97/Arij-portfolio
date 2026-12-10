@@ -52,7 +52,7 @@ export function loaderPercent(t: number): number {
 }
 
 // ── Enter handoff ──────────────────────────────────────────────────────────────
-// Once the loader reaches 100% (not on scroll), the orb spreads open onto the page (spreadFrame),
+// Once the loader reaches 100% (not on scroll), the view flies through the doorway (flyFrame),
 // then the intro is removed for good.
 
 /** Seconds the handoff takes once the loader has lit up: smooth, not rushed. */
@@ -63,35 +63,48 @@ export function enterProgress(elapsed: number): number {
   return ease(clamp01(elapsed / ENTER_DURATION));
 }
 
-/** Where the orb sits in the scene layer, as fractions of its width/height (dead center). */
+/** Where the doorway sits in the scene layer, as fractions of its width/height (dead center). */
 export const SHAPE_ORIGIN = { x: 0.5, y: 0.5 } as const;
 
-const SWELL = 0.9; // the layer grows to 1 + SWELL
-const BLUR = 14; // px at the end
-const SOFT = 160; // px, soft edge of the window at full size
+// ── Corridor scene ─────────────────────────────────────────────────────────────
 
 /**
- * The orb spreads open onto the page, at handoff progress h (0..1):
- * - a soft round window (`hole`, px in the layer) opens from the orb's centre, slowly at first,
- *   then wide past the corners, showing the hero behind;
- * - meanwhile the scene swells (`scale`) and softens (`blur`), as if the orb melts outward;
- * - the loader (`copy`) clears in the first half; the layer fades out over the last 20%.
+ * Half-size of the glowing doorway, in viewport heights (so 0.12 = 12% of the screen height).
+ * Wide and low on wide screens; taller and narrower on phones.
  */
-export function spreadFrame(h: number, width: number, height: number) {
-  const scale = 1 + SWELL * h * h;
-  const soft = SOFT * h;
-  // Enough to clear the half-diagonal (soft edge included), in the layer's own units
-  const reach = (Math.hypot(width, height) / 2 + SOFT) / (1 + SWELL);
+export function doorSize(width: number, height: number): { x: number; y: number } {
+  const aspect = width / Math.max(1, height);
+  return aspect >= 1.2 ? { x: Math.min(0.36, aspect * 0.2), y: 0.12 } : { x: aspect * 0.24, y: 0.15 };
+}
+
+/**
+ * The walk at loader progress t (0..1):
+ * - depth: 0 near you, 1 at the doorway (eases out as it arrives)
+ * - scale: the figure's size relative to where it starts
+ * - focus: 0 a soft red blur, 1 crisp edges (blur to focus)
+ */
+export function walkFrame(t: number) {
+  const x = clamp01(t);
+  const depth = 1 - (1 - x) * (1 - x);
+  return { depth, scale: 1 - 0.78 * depth, focus: ease(x) };
+}
+
+// ── Fly-through ──────────────────────────────────────────────────────────────
+
+/**
+ * The view flies through the doorway at handoff progress h (0..1): the scene pushes forward
+ * (scale, origin at the doorway), faster and faster, until the red light fills the screen; then
+ * it fades out (opacity) onto the black hero. The loader (`copy`) clears in the first half.
+ */
+export function flyFrame(h: number) {
   return {
-    scale,
-    blur: BLUR * h * h,
-    hole: reach * h ** 2.2 + 0, // "+ 0" turns -0 into 0
-    soft,
-    opacity: 1 - clamp01((h * 100 - 80) / 20),
+    scale: 1 + 11 * h ** 2.6,
+    blur: 6 * h * h,
+    opacity: 1 - clamp01((h * 100 - 65) / 35),
     copy: Math.max(0, 1 - h * 2),
   };
 }
 
-/** The hero's red shadows start settling in once the window is opening. */
-export const heroLands = (h: number) => h >= 0.35;
+/** The hero's red shadows start settling in as you pass through the light. */
+export const heroLands = (h: number) => h >= 0.5;
 export const logoVisible = (h: number) => h >= 0.85;

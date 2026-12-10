@@ -185,7 +185,7 @@ describe("skipping", () => {
   });
 });
 
-test("fallback mode (no WebGPU, reduced motion) shows a still glass shape, not the scene", () => {
+test("fallback mode (no WebGPU, reduced motion) shows the still corridor, not the live scene", () => {
   mode = "fallback";
   render(<Intro />);
   expect(screen.getByTestId("intro-fallback")).toHaveAttribute("aria-hidden", "true");

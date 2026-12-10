@@ -814,3 +814,26 @@ html {
     outline-color: var(--color-brand);
   }
 }
+
+/* Intro figure walking (src/components/intro/corridor/figure.tsx) */
+.is-walking .walk-leg-a,
+.is-walking .walk-arm-b {
+  animation: walk-swing 0.9s ease-in-out infinite alternate;
+}
+.is-walking .walk-leg-b,
+.is-walking .walk-arm-a {
+  animation: walk-swing 0.9s ease-in-out infinite alternate-reverse;
+}
+@keyframes walk-swing {
+  from {
+    rotate: -9deg;
+  }
+  to {
+    rotate: 9deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-walking g {
+    animation: none;
+  }
+}
