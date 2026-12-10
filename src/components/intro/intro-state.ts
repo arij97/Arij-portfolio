@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 /**
  * play     — run the full animation
  * end      — show the finished frame (already seen this visit, reduced motion, or skipped)
- * fallback — no WebGPU (or the scene failed to start): show the static triangle
+ * fallback — no WebGPU, reduced motion, or the scene failed to start: show the static triangle
  */
 export type IntroMode = "play" | "end" | "fallback";
 
@@ -32,8 +32,9 @@ export function pickIntroMode(opts: {
   reducedMotion: boolean;
   gpu: boolean;
 }): IntroMode {
-  if (!opts.gpu) return "fallback";
-  if (opts.seen || opts.reducedMotion) return "end";
+  // Reduced motion gets the still triangle: the 3D scene always animates.
+  if (!opts.gpu || opts.reducedMotion) return "fallback";
+  if (opts.seen) return "end";
   return "play";
 }
 

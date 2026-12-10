@@ -5,6 +5,7 @@ Adapted from the "Triangle LED Hero" example by vgpu (https://vgpu.sh/examples/t
 Changes from the original:
 - Removed the lil-gui debug panel (renderer.ts). `setControls()` still works from code.
 - settings.ts: turned off the RGB hover tint (`HOVER_RGB_TINT_DEFAULTS.enabled = false`) so the light stays white.
+- index.tsx and renderer.ts: canvas touch-action is `pan-y` instead of `none`, so phones can scroll past it.
 - index.tsx: added an `onError` prop (startup failures were ignored), marked the scene `aria-hidden`, and let the parent set the background.
 
 Runs on WebGPU. Browsers without WebGPU get the static fallback (see ../intro-state.ts).

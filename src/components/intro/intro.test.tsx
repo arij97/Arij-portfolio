@@ -30,7 +30,9 @@ test("name is a hidden heading and the tagline is readable on first render", () 
   render(<Intro />);
   // Name stays for screen readers and search, but isn't shown on screen
   expect(screen.getByRole("heading", { name: "Arij Ben Hammadi" })).toHaveClass("sr-only");
-  expect(screen.getByLabelText("Designing with clarity")).toBeInTheDocument();
+  // Readable as one phrase by screen readers (review I3): real text, no aria-label on a <p>
+  expect(screen.getByText("Designing with clarity")).toBeInTheDocument();
+  expect(document.querySelector("p[aria-label]")).toBeNull();
   expect(screen.queryByText("Senior UX Designer")).toBeNull();
 });
 
@@ -41,6 +43,25 @@ test("skip button is focusable and calls skip", async () => {
   expect(screen.getByRole("button", { name: "Skip intro" })).toHaveFocus();
   await user.keyboard("{Enter}");
   expect(skip).toHaveBeenCalledTimes(1);
+});
+
+test("after skipping, keyboard focus moves to the intro, not back to the top (review I4)", async () => {
+  const user = userEvent.setup();
+  render(<Intro />);
+  await user.tab();
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("region", { name: "Introduction" })).toHaveFocus();
+});
+
+test("the 3D scene unmounts once it has handed off, and comes back on scroll up (review I2)", async () => {
+  const setScroll = (y: number) =>
+    Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+  setScroll(10_000);
+  render(<Intro />);
+  expect(screen.queryByTestId("intro-scene")).toBeNull();
+  setScroll(0);
+  window.dispatchEvent(new Event("scroll"));
+  expect(await screen.findByTestId("intro-scene")).toBeInTheDocument();
 });
 
 test("Esc skips", async () => {

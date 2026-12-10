@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SiteLogo } from "@/components/site-logo";
 import { SiteNav } from "@/components/site-nav";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,15 @@ export function Intro() {
   const layer = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
   const [showLogo, setShowLogo] = useState(false);
+  // The 3D scene unmounts once it's fully handed off, so the GPU rests while people read.
+  const [sceneOn, setSceneOn] = useState(true);
+  const section = useRef<HTMLElement>(null);
+
+  // Skipping keeps keyboard focus in the intro instead of dropping it to the top.
+  const skipAndFocus = useCallback(() => {
+    skip();
+    section.current?.focus({ preventScroll: true });
+  }, [skip]);
 
   // Scroll handoff: shrink the scene layer toward the logo. Styles are written directly
   // (no re-render per scroll); only the logo's visibility goes through state.
@@ -73,6 +82,7 @@ export function Intro() {
       if (copy.current)
         copy.current.style.opacity = String(Math.max(0, 1 - h * 2));
       setShowLogo(logoVisible(h));
+      setSceneOn(t.opacity > 0);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -100,19 +110,21 @@ export function Intro() {
   // Esc skips while the intro plays.
   useEffect(() => {
     if (!playing) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skipAndFocus();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [playing, skip]);
+  }, [playing, skipAndFocus]);
 
   return (
     <section
+      ref={section}
+      tabIndex={-1}
       aria-label="Introduction"
       className={cn(
-        "relative min-h-svh bg-black text-foreground",
+        "relative min-h-svh bg-black text-foreground outline-none",
         done && "intro-done",
       )}
-      onClick={playing ? skip : undefined}
+      onClick={playing ? skipAndFocus : undefined}
     >
       {/* Fixed so the triangle stays on screen while it shrinks toward the logo */}
       <div
@@ -125,7 +137,7 @@ export function Intro() {
         {mode === "fallback" ? (
           <IntroFallback />
         ) : (
-          <TriangleLed onError={fail} />
+          sceneOn && <TriangleLed onError={fail} />
         )}
       </div>
       {/* Header: logo + nav. Clicks here never count as "skip intro". */}
@@ -140,20 +152,20 @@ export function Intro() {
 
         <div className="pointer-events-none absolute inset-x-4 top-[66svh] flex justify-center text-center">
           {/* [DRAFT COPY] Each letter sharpens out of blur, left to right. */}
-          <p
-            aria-label={TAGLINE}
-            className="font-mono text-xs tracking-[0.3em] text-foreground/80 uppercase sm:text-sm"
-          >
-            {[...TAGLINE].map((ch, i) => (
-              <span
-                key={i}
-                aria-hidden
-                className="intro-blur inline-block whitespace-pre"
-                style={fade(TAGLINE_START + i * TAGLINE_STAGGER, 0.7)}
-              >
-                {ch}
-              </span>
-            ))}
+          <p className="font-mono text-xs tracking-[0.3em] text-foreground/80 uppercase sm:text-sm">
+            {/* Screen readers get the phrase in one piece; the letters are visual only */}
+            <span className="sr-only">{TAGLINE}</span>
+            <span aria-hidden>
+              {[...TAGLINE].map((ch, i) => (
+                <span
+                  key={i}
+                  className="intro-blur inline-block whitespace-pre"
+                  style={fade(TAGLINE_START + i * TAGLINE_STAGGER, 0.7)}
+                >
+                  {ch}
+                </span>
+              ))}
+            </span>
           </p>
         </div>
 
@@ -172,7 +184,7 @@ export function Intro() {
           className="absolute right-4 bottom-6 font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase"
           onClick={(e) => {
             e.stopPropagation();
-            skip();
+            skipAndFocus();
           }}
         >
           Skip intro

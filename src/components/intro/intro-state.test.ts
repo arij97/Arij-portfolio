@@ -33,7 +33,9 @@ test("markIntroSeen writes intro-seen=1", () => {
 test.each([
   [{ seen: false, reducedMotion: false, gpu: true }, "play"],
   [{ seen: true, reducedMotion: false, gpu: true }, "end"],
-  [{ seen: false, reducedMotion: true, gpu: true }, "end"],
+  // Reduced motion: the still triangle, no animated scene (review I1)
+  [{ seen: false, reducedMotion: true, gpu: true }, "fallback"],
+  [{ seen: true, reducedMotion: true, gpu: true }, "fallback"],
   [{ seen: false, reducedMotion: false, gpu: false }, "fallback"],
 ] as const)("pickIntroMode %o → %s", (opts, mode) => expect(pickIntroMode(opts)).toBe(mode));
 

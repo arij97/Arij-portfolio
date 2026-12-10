@@ -2,7 +2,8 @@
 
 // Adapted from the vgpu "Triangle LED Hero" example (MIT, see ./README.md).
 // Change: added onError (startup failures were ignored) and dropped the fixed bg-black
-// wrapper class so the parent controls layout.
+// wrapper class so the parent controls layout; canvas uses touch-pan-y (not touch-none)
+// so phones can scroll the page past the intro.
 import { useEffect, useRef } from 'react';
 import { createRenderer } from './renderer';
 
@@ -29,7 +30,7 @@ export function Example({ onError }: { onError?: (error: unknown) => void }) {
 
   return (
     <div className="relative h-full w-full overflow-hidden" data-testid="intro-scene" aria-hidden>
-      <canvas ref={canvasRef} className="block h-full w-full touch-none" />
+      <canvas ref={canvasRef} className="block h-full w-full touch-pan-y" />
     </div>
   );
 }

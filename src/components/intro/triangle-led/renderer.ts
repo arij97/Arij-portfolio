@@ -135,7 +135,7 @@ function installCanvasInput(canvas: HTMLCanvasElement) {
   let deployActive = false;
   let activePointer: number | undefined;
   const previousTouchAction = canvas.style.touchAction;
-  canvas.style.touchAction = 'none';
+  canvas.style.touchAction = 'pan-y'; // Portfolio: was 'none'; pan-y lets phones scroll past the intro
 
   const leave = () => { currentBrush = brushState(DEFAULT_BRUSH); };
   const update = (event: PointerEvent) => {
