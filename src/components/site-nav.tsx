@@ -33,7 +33,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
     <div
       inert={!visible}
       className={cn(
-        "fixed top-4 right-4 z-30 transition-opacity duration-300 sm:right-6",
+        "fixed top-[18px] right-6 z-30 mix-blend-difference transition-opacity duration-300 sm:top-[22px] sm:right-10",
         visible ? "opacity-100" : "pointer-events-none opacity-0",
       )}
     >

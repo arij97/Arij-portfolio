@@ -61,10 +61,18 @@ export function handoffProgress(scrollY: number, viewportHeight: number): number
   return clamp01(scrollY / (HANDOFF_DISTANCE * viewportHeight));
 }
 
-/** CSS transform for the scene layer (origin at SHAPE_ORIGIN) at handoff progress h. */
-export function handoffTransform(h: number, width: number, height: number) {
-  const dx = LOGO_CENTER - SHAPE_ORIGIN.x * width;
-  const dy = LOGO_CENTER - SHAPE_ORIGIN.y * height;
+/**
+ * CSS transform for the scene layer (origin at SHAPE_ORIGIN) at handoff progress h.
+ * `target` is the logo's centre in the viewport (measured from the page; defaults to 32px, 32px).
+ */
+export function handoffTransform(
+  h: number,
+  width: number,
+  height: number,
+  target: { x: number; y: number } = { x: LOGO_CENTER, y: LOGO_CENTER },
+) {
+  const dx = target.x - SHAPE_ORIGIN.x * width;
+  const dy = target.y - SHAPE_ORIGIN.y * height;
   // Travel and shrink finish at 85%, so the swap to the logo mark happens in place.
   const travel = clamp01(h / ARRIVE);
   // Then, over the last 15%, the triangle fades and blurs out as the mark sharpens in.

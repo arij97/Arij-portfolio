@@ -71,3 +71,11 @@ describe("scroll handoff", () => {
     expect(logoVisible(0.9)).toBe(true);
   });
 });
+
+describe("handoff target follows the logo", () => {
+  test("lands on a given logo centre (the logo moved in from the edges)", () => {
+    const t = handoffTransform(1, 1200, 800, { x: 52, y: 48 });
+    expect(t.x).toBeCloseTo(52 - 600);
+    expect(t.y).toBeCloseTo(48 - 400);
+  });
+});

@@ -43,6 +43,7 @@ export function Intro() {
   const done = mode === "end" || mode === "fallback";
   const layer = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
+  const band = useRef<HTMLDivElement>(null);
   const [showLogo, setShowLogo] = useState(false);
   // The 3D scene unmounts once it's fully handed off, so the GPU rests while people read.
   const [sceneOn, setSceneOn] = useState(true);
@@ -64,7 +65,10 @@ export function Intro() {
       const el = layer.current;
       if (!el) return;
       const h = handoffProgress(window.scrollY, window.innerHeight);
-      const t = handoffTransform(h, window.innerWidth, window.innerHeight);
+      // Aim at wherever the logo actually sits (its position changes with screen size)
+      const logo = document.querySelector('a[aria-label="Arij Ben Hammadi, home"]')?.getBoundingClientRect();
+      const target = logo ? { x: logo.left + logo.width / 2, y: logo.top + logo.height / 2 } : undefined;
+      const t = handoffTransform(h, window.innerWidth, window.innerHeight, target);
       el.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
       el.style.opacity = String(t.opacity);
       // No blur for visitors who asked for reduced motion; the swap is a plain fade.
@@ -85,6 +89,12 @@ export function Intro() {
       if (copy.current)
         copy.current.style.opacity = String(Math.max(0, 1 - h * 2));
       setShowLogo(logoVisible(h));
+      // Header band takes the colour of the section under it, so content dissolves into it
+      if (band.current) {
+        const under = (document.elementsFromPoint?.(window.innerWidth / 2, 72) ?? [])
+          .find((el) => el.tagName === "SECTION" && getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)");
+        if (under) band.current.style.setProperty("--header-bg", getComputedStyle(under).backgroundColor);
+      }
       setSceneOn(t.opacity > 0);
     };
     const schedule = () => {
@@ -145,11 +155,15 @@ export function Intro() {
       </div>
       {/* Header: logo + nav. Clicks here never count as "skip intro". */}
       <div onClick={(e) => e.stopPropagation()}>
-        {/* Dark glass pill behind the logo and links: readable over any section */}
+        {/* Subtle: a band in the colour of the section underneath, fading downward, so content
+            dissolves under the header. No visible bar, border or shadow; the logo and links
+            invert on their own (mix-blend-difference). */}
         <div
+          ref={band}
           aria-hidden="true"
           className={cn(
-            "glass-dark pointer-events-none fixed inset-x-2 top-2 z-[29] h-12 rounded-2xl transition-opacity duration-300 sm:inset-x-3",
+            "pointer-events-none fixed inset-x-0 top-0 z-[29] h-24 transition-opacity duration-300 motion-reduce:transition-none",
+            "bg-[linear-gradient(to_bottom,var(--header-bg,#000)_50%,transparent)]",
             showLogo ? "opacity-100" : "opacity-0",
           )}
         />
