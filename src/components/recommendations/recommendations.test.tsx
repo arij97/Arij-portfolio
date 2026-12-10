@@ -97,3 +97,29 @@ describe("blur to focus while scrolling", () => {
     expect(words[0].parentElement).toHaveAttribute("aria-hidden");
   });
 });
+
+describe("cards, frosted glass and a focus frame", () => {
+  test("each recommendation sits in its own card", () => {
+    render(<Recommendations />);
+    for (const card of screen.getAllByRole("article")) expect(card).toHaveClass("rec-card");
+  });
+
+  test("a soft accent glow drifts behind the frosted cards, decorative only", () => {
+    render(<Recommendations />);
+    const glow = screen.getByTestId("rec-glow");
+    expect(glow).toHaveAttribute("aria-hidden", "true");
+    expect(glow).toHaveClass("pointer-events-none");
+  });
+
+  test("hovering one card brings it into focus and softens the others (CSS on the grid)", () => {
+    render(<Recommendations />);
+    expect(screen.getAllByRole("article")[0].parentElement).toHaveClass("rec-grid");
+  });
+
+  test("the heading has the hero's focus square, and is still read once", () => {
+    render(<Recommendations />);
+    expect(screen.getByTestId("rec-square")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("rec-focus")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getAllByRole("heading", { level: 2, name: "Recommendations" })).toHaveLength(1);
+  });
+});

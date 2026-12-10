@@ -1,19 +1,22 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties } from "react";
+import { FocusHeading } from "@/components/focus-heading";
 import { FocusCard, useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import { RECOMMENDATIONS, type Recommendation } from "./recommendations-data";
 
 const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
 const HEADING = "Recommendations";
+const HEADING_TYPE = "font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl";
 /** Cards come into focus one after another (ms). */
 const CARD_STAGGER = 150;
 
 /**
- * One focus quote: the pulled-out line big, who said it, and the full text behind a disclosure.
- * Blur to focus: the card sharpens into view as it scrolls in (FocusCard), and opening it
- * brings the whole recommendation into focus.
+ * One focus quote, in a frosted-glass card: the pulled-out line big, who said it, and the full
+ * text behind a disclosure. Blur to focus: the card sharpens into view as it scrolls in
+ * (FocusCard); hovering it keeps it sharp while the others soften (globals.css .rec-grid);
+ * opening it brings the whole recommendation into focus.
  */
 function Quote({ rec, index }: { rec: Recommendation; index: number }) {
   const [open, setOpen] = useState(false);
@@ -22,7 +25,7 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
   return (
     <FocusCard
       aria-label={`Recommendation from ${rec.name}`}
-      className="flex flex-col gap-6 border-t border-white/15 pt-6"
+      className="rec-card flex flex-col gap-6 border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl sm:p-8"
       style={{ transitionDelay: `${index * CARD_STAGGER}ms`, "--card-delay": `${index * CARD_STAGGER}ms` } as CSSProperties}
     >
       {/* The one accent: a big opening mark. It lands first, then the words sharpen in. */}
@@ -95,7 +98,8 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
 }
 
 /**
- * Recommendations, right under Selected work: three focus quotes on black.
+ * Recommendations, right under Selected work: three focus quotes in frosted cards on black,
+ * with a soft accent glow drifting behind them and the hero's focus square on the heading.
  * Arrival, blur to focus: the black sheet rises over the off-white Work section as you scroll
  * (scroll-driven, globals.css .rec-sheet), the heading writes in letter by letter, and the
  * cards come into focus one after another. Reduced motion: all simply sharp.
@@ -114,9 +118,11 @@ export function Recommendations() {
       >
         <div ref={head} data-focus={headFocus} className="rec-head mb-14 grid gap-3">
           <p className={cn(label, "text-muted-foreground")}>In their words</p>
-          <h2
+          <FocusHeading
             id="recommendations-heading"
-            className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
+            className={HEADING_TYPE}
+            squareClassName="size-[clamp(2rem,6vw,4rem)]"
+            testIdPrefix="rec"
           >
             <span className="sr-only">{HEADING}</span>
             <span aria-hidden="true">
@@ -126,12 +132,20 @@ export function Recommendations() {
                 </span>
               ))}
             </span>
-          </h2>
+          </FocusHeading>
         </div>
-        <div className="grid items-start gap-14 lg:grid-cols-3 lg:gap-10">
-          {RECOMMENDATIONS.map((rec, i) => (
-            <Quote key={rec.name} rec={rec} index={i} />
-          ))}
+        <div className="relative">
+          {/* Soft accent glow drifting behind the cards: the frosted glass blurs it (decorative) */}
+          <div
+            data-testid="rec-glow"
+            aria-hidden="true"
+            className="rec-glow pointer-events-none absolute -inset-x-4 -inset-y-16 overflow-hidden sm:-inset-x-10"
+          />
+          <div className="rec-grid relative grid gap-6 lg:grid-cols-3 lg:gap-8">
+            {RECOMMENDATIONS.map((rec, i) => (
+              <Quote key={rec.name} rec={rec} index={i} />
+            ))}
+          </div>
         </div>
       </section>
     </div>

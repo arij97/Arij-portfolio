@@ -397,3 +397,47 @@ html[data-landed] .hero-drop {
     transition: none;
   }
 }
+
+/* Recommendations: a soft accent glow drifting behind the frosted cards. Fainter and slower than
+   the hero's, so the cards stay calm to read. Still with reduced motion. */
+.rec-glow::before,
+.rec-glow::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(48px);
+  will-change: transform;
+}
+.rec-glow::before {
+  width: 38vmax;
+  height: 30vmax;
+  top: 10%;
+  left: 8%;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.28), transparent);
+  animation: hero-drift-b 14s ease-in-out infinite alternate;
+}
+.rec-glow::after {
+  width: 28vmax;
+  height: 24vmax;
+  bottom: 0;
+  right: 6%;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.14), transparent);
+  animation: hero-drift-a 18s ease-in-out infinite alternate;
+}
+/* Hover focus: the card under the mouse (or holding keyboard focus) stays sharp, the others
+   soften. Only on devices that hover, and only with motion allowed; never stuck blurred. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .rec-grid:has(.rec-card:hover, .rec-card:focus-within) .rec-card {
+    transition-delay: 0ms !important;
+  }
+  .rec-grid:has(.rec-card:hover, .rec-card:focus-within) .rec-card:not(:hover, :focus-within) {
+    filter: blur(2px);
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rec-glow::before,
+  .rec-glow::after {
+    animation: none;
+  }
+}
