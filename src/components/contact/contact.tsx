@@ -1,13 +1,33 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
+import {
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
-import { AVAILABILITY, BEHANCE, CLOSING, CV_URL, EMAIL, LINKEDIN } from "./contact-data";
+import {
+  AVAILABILITY,
+  BEHANCE,
+  CLOSING,
+  CV_URL,
+  EMAIL,
+  LINKEDIN,
+} from "./contact-data";
 
-const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
+const label = "font-mono text-xs font-medium tracking-[0.18em] uppercase";
+/** On the black form card: white text is ~19:1, neutral-300 labels ~13:1, neutral-400 placeholders ~8:1 */
+const formLabel =
+  "font-mono text-xs font-medium tracking-[0.18em] text-neutral-300 uppercase";
+const formFocus =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
 /** Black on #f0251d is 5.0:1 (AA). Focus ring in black so it shows on the accent. */
-const focusRing = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
+const focusRing =
+  "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
 function ExternalLink({ href, children }: { href: string; children: string }) {
   return (
@@ -33,7 +53,12 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
 }
 
 /** The mailto URL: spaces as %20 (not +), so every email app shows the text as written. */
-export function buildMailto(fields: { name: string; email: string; link: string; message: string }): string {
+export function buildMailto(fields: {
+  name: string;
+  email: string;
+  link: string;
+  message: string;
+}): string {
   const name = fields.name.trim();
   const from = [name, fields.email.trim()].filter(Boolean).join(", ");
   const subject = `Let’s talk: from ${name || "your portfolio"}`;
@@ -46,21 +71,34 @@ export function buildMailto(fields: { name: string; email: string; link: string;
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Errors = Partial<Record<"email" | "message" | "consent", string>>;
 
-/** Black-on-accent error: a small black square marker so it isn't colour alone */
+/** Error on the black card: accent text (5.0:1) with a square marker, so it isn't colour alone */
 function FieldError({ id, children }: { id: string; children: string }) {
   return (
-    <p id={id} className="flex items-center gap-2 text-sm font-medium">
-      <span aria-hidden="true" className="size-2 shrink-0 bg-black" />
+    <p
+      id={id}
+      className="flex items-center gap-2 text-sm font-medium text-brand"
+    >
+      <span aria-hidden="true" className="size-2 shrink-0 bg-brand" />
       {children}
     </p>
   );
 }
 
 /** Underlined field: mono label above, error below, linked for screen readers */
-function Field({ id, text, error, children }: { id: string; text: string; error?: string; children: ReactNode }) {
+function Field({
+  id,
+  text,
+  error,
+  children,
+}: {
+  id: string;
+  text: string;
+  error?: string;
+  children: ReactNode;
+}) {
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className={label}>
+      <label htmlFor={id} className={formLabel}>
         {text}
       </label>
       {children}
@@ -69,11 +107,12 @@ function Field({ id, text, error, children }: { id: string; text: string; error?
   );
 }
 
+/** Underline is white/50 on black (≥3:1 for the field edge); invalid fields get the accent */
 const input = cn(
-  "w-full border-b border-black/50 bg-transparent pb-2 text-lg text-black placeholder:text-black/60",
-  "transition-colors hover:border-black focus:border-black",
-  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black",
-  "aria-[invalid=true]:border-b-2 aria-[invalid=true]:border-black",
+  "w-full border-b border-white/50 bg-transparent pb-2 text-lg text-white placeholder:text-neutral-400",
+  "transition-colors hover:border-white focus:border-white",
+  formFocus,
+  "aria-[invalid=true]:border-b-2 aria-[invalid=true]:border-brand",
 );
 
 /**
@@ -82,7 +121,11 @@ const input = cn(
  * Behance; Download CV and availability appear once Arij provides them. On the right, a form that
  * opens the visitor's own email app with everything filled in; nothing is sent anywhere else.
  */
-export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) {
+export function Contact({
+  onOpenMail,
+}: {
+  onOpenMail?: (url: string) => void;
+}) {
   const head = useRef<HTMLDivElement>(null);
   const headFocus = useComesIntoFocus(head);
   const form = useRef<HTMLFormElement>(null);
@@ -113,10 +156,14 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
     const next: Errors = {};
     if (fields.email.trim() && !EMAIL_OK.test(fields.email.trim()))
       next.email = "That email address doesn’t look right.";
-    if (!fields.message.trim()) next.message = "Tell me a little about what you need.";
-    if (!data.get("consent")) next.consent = "Please tick this so you know your email app will open.";
+    if (!fields.message.trim())
+      next.message = "Tell me a little about what you need.";
+    if (!data.get("consent"))
+      next.consent = "Please tick this so you know your email app will open.";
     setErrors(next);
-    const first = (["email", "message", "consent"] as const).find((k) => next[k]);
+    const first = (["email", "message", "consent"] as const).find(
+      (k) => next[k],
+    );
     if (first) {
       // Take keyboard and screen-reader users to the first problem
       form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
@@ -142,7 +189,12 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
               <div className="flex flex-wrap items-center gap-4">
                 <p className={label}>Let’s talk</p>
                 {AVAILABILITY && (
-                  <p className={cn(label, "flex items-center gap-2 border border-black/40 px-3 py-1.5")}>
+                  <p
+                    className={cn(
+                      label,
+                      "flex items-center gap-2 border border-black/40 px-3 py-1.5",
+                    )}
+                  >
                     <span
                       aria-hidden="true"
                       className="size-2 animate-pulse rounded-full bg-black motion-reduce:animate-none"
@@ -156,7 +208,11 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
                 <span className="sr-only">{CLOSING}</span>
                 <span aria-hidden="true">
                   {CLOSING.split(" ").map((word, i) => (
-                    <span key={i} className="focus-word inline-block" style={{ "--i": i } as CSSProperties}>
+                    <span
+                      key={i}
+                      className="focus-word inline-block"
+                      style={{ "--i": i } as CSSProperties}
+                    >
                       {word}&nbsp;
                     </span>
                   ))}
@@ -219,11 +275,18 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
             noValidate
             onSubmit={submit}
             aria-label="Start a conversation"
-            className="grid content-start gap-8 lg:pt-10"
+            // A black card on the red section, so every field and placeholder passes AA
+            className="grid content-start gap-8 self-start rounded-sm bg-neutral-950 p-6 text-white sm:p-8 lg:p-10"
           >
             <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
               <Field id={id("name")} text="Name">
-                <input id={id("name")} name="name" autoComplete="name" placeholder="Your name" className={input} />
+                <input
+                  id={id("name")}
+                  name="name"
+                  autoComplete="name"
+                  placeholder="Your name"
+                  className={input}
+                />
               </Field>
               <Field id={id("email")} text="Email" error={errors.email}>
                 <input
@@ -233,7 +296,9 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
                   autoComplete="email"
                   placeholder="Your email"
                   aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? `${id("email")}-error` : undefined}
+                  aria-describedby={
+                    errors.email ? `${id("email")}-error` : undefined
+                  }
                   className={input}
                 />
               </Field>
@@ -254,34 +319,46 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
                 rows={3}
                 placeholder="What are you trying to bring into focus?"
                 aria-invalid={!!errors.message}
-                aria-describedby={errors.message ? `${id("message")}-error` : undefined}
+                aria-describedby={
+                  errors.message ? `${id("message")}-error` : undefined
+                }
                 className={cn(input, "resize-y")}
               />
             </Field>
             <div className="grid gap-2">
-              <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-neutral-300">
                 <input
                   name="consent"
                   type="checkbox"
                   aria-invalid={!!errors.consent}
-                  aria-describedby={errors.consent ? `${id("consent")}-error` : undefined}
-                  className={cn("mt-0.5 size-5 shrink-0 accent-black", focusRing)}
+                  aria-describedby={
+                    errors.consent ? `${id("consent")}-error` : undefined
+                  }
+                  className={cn(
+                    "mt-0.5 size-5 shrink-0 accent-[#f0251d]",
+                    formFocus,
+                  )}
                 />
-                I understand this opens my own email app to send the message to Arij.
+                I understand this opens my own email app to send the message to
+                Arij.
               </label>
-              {errors.consent && <FieldError id={`${id("consent")}-error`}>{errors.consent}</FieldError>}
+              {errors.consent && (
+                <FieldError id={`${id("consent")}-error`}>
+                  {errors.consent}
+                </FieldError>
+              )}
             </div>
             <button
               type="submit"
               className={cn(
-                "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full border border-black py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] uppercase transition-colors hover:bg-black/10",
-                focusRing,
+                "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full border border-white/50 py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] text-white uppercase transition-colors hover:border-white",
+                formFocus,
               )}
             >
               Start the conversation
               <span
                 aria-hidden="true"
-                className="grid h-10 w-12 place-items-center rounded-full bg-black text-lg text-brand transition-transform group-hover/go:translate-x-0.5"
+                className="grid h-10 w-12 place-items-center rounded-full bg-brand text-lg text-black transition-transform group-hover/go:translate-x-0.5"
               >
                 →
               </span>

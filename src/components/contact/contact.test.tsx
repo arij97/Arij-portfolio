@@ -63,9 +63,10 @@ describe("Let's talk form (added on the right): opens the visitor's own email ap
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const submit = () => fireEvent.click(screen.getByRole("button", { name: /Start the conversation/ }));
 
-  test("labelled fields, a consent checkbox and the button, styled black on the accent", () => {
+  test("labelled fields, a consent checkbox and the button, on a black card so it passes AA", () => {
     render(<Contact />);
-    expect(screen.getByRole("form", { name: "Start a conversation" })).toBeInTheDocument();
+    // A black card on the red: placeholders and underlines on red would fail AA (3.2:1 and 2.6:1)
+    expect(screen.getByRole("form", { name: "Start a conversation" })).toHaveClass("bg-neutral-950", "text-white");
     for (const label of ["Name", "Email", "Link", "Message"]) expect(screen.getByLabelText(label)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /opens my own email app/ })).toBeInTheDocument();
   });
