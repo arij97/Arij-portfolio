@@ -262,7 +262,7 @@
 }
 
 /* Hero: a subtle drop of accent shadow on the right (replaces the pixel field).
-   Two soft glows drifting slowly on their own paths, like ink moving in water: a stronger one
+   Two soft glows moving clearly on their own paths, like ink moving in water: a stronger one
    and a fainter one. The pair lands out of a wider blur when the visitor arrives (the intro sets
    data-landed). Reduced motion: both still. */
 .hero-drop::before,
@@ -279,8 +279,8 @@
   height: 40vmax;
   top: 12%;
   right: -6%;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.34), transparent);
-  animation: hero-drift-a 18s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.45), transparent);
+  animation: hero-drift-a 6s ease-in-out infinite alternate;
 }
 /* The fainter one, smaller and slower, drifting the other way */
 .hero-drop::after {
@@ -288,18 +288,18 @@
   height: 26vmax;
   top: 42%;
   right: 14%;
-  background: radial-gradient(closest-side, rgb(255 59 18 / 0.16), transparent);
-  animation: hero-drift-b 26s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.22), transparent);
+  animation: hero-drift-b 8s ease-in-out infinite alternate;
 }
 @keyframes hero-drift-a {
   0% {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(-6vmax, 4vmax) scale(1.08);
+    transform: translate(-16vmax, 9vmax) scale(1.2);
   }
   100% {
-    transform: translate(-2vmax, -5vmax) scale(0.95);
+    transform: translate(-6vmax, -12vmax) scale(0.85);
   }
 }
 @keyframes hero-drift-b {
@@ -307,10 +307,10 @@
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(7vmax, -5vmax) scale(0.92);
+    transform: translate(16vmax, -12vmax) scale(0.8);
   }
   100% {
-    transform: translate(3vmax, 4vmax) scale(1.1);
+    transform: translate(6vmax, 10vmax) scale(1.25);
   }
 }
 @keyframes hero-drop {
