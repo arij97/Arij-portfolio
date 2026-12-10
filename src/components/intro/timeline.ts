@@ -47,8 +47,8 @@ export function introFrame(t: number): IntroFrame {
 // As the visitor scrolls the first 80% of a screen, the scene shrinks toward the
 // top-left and the site logo takes over.
 
-/** Where the triangle sits in the scene layer, as fractions of its width/height. */
-export const TRIANGLE_ORIGIN = { x: 0.5, y: 0.46 } as const;
+/** Where the square sits in the scene layer, as fractions of its width/height (dead center). */
+export const SHAPE_ORIGIN = { x: 0.5, y: 0.5 } as const;
 /** Logo center, in px from the top-left of the viewport. */
 export const LOGO_CENTER = 32;
 const LOGO_SCALE = 0.15;
@@ -61,10 +61,10 @@ export function handoffProgress(scrollY: number, viewportHeight: number): number
   return clamp01(scrollY / (HANDOFF_DISTANCE * viewportHeight));
 }
 
-/** CSS transform for the scene layer (origin at TRIANGLE_ORIGIN) at handoff progress h. */
+/** CSS transform for the scene layer (origin at SHAPE_ORIGIN) at handoff progress h. */
 export function handoffTransform(h: number, width: number, height: number) {
-  const dx = LOGO_CENTER - TRIANGLE_ORIGIN.x * width;
-  const dy = LOGO_CENTER - TRIANGLE_ORIGIN.y * height;
+  const dx = LOGO_CENTER - SHAPE_ORIGIN.x * width;
+  const dy = LOGO_CENTER - SHAPE_ORIGIN.y * height;
   // Travel and shrink finish at 85%, so the swap to the logo mark happens in place.
   const travel = clamp01(h / ARRIVE);
   // Then, over the last 15%, the triangle fades and blurs out as the mark sharpens in.

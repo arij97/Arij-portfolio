@@ -125,11 +125,11 @@ interface LedPosition {
   angle?: number;
 }
 
+// Portfolio: the shape is a square (was a triangle). Names keep "triangle" to limit churn
+// in the vendored example; `corners` runs clockwise from top-left: TL, TR, BR, BL.
 export interface TriangleGeometry {
   center: LedPosition;
-  top: LedPosition;
-  left: LedPosition;
-  right: LedPosition;
+  corners: readonly [LedPosition, LedPosition, LedPosition, LedPosition];
   height: number;
   circumradius: number;
   inradius: number;
@@ -166,25 +166,27 @@ export function resolveHeroSceneScale(
   return baseZoom * Math.min(1, 560 / cssHeight);
 }
 
+/** Square side as a share of the old triangle height, for a similar visual weight. */
+const SQUARE_TO_TRIANGLE_HEIGHT = 0.82;
+
 export function canonicalTriangleGeometry(size: RenderSize): TriangleGeometry {
-  const height = size.height * TRIANGLE_HEIGHT_RATIO * heroSceneScale;
-  const circumradius = (height * 2) / 3;
-  const inradius = height / 3;
-  const sideLength = (height * 2) / Math.sqrt(3);
+  const sideLength =
+    size.height * TRIANGLE_HEIGHT_RATIO * heroSceneScale * SQUARE_TO_TRIANGLE_HEIGHT;
+  const half = sideLength * 0.5;
   const cx = size.width * 0.5;
   const cy = size.height * 0.5;
-  const center = { x: cx, y: cy };
-  const top = { x: cx, y: cy - circumradius };
-  const left = { x: cx - sideLength * 0.5, y: cy + inradius };
-  const right = { x: cx + sideLength * 0.5, y: cy + inradius };
   return {
-    center,
-    top,
-    left,
-    right,
-    height,
-    circumradius,
-    inradius,
+    center: { x: cx, y: cy },
+    corners: [
+      { x: cx - half, y: cy - half },
+      { x: cx + half, y: cy - half },
+      { x: cx + half, y: cy + half },
+      { x: cx - half, y: cy + half },
+    ],
+    height: sideLength,
+    // For a square, both radii are the half side; shaders read it as the half size.
+    circumradius: half,
+    inradius: half,
     sideLength,
   };
 }
@@ -198,9 +200,9 @@ function triangleLedNormalHalfThickness(size: RenderSize) {
 }
 
 function triangleLedCornerTrim(size: RenderSize) {
+  // Square corners are 90°: trim = half thickness × cot(45°) = half thickness (was × √3 for 60°).
   const rawTrim =
-    triangleLedNormalHalfThickness(size) * Math.sqrt(3) +
-    LED_CORNER_TRIM_EPSILON_PX;
+    triangleLedNormalHalfThickness(size) + LED_CORNER_TRIM_EPSILON_PX;
   const sideLength = canonicalTriangleGeometry(size).sideLength;
   return Math.min(rawTrim, sideLength * 0.45);
 }
@@ -237,9 +239,7 @@ function scaleTriangleGeometry(
   });
   return {
     center,
-    top: toward(geometry.top),
-    left: toward(geometry.left),
-    right: toward(geometry.right),
+    corners: geometry.corners.map(toward) as unknown as TriangleGeometry["corners"],
     height: geometry.height * scale,
     circumradius: geometry.circumradius * scale,
     inradius: geometry.inradius * scale,
@@ -266,12 +266,9 @@ export function triangleEdgeLedLayout(
   const base = canonicalTriangleGeometry(size);
   const meshScale = ledMeshScale(base);
   const geometry = scaleTriangleGeometry(base, meshScale);
-  const { top, left, right, center } = geometry;
-  const edges = [
-    [top, left],
-    [left, right],
-    [right, top],
-  ] as const;
+  const { corners, center } = geometry;
+  // One edge per side, clockwise: TL→TR, TR→BR, BR→BL, BL→TL.
+  const edges = corners.map((a, i) => [a, corners[(i + 1) % corners.length]] as const);
   const ledSize = { width: size.width, height: size.height * meshScale };
   const ledShape = triangleLedShapeDimensions(ledSize, perEdge);
   const positions: LedPosition[] = [];

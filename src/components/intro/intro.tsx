@@ -10,7 +10,7 @@ import { IntroFallback } from "./intro-fallback";
 import { useIntroMode } from "./intro-state";
 import {
   INTRO_DURATION,
-  TRIANGLE_ORIGIN,
+  SHAPE_ORIGIN,
   handoffProgress,
   handoffTransform,
   logoVisible,
@@ -76,7 +76,7 @@ export function Intro() {
       const e = Math.min(1, h / 0.15);
       const mask =
         h > 0
-          ? `radial-gradient(circle closest-side at ${TRIANGLE_ORIGIN.x * 100}% ${TRIANGLE_ORIGIN.y * 100}%, #000 ${300 - 240 * e - 30 * h}%, transparent ${400 - 305 * e - 25 * h}%)`
+          ? `radial-gradient(circle closest-side at ${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%, #000 ${300 - 240 * e - 30 * h}%, transparent ${400 - 305 * e - 25 * h}%)`
           : "none";
       el.style.maskImage = mask;
       el.style.webkitMaskImage = mask;
@@ -134,7 +134,7 @@ export function Intro() {
         ref={layer}
         className="fixed inset-0 bg-black will-change-transform"
         style={{
-          transformOrigin: `${TRIANGLE_ORIGIN.x * 100}% ${TRIANGLE_ORIGIN.y * 100}%`,
+          transformOrigin: `${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%`,
         }}
       >
         {mode === "fallback" ? (

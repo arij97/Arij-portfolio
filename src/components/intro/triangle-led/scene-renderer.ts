@@ -185,7 +185,8 @@ export function createHeroRenderer(
     const presentationSize = normalizedSize(css.width * css.dpr, css.height * css.dpr);
     const pixelRatio = normalizedPixelRatio(sizing.pixelRatio);
     const leds = buildLedGeometry(simulationSize, previous);
-    const ledStorage = storage(gpu, 72 * 8 * 4) as DestroyableStorage;
+    // Portfolio: sized from the LED data (was a fixed 72 LEDs for 3 edges; the square has 4)
+    const ledStorage = storage(gpu, leds.data.byteLength) as DestroyableStorage;
     ledStorage.write(leds.data.buffer as ArrayBuffer);
     const raycastSize = directTriangleTargetSize(simulationSize);
     const raycastTarget = target(gpu, {
@@ -234,8 +235,9 @@ function directTriangleRaycastUniformData(simulationSize: RenderSize) {
   const pxStepScale =
     Math.min(simulationSize.height, HERO_CANVAS_MAX_CSS) / HERO_CANVAS_MAX_CSS;
   return {
-    tri_a_b: [triangle.top.x, triangle.top.y, triangle.left.x, triangle.left.y],
-    tri_c_target: [triangle.right.x, triangle.right.y, size.width, size.height],
+    // Portfolio: square TL, TR, BR (the shader derives BL = TL + BR - TR)
+    tri_a_b: [triangle.corners[0].x, triangle.corners[0].y, triangle.corners[1].x, triangle.corners[1].y],
+    tri_c_target: [triangle.corners[2].x, triangle.corners[2].y, size.width, size.height],
     size_steps: [
       simulationSize.width,
       simulationSize.height,

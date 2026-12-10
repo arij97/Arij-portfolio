@@ -107,10 +107,11 @@ function lightSourcesUniform(
       tunables.brightnessMax,
       0,
     ],
+    // Portfolio: square = center + half side (z and w); see led-emitters.wgsl
     triangle: [
       triangle.center.x,
       triangle.center.y,
-      triangle.circumradius,
+      triangle.sideLength * 0.5,
       triangle.sideLength * 0.5,
     ],
     led_clip: [LED_SDF_CROP_EXPANSION_PX, 0, 0, 0],
@@ -185,13 +186,11 @@ function ledEmitterVertexData(
     );
   }
 
-  const triangleVertices = [
-    layout.geometry.top,
-    layout.geometry.left,
-    layout.geometry.right,
-  ] as const;
-  for (let edge = 0; edge < 3; edge++) {
-    const prevEdge = (edge + 2) % 3;
+  // Corner joins: corner i is where edge i-1 ends and edge i starts (4 for the square).
+  const triangleVertices = layout.geometry.corners;
+  const edgeCount = triangleVertices.length;
+  for (let edge = 0; edge < edgeCount; edge++) {
+    const prevEdge = (edge + edgeCount - 1) % edgeCount;
     const incomingLed = prevEdge * LEDS_PER_EDGE + LEDS_PER_EDGE - 1;
     const outgoingLed = edge * LEDS_PER_EDGE;
     const incoming = layout.positions[incomingLed];

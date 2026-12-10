@@ -34,6 +34,8 @@ const EPSILON: f32 = 1e-5;
 fn tri_a() -> vec2f { return cfg.tri_a_b.xy; }
 fn tri_b() -> vec2f { return cfg.tri_a_b.zw; }
 fn tri_c() -> vec2f { return cfg.tri_c_target.xy; }
+// Portfolio: the shape is a square. a = TL, b = TR, c = BR; the 4th corner (BL) is a + c - b.
+fn tri_d() -> vec2f { return tri_a() + tri_c() - tri_b(); }
 
 fn cross2(a: vec2f, b: vec2f) -> f32 {
   return a.x * b.y - a.y * b.x;
@@ -66,31 +68,37 @@ fn segment_distance(p: vec2f, a: vec2f, b: vec2f) -> f32 {
   return length(v - e * h);
 }
 
-fn triangle_edge_distance(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> f32 {
+fn quad_edge_distance(p: vec2f, a: vec2f, b: vec2f, c: vec2f, d: vec2f) -> f32 {
   return min(
-    segment_distance(p, a, b),
-    min(segment_distance(p, b, c), segment_distance(p, c, a)),
+    min(segment_distance(p, a, b), segment_distance(p, b, c)),
+    min(segment_distance(p, c, d), segment_distance(p, d, a)),
   );
 }
 
-fn angular_interval(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> Interval {
+// Inside the square = inside either of its two triangles (a,b,c) or (a,c,d).
+fn point_in_quad(p: vec2f, a: vec2f, b: vec2f, c: vec2f, d: vec2f) -> bool {
+  return point_in_triangle(p, a, b, c) || point_in_triangle(p, a, c, d);
+}
+
+fn angular_interval(p: vec2f, a: vec2f, b: vec2f, c: vec2f, d: vec2f) -> Interval {
   if (abs(triangle_signed_area(a, b, c)) <= EPSILON) {
     return Interval(0.0, 0.0, false);
   }
-  if (point_in_triangle(p, a, b, c)) {
+  if (point_in_quad(p, a, b, c, d)) {
     return Interval(0.0, 0.0, false);
   }
-  if (triangle_edge_distance(p, a, b, c) <= cfg.size_steps.w) {
+  if (quad_edge_distance(p, a, b, c, d) <= cfg.size_steps.w) {
     return Interval(0.0, 0.0, false);
   }
 
-  let center = (a + b + c) / 3.0;
+  let center = (a + b + c + d) * 0.25;
   let center_angle = atan2(center.y - p.y, center.x - p.x);
   let ra = wrap_pi(atan2(a.y - p.y, a.x - p.x) - center_angle);
   let rb = wrap_pi(atan2(b.y - p.y, b.x - p.x) - center_angle);
   let rc = wrap_pi(atan2(c.y - p.y, c.x - p.x) - center_angle);
-  let min_rel = min(ra, min(rb, rc));
-  let max_rel = max(ra, max(rb, rc));
+  let rd = wrap_pi(atan2(d.y - p.y, d.x - p.x) - center_angle);
+  let min_rel = min(min(ra, rb), min(rc, rd));
+  let max_rel = max(max(ra, rb), max(rc, rd));
   let length = max_rel - min_rel;
   if (!(length > EPSILON) || length >= PI) {
     return Interval(0.0, 0.0, false);
@@ -144,14 +152,16 @@ fn ray_segment_t(dir: vec2f, pre: EdgePrecomp) -> f32 {
 // into the triangle's arc, so the nearest ray<->edge intersection is the first lit edge it
 // can reach (nearest => the near edge occludes the far edges for free). One sample of the
 // LED color there replaces the SDF sphere-march — no SDF / .w channel needed at all.
-fn trace_light_source(origin: vec2f, dir: vec2f, pre_ab: EdgePrecomp, pre_bc: EdgePrecomp, pre_ca: EdgePrecomp) -> TraceHit {
+fn trace_light_source(origin: vec2f, dir: vec2f, pre_ab: EdgePrecomp, pre_bc: EdgePrecomp, pre_cd: EdgePrecomp, pre_da: EdgePrecomp) -> TraceHit {
   var t = 1e30;
   let t0 = ray_segment_t(dir, pre_ab);
   let t1 = ray_segment_t(dir, pre_bc);
-  let t2 = ray_segment_t(dir, pre_ca);
+  let t2 = ray_segment_t(dir, pre_cd);
+  let t3 = ray_segment_t(dir, pre_da);
   if (t0 >= 0.0) { t = min(t, t0); }
   if (t1 >= 0.0) { t = min(t, t1); }
   if (t2 >= 0.0) { t = min(t, t2); }
+  if (t3 >= 0.0) { t = min(t, t3); }
   if (t > 1e29) { return TraceHit(vec3f(0.0), 0.0, false); }
 
   let source = load_light_source(origin + dir * t);
@@ -168,7 +178,8 @@ fn trace_light_source(origin: vec2f, dir: vec2f, pre_ab: EdgePrecomp, pre_bc: Ed
   let a = tri_a();
   let b = tri_b();
   let c = tri_c();
-  let interval = angular_interval(pixel_sim, a, b, c);
+  let d = tri_d();
+  let interval = angular_interval(pixel_sim, a, b, c, d);
   if (!interval.valid) {
     return vec4f(0.0, 0.0, 0.0, 1.0);
   }
@@ -190,10 +201,11 @@ fn trace_light_source(origin: vec2f, dir: vec2f, pre_ab: EdgePrecomp, pre_bc: Ed
   // Hoist the per-edge ray/segment invariants out of the ray loop (origin + edges are fixed).
   let pre_ab = precompute_edge(pixel_sim, a, b);
   let pre_bc = precompute_edge(pixel_sim, b, c);
-  let pre_ca = precompute_edge(pixel_sim, c, a);
+  let pre_cd = precompute_edge(pixel_sim, c, d);
+  let pre_da = precompute_edge(pixel_sim, d, a);
   var sum = vec3f(0.0);
   for (var i = 0u; i < MAX_RAYS; i = i + 1u) {
-    let hit = trace_light_source(pixel_sim, dir, pre_ab, pre_bc, pre_ca);
+    let hit = trace_light_source(pixel_sim, dir, pre_ab, pre_bc, pre_cd, pre_da);
     if (hit.hit) {
       // Geometric spreading on distance NORMALIZED to the scene size (target_info.y =
       // ref_height / sim_height) so the radiance is resolution-independent — raw sim-px

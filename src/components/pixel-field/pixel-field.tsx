@@ -128,7 +128,9 @@ export function PixelField({ className }: { className?: string }) {
       ref={ref}
       data-testid="pixel-field"
       aria-hidden="true"
-      className={cn("pointer-events-none", className)}
+      // Explicit full size: without it, a positioned canvas takes its height from its own
+      // backing store, and every redraw at devicePixelRatio would grow it again.
+      className={cn("pointer-events-none block h-full w-full", className)}
     />
   );
 }

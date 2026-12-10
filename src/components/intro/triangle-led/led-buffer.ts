@@ -12,7 +12,7 @@ import {
 } from './settings';
 
 const LED_FLOATS = 8;
-const LED_COUNT = LEDS_PER_EDGE * 3;
+const LED_COUNT = LEDS_PER_EDGE * 4; // Portfolio: 4 edges (square)
 const COLOR_OFFSET = 4;
 const MAX_FRAME_DELTA = 0.1;
 const CLICK_SPEED_BOOST_PEAK = 10;
@@ -50,7 +50,9 @@ export interface LedGeometryState {
   normals: Float32Array;
   triangleHeight: number;
   deployEdgeCenters: readonly [Point, Point, Point];
-  triangleVertices: readonly [Point, Point, Point];
+  /** Square center and half side, for the pointer hover distance. */
+  shapeCenter: Point;
+  shapeHalf: number;
   lastMode: HeroStateMode | undefined;
   lastEdgeIndex: number | undefined;
   transitionStart: number;
@@ -124,16 +126,14 @@ export function buildLedGeometry(
     deployingState,
     normals,
     triangleHeight: layout.geometry.height,
+    // RGB hover tint (disabled in this portfolio) uses three edge centers.
     deployEdgeCenters: [
-      midpoint(layout.geometry.top, layout.geometry.left),
-      midpoint(layout.geometry.left, layout.geometry.right),
-      midpoint(layout.geometry.right, layout.geometry.top),
+      midpoint(layout.geometry.corners[0], layout.geometry.corners[1]),
+      midpoint(layout.geometry.corners[1], layout.geometry.corners[2]),
+      midpoint(layout.geometry.corners[2], layout.geometry.corners[3]),
     ],
-    triangleVertices: [
-      { x: layout.geometry.top.x, y: layout.geometry.top.y },
-      { x: layout.geometry.left.x, y: layout.geometry.left.y },
-      { x: layout.geometry.right.x, y: layout.geometry.right.y },
-    ],
+    shapeCenter: { x: layout.geometry.center.x, y: layout.geometry.center.y },
+    shapeHalf: layout.geometry.sideLength * 0.5,
     lastMode: previous?.lastMode,
     lastEdgeIndex: previous?.lastEdgeIndex,
     transitionStart: 0,
@@ -220,8 +220,7 @@ export function computeLeds(
       brush.inside !== true
     ) {
       const enter = (brush.linesFadeDistance ?? 0) * leds.triangleHeight;
-      const v = leds.triangleVertices;
-      const distance = triangleSdf2D(brush.x, brush.y, v[0], v[1], v[2]);
+      const distance = squareSdf2D(brush.x, brush.y, leds.shapeCenter, leds.shapeHalf);
       if (!leds.hoverActive && distance < enter) leds.hoverActive = true;
       else if (leds.hoverActive && distance > enter * HOVER_HYSTERESIS)
         leds.hoverActive = false;
@@ -456,52 +455,12 @@ function edgeWeight(
   return (1 / (1 + Math.hypot(x - cx, y - cy) / radius)) ** power;
 }
 
-function triangleSdf2D(
-  px: number,
-  py: number,
-  a: Point,
-  b: Point,
-  c: Point,
-) {
-  const e0x = b.x - a.x;
-  const e0y = b.y - a.y;
-  const e1x = c.x - b.x;
-  const e1y = c.y - b.y;
-  const e2x = a.x - c.x;
-  const e2y = a.y - c.y;
-  const v0x = px - a.x;
-  const v0y = py - a.y;
-  const v1x = px - b.x;
-  const v1y = py - b.y;
-  const v2x = px - c.x;
-  const v2y = py - c.y;
-  const t0 = clamp01(
-    (v0x * e0x + v0y * e0y) / (e0x * e0x + e0y * e0y || 1),
-  );
-  const t1 = clamp01(
-    (v1x * e1x + v1y * e1y) / (e1x * e1x + e1y * e1y || 1),
-  );
-  const t2 = clamp01(
-    (v2x * e2x + v2y * e2y) / (e2x * e2x + e2y * e2y || 1),
-  );
-  const p0x = v0x - e0x * t0;
-  const p0y = v0y - e0y * t0;
-  const p1x = v1x - e1x * t1;
-  const p1y = v1y - e1y * t1;
-  const p2x = v2x - e2x * t2;
-  const p2y = v2y - e2y * t2;
-  const sign = Math.sign(e0x * e2y - e0y * e2x);
-  const distanceSquared = Math.min(
-    p0x * p0x + p0y * p0y,
-    p1x * p1x + p1y * p1y,
-    p2x * p2x + p2y * p2y,
-  );
-  const side = Math.min(
-    sign * (v0x * e0y - v0y * e0x),
-    sign * (v1x * e1y - v1y * e1x),
-    sign * (v2x * e2y - v2y * e2x),
-  );
-  return -Math.sqrt(distanceSquared) * Math.sign(side);
+/** Signed distance from a point to an axis-aligned square (negative inside). */
+function squareSdf2D(px: number, py: number, center: Point, half: number) {
+  const qx = Math.abs(px - center.x) - half;
+  const qy = Math.abs(py - center.y) - half;
+  const outside = Math.hypot(Math.max(qx, 0), Math.max(qy, 0));
+  return outside + Math.min(Math.max(qx, qy), 0);
 }
 
 function midpoint(a: Point, b: Point) {
@@ -558,7 +517,7 @@ function wrapIndex(value: number) {
 
 function sanitizeEdgeIndex(value: number) {
   if (!Number.isFinite(value)) return 0;
-  return Math.max(0, Math.min(2, Math.round(value)));
+  return Math.max(0, Math.min(3, Math.round(value)));
 }
 
 function easeInQuad(t: number) {

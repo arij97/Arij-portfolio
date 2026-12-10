@@ -16,3 +16,10 @@ export fn sdf_triangle_vertices(p: vec2f, a: vec2f, b: vec2f, c: vec2f) -> f32 {
   let inside = (side0 <= 0.0 && side1 <= 0.0 && side2 <= 0.0) || (side0 >= 0.0 && side1 >= 0.0 && side2 >= 0.0);
   return select(d, -d, inside);
 }
+
+// Portfolio: the shape is a square. Signed distance to an axis-aligned square
+// centered at c with half side h (negative inside).
+export fn sdf_square(p: vec2f, c: vec2f, h: f32) -> f32 {
+  let q = abs(p - c) - vec2f(h);
+  return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0);
+}

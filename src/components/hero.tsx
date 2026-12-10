@@ -66,7 +66,8 @@ export function Hero() {
       {/* Accent grid behind everything: shaded field in the empty space + cursor trail.
           The text below is positioned so it always draws above it. */}
       <PixelField className="absolute inset-0" />
-      <div ref={wrap} className="relative">
+      {/* w-fit: the hover area is the words themselves, not the empty space beside them */}
+      <div ref={wrap} className="relative w-fit">
         <h2
           data-blurred={visible}
           className={cn(

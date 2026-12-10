@@ -1,5 +1,7 @@
 # Animated intro: design spec
 
+> Update (2026-12-10): the intro shape is now a **square** with white light (vgpu Triangle LED example, adapted). The scroll handoff ends by blurring the square out as Arij's four-shape mark sharpens in. The visible name was replaced by the blur-in tagline "Designing with clarity".
+
 Date: 2026-12-10 · Branch: V1 · Status: approved in chat, awaiting spec review
 
 ## Goal

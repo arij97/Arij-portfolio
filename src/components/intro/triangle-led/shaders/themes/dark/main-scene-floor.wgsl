@@ -2,7 +2,7 @@
 // noise, then tonemaps + applies display contrast inline so it renders straight to the canvas
 // (no separate composite pass in dark mode).
 import { col3v, oklab_to_rgb, tonemap, value_remap_clamp } from "../../color-utils.wgsl";
-import { sdf_triangle_vertices } from "../../geometry.wgsl";
+import { sdf_square } from "../../geometry.wgsl";
 import { near_falloff, far_falloff } from "../../floor-falloff.wgsl";
 
 struct Config { screen: vec4f, light_sources: vec4f, triangle: vec4f, radiance_fit: vec4f, sim_transform: vec4f };
@@ -74,14 +74,6 @@ fn bg(p: vec2f) -> vec3f {
 
 const LUMA = vec3f(0.2126, 0.7152, 0.0722);
 
-struct TriangleCorners { top: vec2f, left: vec2f, right: vec2f };
-
-fn triangle_corners() -> TriangleCorners {
-  let top = vec2f(cfg.triangle.x, cfg.triangle.y - cfg.triangle.z);
-  let left = vec2f(cfg.triangle.x - cfg.triangle.w, cfg.triangle.y + cfg.triangle.z * 0.5);
-  let right = vec2f(cfg.triangle.x + cfg.triangle.w, cfg.triangle.y + cfg.triangle.z * 0.5);
-  return TriangleCorners(top, left, right);
-}
 
 // Reads the LED emitter texture in simulation space, blanking samples that
 // fall outside the simulation rect.
@@ -244,8 +236,8 @@ const OCCLUDER_INTERIOR_MARGIN: f32 = 4.0;
   let pixel_screen = in.pos.xy;
   let uv = pixel_screen / cfg.screen.xy;
   let pixel = uv * cfg.screen.xy - cfg.screen.xy * 0.5;
-  let tri = triangle_corners();
-  let triangle_sdf = sdf_triangle_vertices(pixel_screen, tri.top, tri.left, tri.right);
+  // Portfolio: square. cfg.triangle = (center.xy, half side, half side).
+  let triangle_sdf = sdf_square(pixel_screen, cfg.triangle.xy, cfg.triangle.z);
   // The SDF screen-space gradient is a derivative: it must run in uniform control flow, so compute
   // the occluder edge width here (before the per-pixel early-out below) and reuse it for the
   // silhouette later. length(dpdx, dpdy) is the true gradient magnitude; fwidth's Manhattan sum

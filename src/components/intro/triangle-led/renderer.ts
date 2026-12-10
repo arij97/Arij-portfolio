@@ -200,11 +200,8 @@ function isPointInsideTriangle(
   point: { x: number; y: number },
   size: { width: number; height: number },
 ) {
-  const { top, left, right } = canonicalTriangleGeometry(size);
-  const side = (a: typeof top, b: typeof top) =>
-    (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
-  const a = side(top, left);
-  const b = side(left, right);
-  const c = side(right, top);
-  return (a <= 0 && b <= 0 && c <= 0) || (a >= 0 && b >= 0 && c >= 0);
+  // Portfolio: square shape
+  const { center, sideLength } = canonicalTriangleGeometry(size);
+  const half = sideLength * 0.5;
+  return Math.abs(point.x - center.x) <= half && Math.abs(point.y - center.y) <= half;
 }
