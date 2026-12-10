@@ -42,3 +42,35 @@ export function introFrame(t: number): IntroFrame {
     hint: ease(progress(t, HINT)),
   };
 }
+
+// ── Scroll handoff ─────────────────────────────────────────────────────────────
+// As the visitor scrolls the first 80% of a screen, the scene shrinks toward the
+// top-left and the site logo takes over.
+
+/** Where the triangle sits in the scene layer, as fractions of its width/height. */
+export const TRIANGLE_ORIGIN = { x: 0.5, y: 0.46 } as const;
+/** Logo center, in px from the top-left of the viewport. */
+export const LOGO_CENTER = 32;
+const LOGO_SCALE = 0.15;
+const HANDOFF_DISTANCE = 0.8; // of the viewport height
+
+/** 0..1 handoff progress for a scroll position. */
+export function handoffProgress(scrollY: number, viewportHeight: number): number {
+  if (viewportHeight <= 0) return 1;
+  return clamp01(scrollY / (HANDOFF_DISTANCE * viewportHeight));
+}
+
+/** CSS transform for the scene layer (origin at TRIANGLE_ORIGIN) at handoff progress h. */
+export function handoffTransform(h: number, width: number, height: number) {
+  const dx = LOGO_CENTER - TRIANGLE_ORIGIN.x * width;
+  const dy = LOGO_CENTER - TRIANGLE_ORIGIN.y * height;
+  return {
+    // "+ 0" turns -0 into 0
+    x: dx * h + 0,
+    y: dy * h + 0,
+    scale: 1 + (LOGO_SCALE - 1) * h,
+    opacity: 1 - clamp01((h - 0.85) / 0.15),
+  };
+}
+
+export const logoVisible = (h: number) => h >= 0.9;

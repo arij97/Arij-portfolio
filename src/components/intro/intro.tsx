@@ -1,19 +1,29 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { SiteLogo } from "@/components/site-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { IntroFallback } from "./intro-fallback";
 import { useIntroMode } from "./intro-state";
-import { INTRO_DURATION } from "./timeline";
+import {
+  INTRO_DURATION,
+  TRIANGLE_ORIGIN,
+  handoffProgress,
+  handoffTransform,
+  logoVisible,
+} from "./timeline";
 
 // The WebGPU scene only runs in the browser.
 const TriangleLed = dynamic(() => import("./triangle-led"), { ssr: false });
 
 /** CSS fade timings, matching the timeline (seconds). */
 const fade = (delay: number, duration: number) =>
-  ({ "--intro-delay": `${delay}s`, "--intro-duration": `${duration}s` }) as CSSProperties;
+  ({
+    "--intro-delay": `${delay}s`,
+    "--intro-duration": `${duration}s`,
+  }) as CSSProperties;
 
 /**
  * Top of the home page. The name, title and hint fade in with CSS from first paint,
@@ -25,11 +35,59 @@ export function Intro() {
   const [finished, setFinished] = useState(false);
   const playing = mode === "play" && !finished;
   const done = mode === "end" || mode === "fallback";
+  const layer = useRef<HTMLDivElement>(null);
+  const copy = useRef<HTMLDivElement>(null);
+  const [showLogo, setShowLogo] = useState(false);
+
+  // Scroll handoff: shrink the scene layer toward the logo. Styles are written directly
+  // (no re-render per scroll); only the logo's visibility goes through state.
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const el = layer.current;
+      if (!el) return;
+      const h = handoffProgress(window.scrollY, window.innerHeight);
+      const t = handoffTransform(h, window.innerWidth, window.innerHeight);
+      el.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
+      el.style.opacity = String(t.opacity);
+      el.style.visibility = t.opacity === 0 ? "hidden" : "visible";
+      // Soft round mask that tightens as the layer shrinks, so the glow never shows
+      // the layer's rectangular edge.
+      // Sized to the nearest side; tightens within the first 15% of the handoff.
+      const e = Math.min(1, h / 0.15);
+      const mask =
+        h > 0
+          ? `radial-gradient(circle closest-side at ${TRIANGLE_ORIGIN.x * 100}% ${TRIANGLE_ORIGIN.y * 100}%, #000 ${300 - 240 * e - 30 * h}%, transparent ${400 - 305 * e - 25 * h}%)`
+          : "none";
+      el.style.maskImage = mask;
+      el.style.webkitMaskImage = mask;
+      // Name and hint clear out in the first half of the handoff, so the triangle
+      // travels on a clean background.
+      if (copy.current)
+        copy.current.style.opacity = String(Math.max(0, 1 - h * 2));
+      setShowLogo(logoVisible(h));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, []);
 
   // Hide the skip button once the sequence has run.
   useEffect(() => {
     if (mode !== "play") return;
-    const id = window.setTimeout(() => setFinished(true), (INTRO_DURATION + 0.4) * 1000);
+    const id = window.setTimeout(
+      () => setFinished(true),
+      (INTRO_DURATION + 0.4) * 1000,
+    );
     return () => window.clearTimeout(id);
   }, [mode]);
 
@@ -44,34 +102,51 @@ export function Intro() {
   return (
     <section
       aria-label="Introduction"
-      className={cn("relative min-h-svh overflow-hidden bg-black text-foreground", done && "intro-done")}
+      className={cn(
+        "relative min-h-svh bg-black text-foreground",
+        done && "intro-done",
+      )}
       onClick={playing ? skip : undefined}
     >
-      <div className="absolute inset-0">
-        {mode === "fallback" ? <IntroFallback /> : <TriangleLed onError={fail} />}
+      {/* Fixed so the triangle stays on screen while it shrinks toward the logo */}
+      <div
+        ref={layer}
+        className="fixed inset-0 bg-black will-change-transform"
+        style={{
+          transformOrigin: `${TRIANGLE_ORIGIN.x * 100}% ${TRIANGLE_ORIGIN.y * 100}%`,
+        }}
+      >
+        {mode === "fallback" ? (
+          <IntroFallback />
+        ) : (
+          <TriangleLed onError={fail} />
+        )}
       </div>
+      <SiteLogo visible={showLogo} />
 
-      <div className="pointer-events-none absolute inset-x-4 top-[66svh] flex flex-col items-center gap-3 text-center">
-        <h1
-          className="intro-fade font-display text-4xl leading-none font-extrabold tracking-tight uppercase [font-stretch:75%] sm:text-6xl"
-          style={fade(2.0, 0.6)}
-        >
-          Arij Ben Hammadi
-        </h1>
+      <div ref={copy}>
+        <div className="pointer-events-none absolute inset-x-4 top-[66svh] flex flex-col items-center gap-3 text-center">
+          <h1
+            className="intro-fade font-display text-4xl leading-none font-extrabold tracking-tight uppercase [font-stretch:75%] sm:text-6xl"
+            style={fade(2.0, 0.6)}
+          >
+            Arij Ben Hammadi
+          </h1>
+          <p
+            className="intro-fade font-mono text-xs tracking-[0.25em] text-muted-foreground uppercase"
+            style={fade(2.15, 0.6)}
+          >
+            Senior UX Designer
+          </p>
+        </div>
+
         <p
-          className="intro-fade font-mono text-xs tracking-[0.25em] text-muted-foreground uppercase"
-          style={fade(2.15, 0.6)}
+          className="intro-fade pointer-events-none absolute inset-x-0 bottom-8 text-center font-mono text-[11px] tracking-[0.3em] text-muted-foreground uppercase"
+          style={fade(INTRO_DURATION, 0.4)}
         >
-          Senior UX Designer
+          Scroll
         </p>
       </div>
-
-      <p
-        className="intro-fade pointer-events-none absolute inset-x-0 bottom-8 text-center font-mono text-[11px] tracking-[0.3em] text-muted-foreground uppercase"
-        style={fade(INTRO_DURATION, 0.4)}
-      >
-        Scroll
-      </p>
 
       {playing && (
         <Button

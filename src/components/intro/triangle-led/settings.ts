@@ -103,7 +103,8 @@ export interface HoverRgbTintSettings {
 }
 
 export const HOVER_RGB_TINT_DEFAULTS: HoverRgbTintSettings = {
-  enabled: true,
+  // Portfolio: off, the light stays white (the original example tints RGB on hover).
+  enabled: false,
   amount: 1,
   radius: 173,
   power: 3,

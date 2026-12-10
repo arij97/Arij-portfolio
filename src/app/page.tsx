@@ -1,10 +1,11 @@
+import { HeroPlaceholder } from "@/components/hero-placeholder";
 import { Intro } from "@/components/intro/intro";
 
-// Task 5 adds the scroll handoff, logo and hero placeholder below the intro.
 export default function Home() {
   return (
-    <main className="flex-1 bg-background">
+    <main className="flex-1 bg-black">
       <Intro />
+      <HeroPlaceholder />
     </main>
   );
 }

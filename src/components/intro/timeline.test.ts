@@ -1,4 +1,4 @@
-import { INTRO_DURATION, introFrame } from "./timeline";
+import { INTRO_DURATION, handoffProgress, handoffTransform, introFrame, logoVisible } from "./timeline";
 
 test("starts dark", () =>
   expect(introFrame(0)).toEqual({ outline: 0, edges: 0, floor: 0, name: 0, hint: 0 }));
@@ -30,3 +30,33 @@ test("end state is stable", () =>
 test("negative time clamps", () => expect(introFrame(-1)).toEqual(introFrame(0)));
 
 test("duration", () => expect(INTRO_DURATION).toBe(2.6));
+
+describe("scroll handoff", () => {
+  test("progress is 0 at the top and 1 after 80% of a screen", () => {
+    expect(handoffProgress(0, 1000)).toBe(0);
+    expect(handoffProgress(400, 1000)).toBeCloseTo(0.5);
+    expect(handoffProgress(800, 1000)).toBe(1);
+    expect(handoffProgress(5000, 1000)).toBe(1);
+  });
+  test("negative scroll (iOS bounce) clamps to 0", () => expect(handoffProgress(-50, 1000)).toBe(0));
+  test("zero-height viewport does not divide by zero", () => expect(handoffProgress(10, 0)).toBe(1));
+
+  test("at 0 the scene is untouched", () =>
+    expect(handoffTransform(0, 1200, 800)).toEqual({ x: 0, y: 0, scale: 1, opacity: 1 }));
+  test("at 1 the triangle lands on the logo spot, small and faded out", () => {
+    const t = handoffTransform(1, 1200, 800);
+    // triangle sits at 50% / 46% of the scene; logo center is 32px from the top-left
+    expect(t.x).toBeCloseTo(32 - 600);
+    expect(t.y).toBeCloseTo(32 - 368);
+    expect(t.scale).toBeCloseTo(0.15);
+    expect(t.opacity).toBe(0);
+  });
+  test("stays fully visible until 85% of the handoff", () => {
+    expect(handoffTransform(0.85, 1200, 800).opacity).toBe(1);
+    expect(handoffTransform(0.925, 1200, 800).opacity).toBeCloseTo(0.5);
+  });
+  test("logo shows from 90%", () => {
+    expect(logoVisible(0.89)).toBe(false);
+    expect(logoVisible(0.9)).toBe(true);
+  });
+});
