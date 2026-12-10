@@ -793,35 +793,24 @@ html {
   }
 }
 
-/* Selected work focus reel (src/components/work/work-reel.tsx). --d = distance from the middle
-   (0 sharp … 1.5 soft), set per frame while scrolling. Only the middle project is framed in red. */
-.reel-slide {
-  --d: 0;
-  filter: blur(calc(var(--d) * 6px));
-  scale: calc(1 - min(var(--d), 1) * 0.08);
-  transform-origin: center;
-}
-[data-mode="swipe"] .reel-slide {
-  filter: blur(calc(var(--d) * 3px));
-}
-[data-mode="reel"] .reel-slide[data-sharp="false"] {
-  pointer-events: none;
-}
-.reel-slide .reel-shot {
+/* Selected work grid (src/components/work/work-grid.tsx): the tile under the mouse, or holding
+   keyboard focus, stays sharp with its screenshot framed in red; the others soften a little.
+   Only on devices that hover, and only with motion allowed; never stuck blurred. */
+.work-tile-shot {
   outline: 2px solid transparent;
   outline-offset: 8px;
-  transition: outline-color 0.5s ease-out;
+  transition: outline-color 0.4s ease-out;
 }
-.reel-slide[data-sharp="true"] .reel-shot {
-  outline-color: var(--color-brand);
-}
-.reel-slide[data-sharp="false"] .work-shot-img {
-  filter: grayscale(1);
-  scale: 1.05;
-}
-@media (prefers-reduced-motion: reduce) {
-  .reel-slide {
-    filter: none;
-    scale: none;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .work-grid:has(.work-tile:hover, .work-tile:focus-within) .work-tile {
+    transition-delay: 0ms !important;
+  }
+  .work-grid:has(.work-tile:hover, .work-tile:focus-within) .work-tile:not(:hover, :focus-within) {
+    filter: blur(2px);
+    opacity: 0.6;
+  }
+  .work-tile:hover .work-tile-shot,
+  .work-tile:focus-within .work-tile-shot {
+    outline-color: var(--color-brand);
   }
 }

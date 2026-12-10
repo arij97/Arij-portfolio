@@ -1,10 +1,10 @@
 import { cn } from "@/lib/utils";
-import { WorkReel } from "./work-reel";
+import { WorkGrid } from "./work-grid";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 
 /**
- * Selected work, ranked (most to least important), shown as a focus reel (work-reel.tsx).
+ * Selected work, ranked (most to least important), all five at once, sized by importance (work-grid.tsx).
  * A light section (off-white): muted text is neutral-600 for AA contrast on white,
  * and the accent appears only as the #1 project's square (small #f0251d text fails on white).
  */
@@ -29,7 +29,7 @@ export function WorkSection() {
         </p>
       </div>
 
-      <WorkReel />
+      <WorkGrid />
     </section>
   );
 }
