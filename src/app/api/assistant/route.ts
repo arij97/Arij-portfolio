@@ -5,7 +5,7 @@ import { createRateLimiter, validateChat } from "@/lib/assistant/limits";
 // The square assistant: answers recruiters' questions about Arij, streamed as plain text.
 // The API key stays on the server (ANTHROPIC_API_KEY in .env.local or the host's env).
 
-export const runtime = "nodejs";
+// Runs on the Node.js runtime (Next's default; a `runtime` export isn't allowed with cacheComponents).
 
 const REFUSAL_TEXT = "I can't help with that one. For anything else, please contact Arij directly by email or LinkedIn.";
 const FAILURE_TEXT = "\n\nSorry, something went wrong on my side. Please try again in a moment, or contact Arij directly.";
