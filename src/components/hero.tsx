@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { PixelField } from "@/components/pixel-field/pixel-field";
 import { cn } from "@/lib/utils";
 
 /** Shared by the real headline and its sharp, clipped copy so they line up exactly. */
@@ -62,6 +63,9 @@ export function Hero() {
       aria-label="Hero"
       className="relative z-20 flex min-h-svh flex-col justify-end bg-black px-4 pt-28 pb-16 sm:px-10 sm:pb-20"
     >
+      {/* Accent grid behind everything: shaded field in the empty space + cursor trail.
+          The text below is positioned so it always draws above it. */}
+      <PixelField className="absolute inset-0" />
       <div ref={wrap} className="relative">
         <h2
           data-blurred={visible}
@@ -112,14 +116,14 @@ export function Hero() {
         />
       </div>
 
-      <p className="mt-8 max-w-[60ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
+      <p className="relative mt-8 max-w-[60ch] text-base leading-relaxed text-muted-foreground sm:text-lg">
         I&apos;m Arij, a senior product designer. I bring tangled problems into focus: clear systems,
         accessible interfaces. I design it, then I build it.
       </p>
 
       <ul
         aria-label="At a glance"
-        className="mt-8 flex flex-col gap-2 font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase sm:flex-row sm:flex-wrap sm:gap-x-8"
+        className="relative mt-8 flex flex-col gap-2 font-mono text-[11px] tracking-[0.2em] text-muted-foreground uppercase sm:flex-row sm:flex-wrap sm:gap-x-8"
       >
         {FACTS.map((f) => (
           <li key={f}>{f}</li>
