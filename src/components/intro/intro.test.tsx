@@ -85,7 +85,9 @@ describe("percentage loader", () => {
     render(<Intro />);
     wait(INTRO_DURATION);
     expect(loader()).toHaveAttribute("aria-valuenow", "100");
-    expect(loader()).toHaveClass("intro-lit", "text-brand");
+    expect(loader()).toHaveClass("intro-lit", "text-neutral-950");
+    // The accent is the bar and glow; small text stays near-black for AA on the light scene
+    expect(loader()!.querySelector(".bg-brand")).not.toBeNull();
     // Nothing left to skip
     expect(screen.queryByRole("button", { name: "Skip intro" })).toBeNull();
   });
@@ -177,16 +179,23 @@ describe("skipping", () => {
   });
 });
 
-test("fallback mode shows the static square, not the scene", () => {
+test("fallback mode (no WebGPU, reduced motion) shows a still glass shape, not the scene", () => {
   mode = "fallback";
   render(<Intro />);
-  expect(screen.getByTestId("intro-fallback")).toBeInTheDocument();
+  expect(screen.getByTestId("intro-fallback")).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByTestId("intro-scene")).toBeNull();
 });
 
-test("the background photo is decorative: screen readers skip it", () => {
+test("the glass fractal replaces the square and the background photo", () => {
   render(<Intro />);
-  const img = document.querySelector('img[src*="intro-bg"]');
-  expect(img).toHaveAttribute("alt", "");
-  expect(img?.closest('[aria-hidden="true"]')).not.toBeNull();
+  expect(screen.getByTestId("intro-scene")).toBeInTheDocument();
+  expect(document.querySelector('img[src*="intro-bg"]')).toBeNull();
+});
+
+test("clicking the glass scene never skips the intro", () => {
+  render(<Intro />);
+  act(() => {
+    fireEvent.click(screen.getByTestId("intro-scene"));
+  });
+  expect(skip).not.toHaveBeenCalled();
 });
