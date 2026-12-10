@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+} from "react";
 import { useComesIntoFocus } from "@/components/work/focus-card";
+import { rng } from "@/lib/rng";
 import { cn } from "@/lib/utils";
 import {
   siCss,
@@ -16,27 +25,69 @@ import {
 import {
   AI_TOOLS,
   AREAS,
+  type Area,
   TOOL_GROUPS,
   type GroupTool,
   type LogoKey,
 } from "./skills-data";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+const pad = (v: number) => String(v).padStart(2, "0");
 
-/** 0..1 progress of the pinned track, from the section's top (px, viewport-relative). */
-export function trackProgress(
-  sectionTop: number,
-  sectionHeight: number,
+// ── Wheel maths (pure, tested) ────────────────────────────────────────────────
+
+/** 0..1 progress of the pinned run, from its top (px, viewport-relative). */
+export function wheelProgress(
+  top: number,
+  height: number,
   viewport: number,
 ): number {
-  const run = sectionHeight - viewport;
-  return run <= 0 ? 0 : clamp01(-sectionTop / run);
+  const run = height - viewport;
+  return run <= 0 ? 0 : clamp(-top / run, 0, 1);
 }
 
-/** Which panel is in focus at progress p: the one nearest the middle. */
-export const activeIndex = (p: number, n: number) =>
-  Math.round(clamp01(p) * (n - 1));
+/** Rests on each card for a moment, then glides to the next (x in card units). */
+export function settle(x: number): number {
+  const i = Math.floor(x);
+  const f = clamp((x - i - 0.18) / 0.64, 0, 1);
+  return i + f * f * (3 - 2 * f);
+}
+
+/** Card size for the viewport: smaller on phones. */
+export function cardSize(vw: number, vh: number): number {
+  return vw < 760
+    ? Math.min(vw * 0.42, vh * 0.26)
+    : clamp(Math.min(vw * 0.15, vh * 0.28), 140, 260);
+}
+
+/**
+ * Where card k sits when the wheel shows `disp` (a fractional card index): on a large circle
+ * below the screen, upright and sharp at the centre, tilting away and out of focus to the sides.
+ */
+export function cardPose(k: number, disp: number, vw: number, vh: number) {
+  const S = cardSize(vw, vh);
+  const H = S * 1.25;
+  const gap = S * 1.3;
+  const R = Math.max(S * 4.2, vw * 0.75);
+  const cy = vh * (vw < 760 ? 0.76 : 0.72) + R;
+  const th = ((k - disp) * gap) / R;
+  const px = vw / 2 + Math.sin(th) * R;
+  const py = cy - Math.cos(th) * R;
+  const off = Math.min(1, Math.abs(k - disp));
+  return {
+    w: S,
+    h: H,
+    x: px - S / 2,
+    y: py - H / 2,
+    rotate: (th * 180) / Math.PI,
+    scale: 1 + (1 - off) * 0.1,
+    blur: off * 4,
+    opacity: 1 - off * 0.45,
+    z: 100 - Math.round(Math.abs(k - disp) * 10),
+    visible: Math.abs(px - vw / 2) < vw / 2 + S * 1.2 && Math.abs(th) < 1.4,
+  };
+}
 
 /** Monochrome brand logos from Simple Icons (CC0), drawn in white */
 const LOGOS: Record<LogoKey, SimpleIcon> = {
@@ -167,237 +218,454 @@ function Toolkit() {
   );
 }
 
-/** Index of the panel whose centre is closest to `mid` (px along the row). */
-export function nearestToCentre(
-  centres: readonly number[],
-  mid: number,
-): number {
-  let best = 0;
-  centres.forEach((c, i) => {
-    if (Math.abs(c - mid) < Math.abs(centres[best] - mid)) best = i;
-  });
-  return best;
+/** A card face: the area's skills drawn as a small constellation (decorative). */
+function Constellation({ area, seed }: { area: Area; seed: number }) {
+  const pts = useMemo(() => {
+    const r = rng(seed * 97 + 5);
+    return area.skills.map(() => ({
+      x: 18 + r() * 64,
+      y: 18 + r() * 64,
+      s: 1.6 + r() * 1.8,
+    }));
+  }, [area, seed]);
+  const dust = useMemo(() => {
+    const r = rng(seed * 31 + 2);
+    return Array.from({ length: 16 }, () => ({
+      x: 6 + r() * 88,
+      y: 6 + r() * 88,
+      s: 0.3 + r() * 0.6,
+    }));
+  }, [seed]);
+  return (
+    <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full">
+      <path
+        d="M0 25H100M0 50H100M0 75H100M25 0V100M50 0V100M75 0V100"
+        className="wcard-grid"
+      />
+      <circle cx="50" cy="50" r="38" className="wcard-ring" />
+      {dust.map((d, i) => (
+        <circle
+          key={`d${i}`}
+          cx={d.x}
+          cy={d.y}
+          r={d.s}
+          className="wcard-dust"
+        />
+      ))}
+      <polyline
+        points={pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
+        className="wcard-line"
+      />
+      {pts.map((p, i) => (
+        <circle key={i} cx={p.x} cy={p.y} r={p.s} className="wcard-star" />
+      ))}
+    </svg>
+  );
 }
 
-/**
- * static — no JS yet, or reduced motion: a plain layout (grid on desktop, swipe row on phones), all sharp
- * track  — desktop with motion: the section pins and the panels slide sideways as you scroll down
- * swipe  — phones with motion: a row you swipe, each panel sharpening as it snaps to the centre
- */
-type Mode = "static" | "track" | "swipe";
+/** The plain list: no JS yet, or reduced motion. Every area, all sharp. */
+function StaticList() {
+  return (
+    <div className="py-24 sm:py-32">
+      <Heading />
+      <ul
+        aria-label="Capabilities"
+        className="mt-12 grid gap-4 px-4 sm:px-10 md:grid-cols-2 lg:grid-cols-3"
+      >
+        {AREAS.map((area, i) => (
+          <li
+            key={area.title}
+            className="flex flex-col gap-6 border border-white/10 bg-white/[0.03] p-6 sm:p-8"
+          >
+            <div className="grid gap-4">
+              <span
+                aria-hidden="true"
+                className={cn(label, "text-muted-foreground")}
+              >
+                {pad(i + 1)}
+              </span>
+              <h3 className="font-display text-4xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
+                {area.title}
+              </h3>
+            </div>
+            <AreaDetails area={area} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function Heading() {
+  return (
+    <div className="grid gap-3 px-4 sm:px-10">
+      <p className={cn(label, "text-muted-foreground")}>What I bring</p>
+      <h2
+        id="skills-heading"
+        className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
+      >
+        Skills
+      </h2>
+    </div>
+  );
+}
+
+function AreaDetails({
+  area,
+  centred = false,
+}: {
+  area: Area;
+  centred?: boolean;
+}) {
+  return (
+    <div className={cn("grid gap-5", centred && "justify-items-center")}>
+      <ul
+        aria-label={`${area.title} skills`}
+        className={cn("flex flex-wrap gap-2", centred && "justify-center")}
+      >
+        {area.skills.map((s) => (
+          <li
+            key={s}
+            className="border border-white/20 bg-black/40 px-3 py-2 text-sm text-foreground backdrop-blur-sm sm:text-base"
+          >
+            {s}
+          </li>
+        ))}
+      </ul>
+      {/* [DRAFT COPY] */}
+      <p
+        className={cn(
+          "max-w-[60ch] leading-relaxed text-muted-foreground",
+          centred && "text-center",
+        )}
+      >
+        {area.proof}
+      </p>
+    </div>
+  );
+}
+
+/** static: no JS yet, or reduced motion. wheel: the turning card wheel. */
+type Mode = "static" | "wheel";
+
+const STEP_VH = 55; // scroll distance per card
 
 /**
- * Skills, organised by capability, on black. Blur to focus, sideways: only the panel in the
- * middle is sharp; the ones coming and going are blurred and dim (globals.css .skills-panel).
+ * Skills, on black. A wheel of five cards on a large arc (pinned while you scroll): the card in
+ * the centre is upright, sharp and lit in the accent; the ones around it tilt away out of focus
+ * (blur to focus). Turn it by scrolling, dragging sideways, the ← → buttons or the arrow keys on
+ * the cards. The active area's name, skills and proof sit above, announced politely.
  */
 export function Skills() {
-  const sectionRef = useRef<HTMLElement>(null);
-  const runRef = useRef<HTMLDivElement>(null);
-  const trackRef = useRef<HTMLUListElement>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
-  const panelRefs = useRef<(HTMLLIElement | null)[]>([]);
   const [mode, setMode] = useState<Mode>("static");
   const [active, setActive] = useState(0);
+  const run = useRef<HTMLDivElement>(null);
+  const wheel = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLButtonElement | null)[]>([]);
+  const drag = useRef<{
+    x: number;
+    y0: number;
+    moved: boolean;
+    id: number;
+  } | null>(null);
+  const n = AREAS.length;
 
-  // Pick the mode, and switch if the window crosses the desktop breakpoint.
   useEffect(() => {
     if (!window.matchMedia) return;
-    const wide = window.matchMedia("(min-width: 768px)");
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const decide = () =>
-      setMode(reduced.matches ? "static" : wide.matches ? "track" : "swipe");
+    const decide = () => setMode(reduced.matches ? "static" : "wheel");
     decide();
-    wide.addEventListener?.("change", decide);
     reduced.addEventListener?.("change", decide);
-    return () => {
-      wide.removeEventListener?.("change", decide);
-      reduced.removeEventListener?.("change", decide);
-    };
+    return () => reduced.removeEventListener?.("change", decide);
   }, []);
 
-  // Desktop: vertical scroll drives the sideways track.
+  /** Page scroll position where card k is centred */
+  const yFor = useCallback(
+    (k: number) => {
+      const el = run.current;
+      if (!el) return window.scrollY;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const travel = el.offsetHeight - window.innerHeight;
+      return top + (travel * clamp(k, 0, n - 1)) / (n - 1);
+    },
+    [n],
+  );
+
+  const goTo = useCallback(
+    (k: number) => {
+      const next = clamp(k, 0, n - 1);
+      setActive(next);
+      window.scrollTo({ top: yFor(next), behavior: "smooth" });
+    },
+    [n, yFor],
+  );
+
+  // Every frame while near the screen: place the cards from the scroll position
   useEffect(() => {
-    if (mode !== "track") return;
-    const trackEl = trackRef.current;
+    if (mode !== "wheel") return;
+    let disp = 0;
+    let cur = 0;
+    let last = performance.now();
     let frame = 0;
-    const update = () => {
-      frame = 0;
-      const run = runRef.current;
-      const track = trackRef.current;
-      if (!run || !track) return;
-      const p = trackProgress(
-        run.getBoundingClientRect().top,
-        run.offsetHeight,
-        window.innerHeight,
-      );
-      const max = Math.max(0, track.scrollWidth - window.innerWidth);
-      track.style.transform = `translate3d(${-p * max}px, 0, 0)`;
-      progressRef.current?.style.setProperty("--p", String(p));
-      setActive(activeIndex(p, AREAS.length));
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const el = run.current;
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      if (box.top > vh * 1.2 || box.bottom < -vh * 0.2) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const raw = wheelProgress(box.top, el.offsetHeight, vh) * (n - 1);
+      const target = drag.current ? raw : settle(raw);
+      disp += (target - disp) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(target - disp) < 1e-4) disp = target;
+      const near = Math.round(raw);
+      if (near !== cur) {
+        cur = near;
+        setActive(near);
+      }
+      cards.current.forEach((card, k) => {
+        if (!card) return;
+        const p = cardPose(k, disp, vw, vh);
+        // Off the arc: faded out but still in the tab order and accessibility tree
+        card.style.pointerEvents = p.visible ? "" : "none";
+        card.style.width = `${p.w.toFixed(1)}px`;
+        card.style.height = `${p.h.toFixed(1)}px`;
+        card.style.transform = `translate3d(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px, 0) rotate(${p.rotate.toFixed(2)}deg) scale(${p.scale.toFixed(3)})`;
+        card.style.filter =
+          p.blur > 0.05 ? `blur(${p.blur.toFixed(2)}px)` : "none";
+        card.style.opacity = p.visible ? p.opacity.toFixed(3) : "0";
+        card.style.zIndex = String(p.z);
+      });
     };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      if (trackEl) trackEl.style.transform = "";
-    };
-  }, [mode]);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [mode, n]);
 
-  // Phones: the panel nearest the centre of the swipe row is in focus.
+  // Drag the wheel sideways: it scrolls the page under the hood, so the wheel, the scrollbar
+  // and the panel never disagree.
   useEffect(() => {
-    if (mode !== "swipe") return;
-    const row = trackRef.current;
-    if (!row) return;
-    const update = () => {
-      const mid = row.scrollLeft + row.clientWidth / 2;
-      const centres = panelRefs.current.map((el) =>
-        el ? el.offsetLeft + el.offsetWidth / 2 : Infinity,
-      );
-      setActive(nearestToCentre(centres, mid));
+    if (mode !== "wheel") return;
+    const el = wheel.current;
+    if (!el) return;
+    const stepPx = () => {
+      const r = run.current;
+      return r
+        ? (r.offsetHeight - window.innerHeight) / (n - 1)
+        : window.innerHeight;
     };
-    row.addEventListener("scroll", update, { passive: true });
-    return () => row.removeEventListener("scroll", update);
-  }, [mode]);
+    const gapPx = () => cardSize(window.innerWidth, window.innerHeight) * 1.3;
+    const down = (e: PointerEvent) => {
+      if (e.button !== 0) return;
+      drag.current = {
+        x: e.clientX,
+        y0: window.scrollY,
+        moved: false,
+        id: e.pointerId,
+      };
+    };
+    const move = (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      const dx = e.clientX - d.x;
+      if (!d.moved && Math.abs(dx) < 6) return;
+      if (!d.moved) {
+        d.moved = true;
+        el.setPointerCapture?.(e.pointerId);
+      }
+      window.scrollTo(0, d.y0 - (dx / gapPx()) * stepPx());
+    };
+    const up = (e: PointerEvent) => {
+      const d = drag.current;
+      if (!d || d.id !== e.pointerId) return;
+      drag.current = null;
+      if (!d.moved) return;
+      const r = run.current;
+      if (r)
+        goTo(
+          Math.round(
+            wheelProgress(
+              r.getBoundingClientRect().top,
+              r.offsetHeight,
+              window.innerHeight,
+            ) *
+              (n - 1),
+          ),
+        );
+      // the drag ends on a card: don't let it count as a click
+      const stop = (ev: Event) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+      };
+      el.addEventListener("click", stop, { capture: true, once: true });
+      setTimeout(
+        () => el.removeEventListener("click", stop, { capture: true }),
+        0,
+      );
+    };
+    el.addEventListener("pointerdown", down);
+    el.addEventListener("pointermove", move);
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    return () => {
+      el.removeEventListener("pointerdown", down);
+      el.removeEventListener("pointermove", move);
+      el.removeEventListener("pointerup", up);
+      el.removeEventListener("pointercancel", up);
+    };
+  }, [mode, n, goTo]);
 
-  const focusOn = mode === "track" || mode === "swipe";
+  // Arrow keys on the cards (tabs): move selection and focus together
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, k: number) => {
+    const next =
+      e.key === "ArrowRight"
+        ? k + 1
+        : e.key === "ArrowLeft"
+          ? k - 1
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? n - 1
+              : null;
+    if (next === null) return;
+    e.preventDefault();
+    const c = clamp(next, 0, n - 1);
+    goTo(c);
+    cards.current[c]?.focus({ preventScroll: true });
+  };
+
+  const area = AREAS[active];
 
   return (
     <section
-      ref={sectionRef}
       id="skills"
       aria-labelledby="skills-heading"
       data-mode={mode}
-      data-focus-on={focusOn ? "" : undefined}
       className="relative z-20 scroll-mt-20 bg-black text-foreground"
     >
-      {/* Track mode: this run is tall enough that scrolling down slides all five panels past */}
-      <div
-        ref={runRef}
-        data-testid="skills-run"
-        style={
-          mode === "track"
-            ? { height: `${100 + (AREAS.length - 1) * 70}vh` }
-            : undefined
-        }
-      >
+      {mode === "static" ? (
+        <StaticList />
+      ) : (
         <div
-          className={cn(
-            mode === "track"
-              ? "sticky top-0 flex h-svh flex-col justify-center gap-8 overflow-hidden pt-24 pb-8"
-              : "py-24 sm:py-32",
-          )}
+          ref={run}
+          data-testid="skills-run"
+          style={{ height: `${100 + (n - 1) * STEP_VH + 30}vh` }}
         >
-          <div className="flex flex-wrap items-end justify-between gap-6 px-4 sm:px-10">
-            <div className="grid gap-3">
-              <p className={cn(label, "text-muted-foreground")}>What I bring</p>
-              <h2
-                id="skills-heading"
-                className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
-              >
-                Skills
-              </h2>
-            </div>
-            {/* Where you are: 01 / 05 and a progress line with the focus square (decorative) */}
-            {focusOn && (
-              <div aria-hidden="true" className="flex items-center gap-4">
-                <span
-                  className={cn(label, "tabular-nums text-muted-foreground")}
-                >
-                  {String(active + 1).padStart(2, "0")} /{" "}
-                  {String(AREAS.length).padStart(2, "0")}
-                </span>
-                <div
-                  ref={progressRef}
-                  data-testid="skills-progress"
-                  className="skills-progress relative h-px w-32 bg-white/20 sm:w-48"
-                  style={
-                    {
-                      "--p": mode === "swipe" ? active / (AREAS.length - 1) : 0,
-                    } as CSSProperties
-                  }
-                >
-                  <span className="absolute -top-[5px] size-[11px] border-[1.5px] border-brand bg-black" />
-                </div>
-              </div>
-            )}
-          </div>
+          <div className="relative sticky top-0 h-svh overflow-hidden">
+            {/* Giant faint title behind the wheel */}
+            <p
+              data-testid="skills-ghost"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-[44%] -translate-y-1/2 text-center font-display text-[22vw] leading-none font-extrabold text-white/[0.035] uppercase select-none [font-stretch:75%]"
+            >
+              Skills
+            </p>
 
-          <ul
-            ref={trackRef}
-            aria-label="Capabilities"
-          // When the row scrolls on its own (phones, no JS), it must be reachable by keyboard so the
-          // arrow keys can scroll it (WCAG 2.1.1). The pinned desktop track scrolls with the page.
-          tabIndex={mode === "track" ? undefined : 0}
-            className={cn(
-              "flex",
-              mode === "track"
-                ? "w-max gap-8 px-[15vw] will-change-transform"
-                : // Phones: swipe row with snap, the next panel peeking in. Desktop static: a grid.
-                  "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:px-10 md:grid md:grid-cols-2 md:overflow-visible lg:grid-cols-3",
-            )}
-          >
-            {AREAS.map((area, i) => (
-              <li
-                key={area.title}
-                ref={(el) => {
-                  panelRefs.current[i] = el;
-                }}
-                data-active={focusOn ? String(i === active) : undefined}
-                className={cn(
-                  "skills-panel flex shrink-0 flex-col gap-6 border border-white/10 bg-white/[0.03] p-6 sm:p-8",
-                  mode === "track"
-                    ? "max-h-full min-h-[min(50vh,28rem)] w-[70vw] justify-between"
-                    : "w-[85%] snap-center md:w-auto",
-                )}
+            <div className="relative pt-24 sm:pt-28">
+              <Heading />
+            </div>
+
+            {/* Index and arrows */}
+            <div className="absolute top-24 right-4 z-[120] grid justify-items-end gap-3 sm:top-28 sm:right-10">
+              <p
+                data-testid="skills-index"
+                aria-hidden="true"
+                className="font-display text-5xl leading-none font-extrabold tabular-nums [font-stretch:75%] sm:text-7xl"
               >
-                <div className="grid gap-4">
+                {pad(active + 1)}
+                <span className="ml-2 align-top font-mono text-xs font-medium tracking-[0.2em] text-muted-foreground">
+                  / {pad(n)}
+                </span>
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  aria-label="Previous area"
+                  disabled={active === 0}
+                  onClick={() => goTo(active - 1)}
+                  className="grid size-11 place-items-center rounded-full border border-white/25 transition-colors hover:bg-white hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span aria-hidden="true">←</span>
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next area"
+                  disabled={active === n - 1}
+                  onClick={() => goTo(active + 1)}
+                  className="grid size-11 place-items-center rounded-full border border-white/25 transition-colors hover:bg-white hover:text-black disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+
+            {/* The active area: comes into focus each time the wheel lands */}
+            <div
+              role="tabpanel"
+              id="skills-panel"
+              aria-labelledby={`skills-tab-${active}`}
+              aria-live="polite"
+              className="absolute inset-x-4 top-[30vh] z-[110] sm:inset-x-10 sm:top-[28vh]"
+            >
+              <div
+                key={active}
+                className="wheel-panel-in mx-auto grid max-w-3xl justify-items-center gap-5 text-center"
+              >
+                <h3 className="font-display text-[clamp(2.25rem,6vw,5rem)] leading-[0.9] font-extrabold uppercase [font-stretch:75%]">
+                  {area.title}
+                </h3>
+                <AreaDetails area={area} centred />
+              </div>
+            </div>
+
+            {/* The wheel: cards placed on the arc every frame */}
+            <div
+              ref={wheel}
+              role="tablist"
+              aria-label="Capabilities"
+              className="absolute inset-0 z-[100] cursor-grab touch-pan-y select-none active:cursor-grabbing"
+            >
+              {AREAS.map((a, k) => (
+                <button
+                  key={a.title}
+                  ref={(el) => {
+                    cards.current[k] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={`skills-tab-${k}`}
+                  // Starts with the visible "No. 0x" (WCAG 2.5.3), then the area
+                  aria-label={`No. ${pad(k + 1)} · ${a.title}`}
+                  aria-selected={k === active}
+                  aria-controls="skills-panel"
+                  tabIndex={k === active ? 0 : -1}
+                  data-active={k === active}
+                  onClick={() => goTo(k)}
+                  onKeyDown={(e) => onTabKey(e, k)}
+                  className="wcard absolute top-0 left-0 flex flex-col gap-2 border border-white/15 bg-white/[0.05] p-2 text-left shadow-[0_30px_50px_-24px_rgb(0_0_0/0.9)] backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  style={{ opacity: 0 }}
+                >
+                  <span className="min-h-0 flex-1 overflow-hidden bg-black/70">
+                    <Constellation area={a} seed={k + 1} />
+                  </span>
                   <span
                     aria-hidden="true"
-                    className={cn(label, "text-muted-foreground")}
+                    className="flex items-center justify-between gap-2 px-1 pb-1 font-mono text-xs tracking-[0.12em] uppercase"
                   >
-                    {String(i + 1).padStart(2, "0")}
+                    {/* Only shown on the card in focus: faint text on blurred cards would fail contrast */}
+                    <b className="font-medium whitespace-nowrap opacity-0 transition-opacity [[data-active=true]_&]:opacity-100">
+                      No. {pad(k + 1)}
+                    </b>
+                    <span className="size-2 shrink-0 bg-brand opacity-0 transition-opacity [[data-active=true]_&]:opacity-100" />
                   </span>
-                  <h3
-                    className={cn(
-                      "font-display leading-[0.9] font-extrabold uppercase [font-stretch:75%]",
-                      mode === "track"
-                        ? "text-[clamp(2.5rem,min(6vw,9vh),6.5rem)]"
-                        : "text-4xl sm:text-5xl",
-                    )}
-                  >
-                    {area.title}
-                  </h3>
-                </div>
-                <div className="grid gap-6">
-                  <ul
-                    aria-label={`${area.title} skills`}
-                    className="flex flex-wrap gap-2"
-                  >
-                    {area.skills.map((s) => (
-                      <li
-                        key={s}
-                        className="border border-white/20 px-3 py-2 text-sm text-foreground sm:text-base"
-                      >
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                  {/* [DRAFT COPY] */}
-                  <p className="max-w-[60ch] leading-relaxed text-muted-foreground">
-                    {area.proof}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       <Toolkit />
     </section>
