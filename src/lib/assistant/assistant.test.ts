@@ -1,3 +1,4 @@
+import { RECOMMENDATIONS } from "@/components/recommendations/recommendations-data";
 import { KNOWLEDGE, SYSTEM_PROMPT } from "./knowledge";
 import { LIMITS, createRateLimiter, validateChat } from "./limits";
 
@@ -5,6 +6,12 @@ describe("knowledge: public facts only", () => {
   test("covers the roles and contact links recruiters ask about", () => {
     for (const fact of ["ClearCompany", "EY Luxembourg", "EY Canada", "Cimpress", "Design Engineer", "linkedin.com/in/arij-benhammadi"]) {
       expect(KNOWLEDGE).toContain(fact);
+    }
+  });
+  test("knows each recommendation word for word, with who wrote it", () => {
+    for (const r of RECOMMENDATIONS) {
+      expect(KNOWLEDGE).toContain(`${r.name} (${r.role}; ${r.relationship})`);
+      for (const para of r.text) expect(KNOWLEDGE).toContain(para);
     }
   });
   test("never includes the phone number or age from the CV", () => {
