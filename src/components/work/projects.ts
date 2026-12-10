@@ -24,6 +24,16 @@ export const PROJECTS: readonly Project[] = [
     focus: "One system (foundations, components and tokens) in Storybook, with Figma variables + Style Dictionary.",
   },
   {
+    // [DRAFT COPY] for Arij to review
+    title: "KORA · Cortex",
+    short: "Cortex",
+    tag: "AI product · Neuroscience · Accessibility",
+    weight: "featured",
+    blur: "Turning a product idea into buildable work means hopping between PRDs, stories, tickets, handoffs and wireframes, and losing context at every step.",
+    explore: "Brought PM and UX practice together with neuroscience principles (attention, cognitive load, memory) and accessibility, to define what each artifact needs to carry.",
+    focus: "Cortex takes a PRD all the way to Gherkin stories, Jira tickets, dev handoffs, assets and low-fidelity wireframes, accessible and grounded in neuroscience from the start.",
+  },
+  {
     title: "EY Canada · GenAI Data Modernization",
     short: "GenAI",
     tag: "GenAI · Data",

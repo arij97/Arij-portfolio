@@ -44,8 +44,8 @@ function Preview({ project, className }: { project: Project; className?: string 
       >
         {project.short}
       </span>
-      {project.weight === "featured" && (
-        // The one accent on the page's top project
+      {PROJECTS.indexOf(project) === 0 && (
+        // The one accent, on the page's top project only
         <span className="absolute top-5 right-5 size-3 bg-brand" />
       )}
     </div>
@@ -78,11 +78,12 @@ function Story({ project, short = false }: { project: Project; short?: boolean }
   );
 }
 
-function Featured({ project, index }: { project: Project; index: number }) {
+/** Featured cards alternate: the second one mirrors, preview on the right (phones always stack preview first). */
+function Featured({ project, index, mirrored = false }: { project: Project; index: number; mirrored?: boolean }) {
   const id = `work-${index}`;
   return (
     <FocusCard aria-labelledby={id} className="group grid gap-8 border-t border-black/15 pt-8 md:grid-cols-2 md:gap-12">
-      <Preview project={project} className="aspect-[4/3]" />
+      <Preview project={project} className={cn("aspect-[4/3]", mirrored && "md:order-last")} />
       <div className="flex flex-col gap-6">
         <p className={cn(label, "text-neutral-950")}>{String(index + 1).padStart(2, "0")} · Featured</p>
         <div className="grid gap-2">
@@ -137,9 +138,9 @@ function Compact({ project, index }: { project: Project; index: number }) {
 }
 
 /**
- * Selected work, ranked: one featured project, two medium, one compact.
+ * Selected work, ranked: two featured projects, two medium, one compact.
  * A light section (off-white): muted text is neutral-600 for AA contrast on white,
- * and the accent appears only as the featured square (small #ff3b12 text fails on white).
+ * and the accent appears only as the #1 project's square (small #ff3b12 text fails on white).
  */
 export function WorkSection() {
   const featured = PROJECTS.filter((p) => p.weight === "featured");
@@ -165,8 +166,8 @@ export function WorkSection() {
       </div>
 
       <div className="grid gap-16">
-        {featured.map((p) => (
-          <Featured key={p.title} project={p} index={indexOf(p)} />
+        {featured.map((p, i) => (
+          <Featured key={p.title} project={p} index={indexOf(p)} mirrored={i % 2 === 1} />
         ))}
         <div className="grid gap-16 md:grid-cols-2 md:gap-10">
           {medium.map((p) => (

@@ -7,11 +7,12 @@ import { WorkSection } from "./work-section";
 test("projects run from most to least important, as agreed", () => {
   expect(PROJECTS.map((p) => p.title)).toEqual([
     "ClearCompany · Design System",
+    "KORA · Cortex",
     "EY Canada · GenAI Data Modernization",
     "EY Luxembourg · Tax & Compliance",
     "Deraya Libya · Website Redesign",
   ]);
-  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "medium", "medium", "compact"]);
+  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "featured", "medium", "medium", "compact"]);
 });
 
 test("the section is the #work anchor the navbar links to, with its own heading", () => {
@@ -33,6 +34,25 @@ test("the featured project tells its Blur → Explore → Focus story", () => {
   for (const term of ["Blur", "Explore", "Focus"]) {
     expect(within(featured).getByText(term)).toBeInTheDocument();
   }
+});
+
+test("every featured project tells its full Blur → Explore → Focus story", () => {
+  render(<WorkSection />);
+  for (const p of PROJECTS.filter((x) => x.weight === "featured")) {
+    const card = screen.getByRole("article", { name: p.title });
+    for (const text of [p.blur, p.explore, p.focus]) {
+      expect(within(card).getByText(text)).toBeInTheDocument();
+    }
+  }
+});
+
+test("the second featured card mirrors the first: preview on the right from md up", () => {
+  render(<WorkSection />);
+  const [first, second] = PROJECTS.filter((x) => x.weight === "featured");
+  const firstPreview = within(screen.getByRole("article", { name: first.title })).getByTestId("work-preview");
+  const secondPreview = within(screen.getByRole("article", { name: second.title })).getByTestId("work-preview");
+  expect(firstPreview.className).not.toContain("md:order-last");
+  expect(secondPreview.className).toContain("md:order-last");
 });
 
 test("every project says its case study is coming, honestly, and isn't a dead link", () => {

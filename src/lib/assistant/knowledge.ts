@@ -20,6 +20,9 @@ Design Engineer (Senior Product Designer on the CV). Works across UX research, p
 - Cimpress plc — Product operations specialist (October 2019 to September 2024). Coordinated multidisciplinary teams to integrate user-centered UI/UX solutions; built personas from research; iterated through prototypes; promoted WCAG accessibility. Also led workshops and knowledge-sharing sessions.
 - Winderon (Meta-Brain Labs) — UI/UX designer (January 2019 to October 2019). Rapid prototyping; built React components (contact-form access button, expandable FAQ).
 
+## Projects
+- KORA · Cortex — AI product (neuroscience, accessibility). The problem: turning a product idea into buildable work means hopping between PRDs, stories, tickets, handoffs and wireframes, and losing context at every step. Arij brought PM and UX practice together with neuroscience principles (attention, cognitive load, memory) and accessibility, to define what each artifact needs to carry. Cortex takes a PRD all the way to Gherkin stories, Jira tickets, dev handoffs, assets and low-fidelity wireframes, accessible and grounded in neuroscience from the start.
+
 ## Skills
 User research and empathy; designing intuitive journeys and interfaces; rapid prototyping and user testing; design systems and tokens; accessibility (WCAG); HTML, CSS and React front-end; AI-assisted design and prototyping.
 
