@@ -3,23 +3,29 @@ import userEvent from "@testing-library/user-event";
 import { NAV_ITEMS, SiteNav } from "./site-nav";
 
 const EXPECTED = [
-  ["01", "Work", "#work"],
-  ["02", "The path", "#path"],
-  ["03", "About me", "#about"],
-  ["04", "Approach", "#approach"],
-  ["05", "How I build", "#build"],
-  ["06", "Let's talk", "#contact"],
+  ["Work", "#work"],
+  ["The path", "#path"],
+  ["About me", "#about"],
+  ["Approach", "#approach"],
+  ["How I build", "#build"],
+  ["Let's talk", "#contact"],
 ] as const;
 
-test("six items, in order, with numbers and anchors", () => {
-  expect(NAV_ITEMS.map((i) => [i.index, i.label, i.href])).toEqual(EXPECTED);
+test("six items, in order, with anchors and no numbers", () => {
+  expect(NAV_ITEMS.map((i) => [i.label, i.href])).toEqual(EXPECTED);
+  expect(NAV_ITEMS.some((i) => "index" in i)).toBe(false);
+});
+
+test("no 01–06 numbers on screen", () => {
+  render(<SiteNav visible />);
+  expect(screen.queryByText(/^0\d$/)).toBeNull();
 });
 
 test("desktop links render in order with their anchors", () => {
   render(<SiteNav visible />);
   const nav = screen.getByRole("navigation", { name: "Main" });
   const links = within(nav).getAllByRole("link");
-  expect(links.map((a) => a.getAttribute("href"))).toEqual(EXPECTED.map((e) => e[2]));
+  expect(links.map((a) => a.getAttribute("href"))).toEqual(EXPECTED.map((e) => e[1]));
   expect(links[1]).toHaveAccessibleName("The path");
 });
 

@@ -58,6 +58,7 @@ export function Intro() {
   // (no re-render per scroll); only the logo's visibility goes through state.
   useEffect(() => {
     let frame = 0;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const update = () => {
       frame = 0;
       const el = layer.current;
@@ -66,6 +67,8 @@ export function Intro() {
       const t = handoffTransform(h, window.innerWidth, window.innerHeight);
       el.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
       el.style.opacity = String(t.opacity);
+      // No blur for visitors who asked for reduced motion; the swap is a plain fade.
+      el.style.filter = t.blur > 0 && !reducedMotion ? `blur(${t.blur}px)` : "none";
       el.style.visibility = t.opacity === 0 ? "hidden" : "visible";
       // Soft round mask that tightens as the layer shrinks, so the glow never shows
       // the layer's rectangular edge.

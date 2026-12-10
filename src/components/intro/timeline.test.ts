@@ -42,7 +42,18 @@ describe("scroll handoff", () => {
   test("zero-height viewport does not divide by zero", () => expect(handoffProgress(10, 0)).toBe(1));
 
   test("at 0 the scene is untouched", () =>
-    expect(handoffTransform(0, 1200, 800)).toEqual({ x: 0, y: 0, scale: 1, opacity: 1 }));
+    expect(handoffTransform(0, 1200, 800)).toEqual({ x: 0, y: 0, scale: 1, opacity: 1, blur: 0 }));
+  test("the triangle reaches the logo spot by 85%, so the swap happens in place", () => {
+    const t = handoffTransform(0.85, 1200, 800);
+    expect(t.x).toBeCloseTo(32 - 600);
+    expect(t.y).toBeCloseTo(32 - 368);
+    expect(t.scale).toBeCloseTo(0.15);
+  });
+  test("then it blurs out over the last 15%, as the logo mark sharpens in", () => {
+    expect(handoffTransform(0.85, 1200, 800).blur).toBe(0);
+    expect(handoffTransform(0.925, 1200, 800).blur).toBeCloseTo(4);
+    expect(handoffTransform(1, 1200, 800).blur).toBe(8);
+  });
   test("at 1 the triangle lands on the logo spot, small and faded out", () => {
     const t = handoffTransform(1, 1200, 800);
     // triangle sits at 50% / 46% of the scene; logo center is 32px from the top-left

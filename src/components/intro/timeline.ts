@@ -53,6 +53,7 @@ export const TRIANGLE_ORIGIN = { x: 0.5, y: 0.46 } as const;
 export const LOGO_CENTER = 32;
 const LOGO_SCALE = 0.15;
 const HANDOFF_DISTANCE = 0.8; // of the viewport height
+const ARRIVE = 0.85; // handoff progress at which the triangle reaches the logo spot
 
 /** 0..1 handoff progress for a scroll position. */
 export function handoffProgress(scrollY: number, viewportHeight: number): number {
@@ -64,12 +65,19 @@ export function handoffProgress(scrollY: number, viewportHeight: number): number
 export function handoffTransform(h: number, width: number, height: number) {
   const dx = LOGO_CENTER - TRIANGLE_ORIGIN.x * width;
   const dy = LOGO_CENTER - TRIANGLE_ORIGIN.y * height;
+  // Travel and shrink finish at 85%, so the swap to the logo mark happens in place.
+  const travel = clamp01(h / ARRIVE);
+  // Then, over the last 15%, the triangle fades and blurs out as the mark sharpens in.
+  // (h * 100 - 85) / 15 instead of (h - 0.85) / 0.15 stays exact at h = 1.
+  const swap = clamp01((h * 100 - ARRIVE * 100) / 15);
   return {
     // "+ 0" turns -0 into 0
-    x: dx * h + 0,
-    y: dy * h + 0,
-    scale: 1 + (LOGO_SCALE - 1) * h,
-    opacity: 1 - clamp01((h - 0.85) / 0.15),
+    x: dx * travel + 0,
+    y: dy * travel + 0,
+    scale: 1 + (LOGO_SCALE - 1) * travel,
+    opacity: 1 - swap,
+    /** px */
+    blur: 8 * swap,
   };
 }
 
