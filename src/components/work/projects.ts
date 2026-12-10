@@ -11,6 +11,12 @@ export type Project = {
   blur: string;
   explore: string;
   focus: string;
+  /**
+   * The project's screenshot. Put the file in public/work/ and add one line, for example:
+   *   shot: { src: "/work/clearcompany.jpg", alt: "ClearCompany design system in Storybook" },
+   * Until it's set, the card shows an animated placeholder.
+   */
+  shot?: { src: string; alt: string };
 };
 
 export const PROJECTS: readonly Project[] = [
