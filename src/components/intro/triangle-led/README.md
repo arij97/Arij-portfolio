@@ -4,6 +4,7 @@ Adapted from the "Triangle LED Hero" example by vgpu (https://vgpu.sh/examples/t
 
 Changes from the original:
 - Removed the lil-gui debug panel (renderer.ts). `setControls()` still works from code.
+- index.tsx: added an `onError` prop (startup failures were ignored), marked the scene `aria-hidden`, and let the parent set the background.
 
 Runs on WebGPU. Browsers without WebGPU get the static fallback (see ../intro-state.ts).
 

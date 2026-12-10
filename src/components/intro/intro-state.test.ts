@@ -1,4 +1,4 @@
-import { markIntroSeen, pickIntroMode, readIntroSeen } from "./intro-state";
+import { hasWebGPU, markIntroSeen, pickIntroMode, readIntroSeen } from "./intro-state";
 
 test("seen when key is 1", () => expect(readIntroSeen({ getItem: () => "1" })).toBe(true));
 
@@ -31,8 +31,27 @@ test("markIntroSeen writes intro-seen=1", () => {
 });
 
 test.each([
-  [{ seen: false, reducedMotion: false, webgl: true }, "play"],
-  [{ seen: true, reducedMotion: false, webgl: true }, "end"],
-  [{ seen: false, reducedMotion: true, webgl: true }, "end"],
-  [{ seen: false, reducedMotion: false, webgl: false }, "fallback"],
+  [{ seen: false, reducedMotion: false, gpu: true }, "play"],
+  [{ seen: true, reducedMotion: false, gpu: true }, "end"],
+  [{ seen: false, reducedMotion: true, gpu: true }, "end"],
+  [{ seen: false, reducedMotion: false, gpu: false }, "fallback"],
 ] as const)("pickIntroMode %o → %s", (opts, mode) => expect(pickIntroMode(opts)).toBe(mode));
+
+describe("hasWebGPU", () => {
+  test("false when the browser has no navigator.gpu", async () =>
+    expect(await hasWebGPU({})).toBe(false));
+  test("false when no adapter is available", async () =>
+    expect(await hasWebGPU({ gpu: { requestAdapter: async () => null } })).toBe(false));
+  test("false when requestAdapter rejects", async () =>
+    expect(
+      await hasWebGPU({
+        gpu: {
+          requestAdapter: async () => {
+            throw new Error("blocked");
+          },
+        },
+      }),
+    ).toBe(false));
+  test("true when an adapter is available", async () =>
+    expect(await hasWebGPU({ gpu: { requestAdapter: async () => ({}) } })).toBe(true));
+});

@@ -4,7 +4,7 @@ import { clock, frameLoop, surface, type Gpu, type Surface } from 'vgpu';
 import { createHeroRenderer, type HeroRenderer } from './scene-renderer';
 import { DEFAULT_BRUSH, canonicalTriangleGeometry, type RenderSize } from './settings';
 import { brushState, heroStateForActiveClick, simulationBrushState } from './sim-sizing';
-import { DEFAULT_TRIANGLE_LED_CONTROLS, isTriangleLedMode, type TriangleLedControls, type TriangleLedMode } from './types';
+import { DEFAULT_TRIANGLE_LED_CONTROLS, isTriangleLedMode, type TriangleLedControls } from './types';
 
 interface RendererOptions {
   readonly canvas: HTMLCanvasElement;

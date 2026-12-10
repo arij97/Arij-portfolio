@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 /**
  * play     — run the full animation
  * end      — show the finished frame (already seen this visit, reduced motion, or skipped)
- * fallback — no WebGL: show the static triangle
+ * fallback — no WebGPU (or the scene failed to start): show the static triangle
  */
 export type IntroMode = "play" | "end" | "fallback";
 
@@ -30,17 +30,19 @@ export function markIntroSeen(storage: Pick<Storage, "setItem"> | null): void {
 export function pickIntroMode(opts: {
   seen: boolean;
   reducedMotion: boolean;
-  webgl: boolean;
+  gpu: boolean;
 }): IntroMode {
-  if (!opts.webgl) return "fallback";
+  if (!opts.gpu) return "fallback";
   if (opts.seen || opts.reducedMotion) return "end";
   return "play";
 }
 
-export function hasWebGL(): boolean {
+type GpuNavigator = { gpu?: { requestAdapter(): Promise<unknown> } };
+
+/** The intro scene runs on WebGPU: true only if the browser can hand out an adapter. */
+export async function hasWebGPU(nav: GpuNavigator = navigator as GpuNavigator): Promise<boolean> {
   try {
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") ?? canvas.getContext("webgl"));
+    return Boolean(await nav.gpu?.requestAdapter());
   } catch {
     return false;
   }
@@ -59,26 +61,34 @@ function sessionStore(): Storage | null {
  * Decides how the intro shows. `mode` is null on the server and first client render,
  * so server HTML and hydration match; the caller shows the name in that state.
  */
-export function useIntroMode(): { mode: IntroMode | null; skip: () => void } {
+export function useIntroMode(): { mode: IntroMode | null; skip: () => void; fail: () => void } {
   const [mode, setMode] = useState<IntroMode | null>(null);
 
   useEffect(() => {
-    const store = sessionStore();
-    const next = pickIntroMode({
-      seen: readIntroSeen(store),
-      reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-      webgl: hasWebGL(),
+    let cancelled = false;
+    void hasWebGPU().then((gpu) => {
+      if (cancelled) return;
+      const store = sessionStore();
+      const next = pickIntroMode({
+        seen: readIntroSeen(store),
+        reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        gpu,
+      });
+      if (next === "play") markIntroSeen(store);
+      setMode(next);
     });
-    if (next === "play") markIntroSeen(store);
-    // Deciding the mode needs browser APIs, so it must happen after mount.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setMode(next);
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  /** The scene failed to start: show the static triangle instead. */
+  const fail = useCallback(() => setMode("fallback"), []);
 
   const skip = useCallback(() => {
     markIntroSeen(sessionStore());
     setMode((m) => (m === "play" ? "end" : m));
   }, []);
 
-  return { mode, skip };
+  return { mode, skip, fail };
 }
