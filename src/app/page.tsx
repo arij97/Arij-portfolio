@@ -1,3 +1,4 @@
+import { About } from "@/components/about/about";
 import { Approach } from "@/components/approach/approach";
 import { Skills } from "@/components/skills/skills";
 import { Contact } from "@/components/contact/contact";
@@ -19,6 +20,7 @@ export default function Home() {
         <LogoStrip />
         <WorkSection />
         <Recommendations />
+        <About />
         <Approach />
         <Skills />
         <Contact />
