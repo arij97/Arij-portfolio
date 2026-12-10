@@ -9,8 +9,8 @@ import { doorSize, walkFrame } from "../timeline";
 import type { CorridorGpu } from "./corridor-gpu";
 import { Figure } from "./figure";
 
-/** The figure's height at the start of the walk, as a multiple of the doorway's half-height. */
-const START_HEIGHT = 2.6;
+/** The figure's height at the start of the walk, in viewport heights. */
+const START_HEIGHT = 0.16;
 /** How far in front of the doorway it starts, in viewport heights. */
 const START_DISTANCE = 0.3;
 
@@ -85,7 +85,7 @@ export function Corridor({
       const vh = window.innerHeight;
       const door = doorSize(window.innerWidth, vh);
       const walk = walkFrame(progressRef.current);
-      const height = door.y * START_HEIGHT * walk.scale * vh;
+      const height = START_HEIGHT * walk.scale * vh;
       // Feet: from in front of the doorway to its threshold
       const feet = (0.5 + door.y + START_DISTANCE * (1 - walk.depth)) * vh;
       const x = window.innerWidth / 2 + eased.x * 0.025 * vh;
@@ -104,7 +104,7 @@ export function Corridor({
   }, []);
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#120010]">
+    <div className="absolute inset-0 overflow-hidden bg-[#050004]">
       <canvas
         ref={canvas}
         aria-hidden="true"

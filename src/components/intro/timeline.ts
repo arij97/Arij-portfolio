@@ -69,12 +69,12 @@ export const SHAPE_ORIGIN = { x: 0.5, y: 0.5 } as const;
 // ── Corridor scene ─────────────────────────────────────────────────────────────
 
 /**
- * Half-size of the glowing doorway, in viewport heights (so 0.12 = 12% of the screen height).
- * Wide and low on wide screens; taller and narrower on phones.
+ * Half-size of the glowing doorway, in viewport heights (so 0.06 = 6% of the screen height):
+ * a small light far down a dark corridor. Wide and low on wide screens; taller on phones.
  */
 export function doorSize(width: number, height: number): { x: number; y: number } {
   const aspect = width / Math.max(1, height);
-  return aspect >= 1.2 ? { x: Math.min(0.36, aspect * 0.2), y: 0.12 } : { x: aspect * 0.24, y: 0.15 };
+  return aspect >= 1.2 ? { x: Math.min(0.14, aspect * 0.08), y: 0.06 } : { x: aspect * 0.12, y: 0.08 };
 }
 
 /**

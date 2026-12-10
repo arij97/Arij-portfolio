@@ -50,14 +50,14 @@ fn noise(p: vec2f) -> f32 {
   let fog = noise(p * 3.0 + vec2f(params.time * 0.05, params.time * 0.02));
   let haze = (fog - 0.5) * mix(0.18, 0.06, f) * z;
 
-  let bg = vec3f(0.07, 0.0, 0.05);
+  let bg = vec3f(0.02, 0.0, 0.016);
   let red = vec3f(0.94, 0.06, 0.07);
-  let deep = vec3f(0.35, 0.0, 0.08);
+  let deep = vec3f(0.22, 0.0, 0.05);
   // Halo: the doorway's light blooming just outside its edge
-  let halo = exp(-max(q - 1.0, 0.0) * mix(3.0, 7.0, f)) * 0.45;
+  let halo = exp(-max(q - 1.0, 0.0) * mix(2.0, 4.0, f)) * 0.4;
   var col = bg;
-  col = mix(col, deep, clamp(walls * 0.6 + haze, 0.0, 1.0));
-  col = col + red * (walls * walls * 0.22 + pool * 0.7 + halo * (1.0 - inside));
+  col = mix(col, deep, clamp(walls * 0.35 + haze * 0.5, 0.0, 1.0));
+  col = col + red * (walls * walls * 0.08 + pool * 0.35 + halo * (1.0 - inside));
   col = mix(col, red, inside);
   // Faint film grain so the gradients never band
   col = col + (hash(uv * params.res + params.time) - 0.5) * 0.012;

@@ -225,7 +225,7 @@ export function Intro() {
               view flies through the doorway, revealing the black hero behind it. */}
           <div
             ref={layer}
-            className="fixed inset-0 bg-[#120010] will-change-transform"
+            className="fixed inset-0 bg-[#050004] will-change-transform"
             style={{
               transformOrigin: `${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%`,
             }}
