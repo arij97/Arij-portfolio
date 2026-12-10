@@ -10,6 +10,8 @@ struct Params {
 }
 @group(0) @binding(0) var<uniform> params: Params;
 
+const ROUND: f32 = 3.0;
+
 fn hash(p: vec2f) -> f32 {
   return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453);
 }
@@ -30,8 +32,10 @@ fn noise(p: vec2f) -> f32 {
   // Screen in viewport heights, centred; the mouse shifts the view a touch (depth)
   let p = (uv - 0.5) * vec2f(aspect, 1.0) - params.mouse * 0.025;
   let door = params.door;
-  // Rectangular "depth": 1 on the doorway's edge, growing toward the screen's edges
-  let q = max(abs(p.x) / door.x, abs(p.y) / door.y);
+  // Rounded "depth" (a superellipse): 1 on the doorway's edge, growing toward the screen's edges.
+  // The exponent sets the shape: 2 = ellipse, higher = squarer; 3 = soft, rounded corners.
+  let a = abs(p) / door;
+  let q = pow(pow(a.x, ROUND) + pow(a.y, ROUND), 1.0 / ROUND);
   let f = params.focus;
 
   let soft = mix(0.7, 0.02, f);

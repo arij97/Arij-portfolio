@@ -15,9 +15,9 @@ export function IntroFallback() {
           "radial-gradient(ellipse 60% 45% at 50% 52%, rgb(110 0 24 / 0.9), rgb(18 0 16) 70%), #120010",
       }}
     >
-      {/* The doorway (wide and low; taller on phones) with its glow */}
+      {/* The doorway (wide and low; taller on phones), rounded, with its glow */}
       <div
-        className="absolute top-1/2 left-1/2 h-[30svh] w-[48vw] -translate-x-1/2 -translate-y-1/2 sm:h-[24svh] sm:w-[min(72svh,60vw)]"
+        className="absolute rounded-[38%] top-1/2 left-1/2 h-[30svh] w-[48vw] -translate-x-1/2 -translate-y-1/2 sm:h-[24svh] sm:w-[min(72svh,60vw)]"
         style={{
           background: "#f0101a",
           boxShadow: "0 0 60px 20px rgb(240 16 26 / 0.7), 0 0 220px 90px rgb(160 0 30 / 0.45)",
