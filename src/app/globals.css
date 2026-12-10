@@ -461,3 +461,73 @@ html[data-landed] .hero-drop {
     transition: none;
   }
 }
+
+/* Daily toolkit: frosted-glass tiles over a moving accent glow (src/components/skills). */
+.toolkit-glow::before,
+.toolkit-glow::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(40px);
+  will-change: transform;
+}
+.toolkit-glow::before {
+  width: 34vmax;
+  height: 22vmax;
+  top: 0;
+  left: 0;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.8), transparent);
+  animation: toolkit-drift-a 7s ease-in-out infinite alternate;
+}
+.toolkit-glow::after {
+  width: 26vmax;
+  height: 18vmax;
+  bottom: 0;
+  right: 0;
+  background: radial-gradient(closest-side, rgb(255 59 18 / 0.5), transparent);
+  animation: toolkit-drift-b 9s ease-in-out infinite alternate;
+}
+@keyframes toolkit-drift-a {
+  to {
+    transform: translate(48vw, 6vmax) scale(1.15);
+  }
+}
+@keyframes toolkit-drift-b {
+  to {
+    transform: translate(-46vw, -5vmax) scale(0.9);
+  }
+}
+/* Tiles: sharpen in one after another once seen; lift and brighten on hover */
+.toolkit-tile {
+  transition:
+    opacity 0.6s ease-out,
+    filter 0.6s ease-out,
+    translate 0.4s ease-out,
+    border-color 0.3s ease-out,
+    background-color 0.3s ease-out;
+  transition-delay: calc(var(--i) * 120ms), calc(var(--i) * 120ms), 0ms, 0ms, 0ms;
+}
+[data-focus="out"] .toolkit-tile {
+  opacity: 0;
+  filter: blur(10px);
+  translate: 0 16px;
+}
+@media (hover: hover) {
+  .toolkit-tile:hover {
+    translate: 0 -4px;
+    border-color: rgb(255 59 18 / 0.7);
+    background-color: rgb(255 255 255 / 0.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolkit-glow::before,
+  .toolkit-glow::after {
+    animation: none;
+  }
+  .toolkit-tile {
+    transition: none;
+  }
+  .toolkit-tile:hover {
+    translate: none;
+  }
+}

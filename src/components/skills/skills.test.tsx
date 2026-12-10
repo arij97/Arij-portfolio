@@ -113,8 +113,23 @@ describe("daily toolkit: the tools, made obvious", () => {
       AI_TOOLS.map((t) => t.name),
     );
     AI_TOOLS.forEach((t, i) => expect(within(items[i]).getByText(t.use)).toBeInTheDocument());
-    // Accent tiles use black text: #ff3b12 with white text would fail AA
-    for (const li of items) expect(li).toHaveClass("bg-brand", "text-black");
+    // Frosted glass tiles (glassmorphism), white text over a dimmed glow
+    for (const li of items) expect(li).toHaveClass("toolkit-tile", "backdrop-blur-xl", "text-white");
+  });
+
+  test("a moving accent glow sits behind the glass tiles, decorative only", () => {
+    render(<Skills />);
+    const glow = screen.getByTestId("toolkit-glow");
+    expect(glow).toHaveAttribute("aria-hidden", "true");
+    expect(glow).toHaveClass("pointer-events-none");
+  });
+
+  test("tiles start sharp (no JS = never stuck blurred) and come into focus one after another", () => {
+    render(<Skills />);
+    const ai = screen.getByRole("list", { name: "AI tools" });
+    expect(ai.closest('[data-focus="out"]')).toBeNull();
+    const delays = within(ai).getAllByRole("listitem").map((li) => li.style.getPropertyValue("--i"));
+    expect(delays).toEqual(["0", "1", "2", "3"]);
   });
 
   test("the rest of the CV tools are listed too", async () => {

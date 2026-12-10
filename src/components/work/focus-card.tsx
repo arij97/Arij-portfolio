@@ -15,7 +15,8 @@ export function useComesIntoFocus(ref: RefObject<Element | null>): "in" | "out" 
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (reduced || !("IntersectionObserver" in window)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
       setFocus("in");
       return;

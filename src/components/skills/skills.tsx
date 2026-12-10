@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import { AI_TOOLS, AREAS, TOOLS } from "./skills-data";
 
@@ -22,44 +23,58 @@ export const activeIndex = (p: number, n: number) =>
   Math.round(clamp01(p) * (n - 1));
 
 /**
- * Daily toolkit: the tools, made obvious. AI tools lead as accent tiles saying what each is for;
- * the rest follow as chips. Accent tiles use black text (#ff3b12 + white would fail AA).
+ * Daily toolkit: the tools, made obvious. AI tools lead as frosted-glass tiles (glassmorphism)
+ * over a moving #ff3b12 glow, each saying what it's for; the rest follow as chips.
+ * Blur to focus: the tiles sharpen in one after another once seen; hovering one lifts it and
+ * brightens its edge. Reduced motion: still glow, tiles simply sharp.
  */
 function Toolkit() {
+  const tiles = useRef<HTMLUListElement>(null);
+  const focus = useComesIntoFocus(tiles);
+
   return (
     <div className="grid gap-8 border-t border-white/10 px-4 py-20 sm:px-10 sm:py-24">
       <div className="grid gap-3">
-        <p className={cn(label, "text-muted-foreground")}>
-          Prompt to prototype
-        </p>
+        <p className={cn(label, "text-muted-foreground")}>Prompt to prototype</p>
         <h3 className="font-display text-4xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
           Daily toolkit
         </h3>
       </div>
-      <ul
-        aria-label="AI tools"
-        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-      >
-        {AI_TOOLS.map((t) => (
-          <li
-            key={t.name}
-            className="grid content-between gap-6 bg-brand p-5 text-black sm:p-6"
-          >
-            <h4 className="font-display text-3xl leading-none font-extrabold uppercase [font-stretch:75%] sm:text-4xl">
-              {t.name}
-            </h4>
-            <p className="font-mono text-xs tracking-[0.12em] uppercase">
-              {t.use}
-            </p>
-          </li>
-        ))}
-      </ul>
+      <div className="relative">
+        {/* Moving accent glow behind the glass (decorative) */}
+        <div
+          data-testid="toolkit-glow"
+          aria-hidden="true"
+          className="toolkit-glow pointer-events-none absolute -inset-x-4 -inset-y-10 overflow-hidden sm:-inset-x-10"
+        />
+        <ul
+          ref={tiles}
+          data-focus={focus}
+          aria-label="AI tools"
+          className="relative grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        >
+          {AI_TOOLS.map((t, i) => (
+            <li
+              key={t.name}
+              style={{ "--i": i } as CSSProperties}
+              className={cn(
+                "toolkit-tile group/tile relative grid min-h-40 content-between gap-6 overflow-hidden p-5 text-white sm:p-6",
+                "border border-white/15 bg-white/[0.06] shadow-[inset_0_1px_0_rgb(255_255_255/0.15)] backdrop-blur-xl",
+              )}
+            >
+              {/* Accent marker: the site's square */}
+              <span aria-hidden="true" className="absolute top-5 right-5 size-2.5 bg-brand sm:top-6 sm:right-6" />
+              <h4 className="font-display text-3xl leading-none font-extrabold uppercase [font-stretch:75%] sm:text-4xl">
+                {t.name}
+              </h4>
+              <p className="font-mono text-xs tracking-[0.12em] text-white/75 uppercase">{t.use}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
       <ul aria-label="Design and build tools" className="flex flex-wrap gap-2">
         {TOOLS.map((t) => (
-          <li
-            key={t}
-            className="border border-white/25 px-4 py-2.5 text-base text-foreground"
-          >
+          <li key={t} className="border border-white/25 px-4 py-2.5 text-base text-foreground">
             {t}
           </li>
         ))}
