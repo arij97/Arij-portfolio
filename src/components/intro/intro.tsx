@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { SiteLogo } from "@/components/site-logo";
+import { SiteNav } from "@/components/site-nav";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { IntroFallback } from "./intro-fallback";
@@ -127,7 +128,11 @@ export function Intro() {
           <TriangleLed onError={fail} />
         )}
       </div>
-      <SiteLogo visible={showLogo} />
+      {/* Header: logo + nav. Clicks here never count as "skip intro". */}
+      <div onClick={(e) => e.stopPropagation()}>
+        <SiteLogo visible={showLogo} />
+        <SiteNav visible={showLogo} />
+      </div>
 
       <div ref={copy}>
         {/* Name stays in the page for screen readers and search, not on screen */}
