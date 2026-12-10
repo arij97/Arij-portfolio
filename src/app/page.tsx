@@ -1,3 +1,4 @@
+import { Approach } from "@/components/approach/approach";
 import { SquareAssistant } from "@/components/assistant/square-assistant";
 import { Hero } from "@/components/hero";
 import { Intro } from "@/components/intro/intro";
@@ -14,6 +15,7 @@ export default function Home() {
       <LogoStrip />
       <WorkSection />
       <Recommendations />
+      <Approach />
       <SquareAssistant />
       <CursorTrail />
     </main>

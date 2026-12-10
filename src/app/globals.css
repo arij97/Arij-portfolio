@@ -441,3 +441,26 @@ html[data-landed] .hero-drop {
     animation: none;
   }
 }
+
+/* Approach: focus pull. Only the step in the middle of the screen is sharp; the rest sit
+   blurred and dim. Set by JS ([data-pull="on"]), so with no JS everything is simply sharp. */
+.approach-step {
+  transition:
+    filter 0.5s ease-out,
+    opacity 0.5s ease-out;
+}
+[data-pull="on"] .approach-step[data-active="false"] {
+  filter: blur(3px);
+  opacity: 0.35;
+}
+/* The focus square slides down the rail to the step in focus */
+.approach-marker {
+  top: calc(var(--step) / var(--steps) * (100% - 23px));
+  transition: top 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .approach-step,
+  .approach-marker {
+    transition: none;
+  }
+}
