@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { LIMITS } from "@/lib/assistant/limits";
+import { ASK_EVENT } from "./ask";
 import { cn } from "@/lib/utils";
 
 export const STARTERS = [
@@ -12,6 +13,24 @@ export const STARTERS = [
 ] as const;
 
 const EMAIL = "Arij.benhammadiii@gmail.com";
+/** sessionStorage key: the one-time invitation was seen or dismissed this visit. */
+export const TEASER_KEY = "assistant-teaser-seen";
+
+const readTeaserSeen = () => {
+  try {
+    return sessionStorage.getItem(TEASER_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const markTeaserSeen = () => {
+  try {
+    sessionStorage.setItem(TEASER_KEY, "1");
+  } catch {
+    // storage blocked: the invitation may show again next visit, which is fine
+  }
+};
+const TEASER = "Something blurry? I can bring Arij's work into focus.";
 const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
 const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
 
@@ -46,6 +65,7 @@ function ProblemMessage({ problem }: { problem: Exclude<Problem, null> }) {
  */
 export function SquareAssistant() {
   const [shown, setShown] = useState(false);
+  const [teaser, setTeaser] = useState(false);
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [draft, setDraft] = useState("");
@@ -56,7 +76,15 @@ export function SquareAssistant() {
 
   // Appear after the intro (same moment as the logo and nav)
   useEffect(() => {
-    const update = () => setShown(window.scrollY > window.innerHeight * 0.6);
+    const update = () => {
+      const past = window.scrollY > window.innerHeight * 0.6;
+      setShown(past);
+      // One-time invitation, the first time the visitor gets past the intro
+      if (past && !readTeaserSeen()) {
+        markTeaserSeen();
+        setTeaser(true);
+      }
+    };
     update();
     window.addEventListener("scroll", update, { passive: true });
     return () => window.removeEventListener("scroll", update);
@@ -67,6 +95,18 @@ export function SquareAssistant() {
     const log = logRef.current;
     if (log) log.scrollTop = log.scrollHeight;
   }, [messages]);
+
+  // "Ask about this project" (or anything else on the page) opens the panel and asks
+  const askRef = useRef<(q: string) => void>(() => {});
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      setOpen(true);
+      setTeaser(false);
+      askRef.current((e as CustomEvent<string>).detail);
+    };
+    window.addEventListener(ASK_EVENT, onAsk);
+    return () => window.removeEventListener(ASK_EVENT, onAsk);
+  }, []);
 
   const sentHistory = messages.filter((m) => !m.failed);
   const full = sentHistory.length + 2 > LIMITS.maxMessages;
@@ -120,6 +160,10 @@ export function SquareAssistant() {
     }
   }
 
+  useEffect(() => {
+    askRef.current = (q) => void ask(q);
+  });
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
     void ask(draft);
@@ -134,28 +178,57 @@ export function SquareAssistant() {
         {announcement}
       </div>
 
+      {teaser && !open && (
+        // Visual nudge only (aria-hidden): screen readers already have the labelled button.
+        <div
+          data-testid="assistant-teaser"
+          aria-hidden="true"
+          className="fixed right-4 bottom-20 z-40 flex max-w-[min(300px,calc(100vw-2rem))] items-start gap-3 border border-white/20 bg-black p-3 text-white sm:right-6 sm:bottom-22"
+        >
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="assistant-teaser-open"
+            onClick={() => {
+              setTeaser(false);
+              setOpen(true);
+            }}
+            className="text-left text-sm leading-relaxed"
+          >
+            {TEASER.split(" ").map((word, i) => (
+              <span key={i} className="intro-blur inline-block whitespace-pre" style={{ "--intro-delay": `${0.2 + i * 0.06}s`, "--intro-duration": "0.6s" } as CSSProperties}>
+                {word}{" "}
+              </span>
+            ))}
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label="Dismiss"
+            onClick={() => setTeaser(false)}
+            className="shrink-0 px-1 text-white/60 hover:text-white"
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger
-          aria-label="Ask about Arij"
+          data-testid="assistant-button"
           tabIndex={shown ? undefined : -1}
           aria-hidden={!shown && !open ? true : undefined}
+          onClick={() => setTeaser(false)}
           className={cn(
-            "group fixed right-4 bottom-4 z-40 flex size-12 items-center justify-center border-[1.5px] border-white bg-black transition-[opacity,translate] duration-300 sm:right-6 sm:bottom-6",
+            // Visible label: its purpose is obvious, and the label is its accessible name
+            "group fixed right-4 bottom-4 z-40 flex h-12 items-center gap-3 border-[1.5px] border-white bg-black px-4 text-white transition-[opacity,translate] duration-300 sm:right-6 sm:bottom-6",
+            label,
             focusRing,
             shown || open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
           )}
         >
           <span aria-hidden className="size-3 bg-brand transition-transform group-hover:scale-125" />
-          {/* Visible label on hover/focus for sighted mouse and keyboard users */}
-          <span
-            aria-hidden
-            className={cn(
-              label,
-              "pointer-events-none absolute right-full mr-3 whitespace-nowrap bg-black px-2 py-1 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100",
-            )}
-          >
-            Ask about Arij
-          </span>
+          Ask about Arij
         </DialogTrigger>
 
         <DialogContent
@@ -186,7 +259,7 @@ export function SquareAssistant() {
                     setProblem(null);
                   }}
                   disabled={busy}
-                  className={cn(label, "py-1 text-white/70 hover:text-white disabled:opacity-40", focusRing)}
+                  className={cn(label, "py-1 whitespace-nowrap text-white/70 hover:text-white disabled:opacity-40", focusRing)}
                 >
                   New chat
                 </button>

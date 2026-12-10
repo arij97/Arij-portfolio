@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { STARTERS, SquareAssistant } from "./square-assistant";
+import { askAssistant } from "./ask";
+import { STARTERS, SquareAssistant, TEASER_KEY } from "./square-assistant";
 
 /** A fetch Response whose body streams the given chunks. */
 function streamed(chunks: string[]) {
@@ -27,6 +28,7 @@ let fetchMock: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
+  sessionStorage.clear();
   setScroll(0);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -42,7 +44,7 @@ async function openPanel() {
 test("hidden during the intro (out of the Tab order), shown once you scroll", () => {
   render(<SquareAssistant />);
   // While hidden it's aria-hidden, which also blanks its accessible name, so find it by label.
-  const button = document.querySelector('button[aria-label="Ask about Arij"]')!;
+  const button = screen.getByTestId("assistant-button");
   expect(button).toHaveAttribute("tabindex", "-1");
   expect(button).toHaveAttribute("aria-hidden", "true");
   setScroll(5000);
@@ -120,4 +122,58 @@ test("Esc closes the panel", async () => {
   const { user } = await openPanel();
   await user.keyboard("{Escape}");
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+});
+
+describe("making the assistant obvious", () => {
+  test("the button carries a visible label, so its purpose is clear (and its name matches)", () => {
+    render(<SquareAssistant />);
+    setScroll(5000);
+    const button = screen.getByRole("button", { name: "Ask about Arij" });
+    expect(button).toHaveTextContent("Ask about Arij");
+  });
+
+  test("a one-time invitation sharpens in once you scroll past the intro", () => {
+    render(<SquareAssistant />);
+    expect(screen.queryByTestId("assistant-teaser")).toBeNull();
+    setScroll(5000);
+    expect(screen.getByTestId("assistant-teaser")).toHaveTextContent(/bring Arij.s work into focus/i);
+  });
+
+  test("dismissing it hides it for the rest of the visit", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<SquareAssistant />);
+    setScroll(5000);
+    await user.click(screen.getByRole("button", { name: "Dismiss", hidden: true }));
+    expect(screen.queryByTestId("assistant-teaser")).toBeNull();
+    expect(sessionStorage.getItem(TEASER_KEY)).toBe("1");
+    unmount();
+    render(<SquareAssistant />);
+    setScroll(5000);
+    expect(screen.queryByTestId("assistant-teaser")).toBeNull();
+  });
+
+  test("the invitation is visual only (screen readers already have the labelled button)", () => {
+    render(<SquareAssistant />);
+    setScroll(5000);
+    expect(screen.getByTestId("assistant-teaser")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("clicking the invitation opens the assistant", async () => {
+    const user = userEvent.setup();
+    render(<SquareAssistant />);
+    setScroll(5000);
+    await user.click(screen.getByTestId("assistant-teaser-open"));
+    expect(await screen.findByRole("dialog", { name: "Ask about Arij" })).toBeInTheDocument();
+  });
+
+  test("asking from elsewhere (a project card) opens the panel with that question sent", async () => {
+    fetchMock.mockResolvedValue(streamed(["It's a design system."]));
+    render(<SquareAssistant />);
+    act(() => askAssistant("Tell me about the design system project."));
+    const dialog = await screen.findByRole("dialog", { name: "Ask about Arij" });
+    await waitFor(() => expect(within(dialog).getByTestId("answer-0")).toHaveTextContent("It's a design system."));
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).messages[0].content).toBe(
+      "Tell me about the design system project.",
+    );
+  });
 });

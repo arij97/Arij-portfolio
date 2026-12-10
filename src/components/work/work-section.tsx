@@ -1,12 +1,21 @@
 import { cn } from "@/lib/utils";
+import { AskAboutProject } from "./ask-about-project";
 import { FocusCard } from "./focus-card";
 import { PROJECTS, type Project } from "./projects";
 
 const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
 
-/** "Case study soon": honest state until the case study pages exist (no dead links). */
-function Soon() {
-  return <span className={cn(label, "text-neutral-600")}>Case study soon</span>;
+/**
+ * "Case study soon" (honest state, no dead links) plus a way to unblur the project now:
+ * ask the assistant about it.
+ */
+function Soon({ project }: { project: Project }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      <span className={cn(label, "text-neutral-600")}>Case study soon</span>
+      <AskAboutProject title={project.title} />
+    </div>
+  );
 }
 
 /**
@@ -83,7 +92,7 @@ function Featured({ project, index }: { project: Project; index: number }) {
           <p className={cn(label, "text-neutral-600")}>{project.tag}</p>
         </div>
         <Story project={project} />
-        <Soon />
+        <Soon project={project} />
       </div>
     </FocusCard>
   );
@@ -102,7 +111,7 @@ function Medium({ project, index }: { project: Project; index: number }) {
         <p className={cn(label, "text-neutral-600")}>{project.tag}</p>
       </div>
       <Story project={project} short />
-      <Soon />
+      <Soon project={project} />
     </FocusCard>
   );
 }
@@ -122,7 +131,7 @@ function Compact({ project, index }: { project: Project; index: number }) {
         <p className={cn(label, "text-neutral-600")}>{project.tag}</p>
       </div>
       <p className="leading-relaxed text-neutral-600">{project.focus}</p>
-      <Soon />
+      <Soon project={project} />
     </FocusCard>
   );
 }

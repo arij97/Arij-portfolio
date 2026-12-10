@@ -1,4 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ASK_EVENT } from "@/components/assistant/ask";
 import { PROJECTS } from "./projects";
 import { WorkSection } from "./work-section";
 
@@ -37,6 +39,19 @@ test("every project says its case study is coming, honestly, and isn't a dead li
   render(<WorkSection />);
   expect(screen.getAllByText("Case study soon")).toHaveLength(PROJECTS.length);
   expect(screen.queryAllByRole("link")).toHaveLength(0);
+});
+
+test("each project can be unblurred by asking the assistant about it", async () => {
+  const user = userEvent.setup();
+  const heard: string[] = [];
+  const listen = (e: Event) => heard.push((e as CustomEvent<string>).detail);
+  window.addEventListener(ASK_EVENT, listen);
+  render(<WorkSection />);
+  const card = screen.getByRole("article", { name: PROJECTS[1].title });
+  await user.click(within(card).getByRole("button", { name: `Ask about ${PROJECTS[1].title}` }));
+  window.removeEventListener(ASK_EVENT, listen);
+  expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[1].title}.`]);
+  expect(screen.getAllByRole("button", { name: /^Ask about / })).toHaveLength(PROJECTS.length);
 });
 
 test("decorative previews are hidden from screen readers", () => {
