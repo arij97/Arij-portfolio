@@ -1,63 +1,86 @@
 "use client";
 
 import { useId, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { siBehance } from "simple-icons";
-import { LogoMark } from "@/components/site-logo";
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
-import { AVAILABILITY, BEHANCE, CLOSING, CV_URL, EMAIL, INTRO, LINKEDIN } from "./contact-data";
+import { AVAILABILITY, BEHANCE, CLOSING, CV_URL, EMAIL, LINKEDIN } from "./contact-data";
 
 const label = "font-mono text-[11px] tracking-[0.2em] uppercase";
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
-const pill = cn(
-  "inline-flex min-h-12 items-center gap-2.5 rounded-full px-5 text-base font-medium transition-colors",
-  focusRing,
-);
+/** Black on #f0251d is 5.0:1 (AA). Focus ring in black so it shows on the accent. */
+const focusRing = "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
+
+function ExternalLink({ href, children }: { href: string; children: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        focusRing,
+        "group/out inline-flex min-h-11 items-center gap-2 border-b-2 border-black/80 pb-1 text-lg font-medium sm:text-xl",
+      )}
+    >
+      {children}
+      <span
+        aria-hidden="true"
+        className="transition-transform group-hover/out:translate-x-0.5 group-hover/out:-translate-y-0.5"
+      >
+        ↗
+      </span>
+      <span className="sr-only"> (opens in a new tab)</span>
+    </a>
+  );
+}
 
 /** The mailto URL: spaces as %20 (not +), so every email app shows the text as written. */
 export function buildMailto(fields: { name: string; email: string; link: string; message: string }): string {
   const name = fields.name.trim();
   const from = [name, fields.email.trim()].filter(Boolean).join(", ");
   const subject = `Let’s talk: from ${name || "your portfolio"}`;
-  const body = [fields.message.trim(), "", fields.link.trim() ? `Link: ${fields.link.trim()}` : "", `From: ${from || "(not given)"}`]
-    .filter((line, i) => line !== "" || i === 1)
-    .join("\n");
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  const lines = [fields.message.trim(), ""];
+  if (fields.link.trim()) lines.push(`Link: ${fields.link.trim()}`);
+  lines.push(`From: ${from || "(not given)"}`);
+  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
 }
 
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 type Errors = Partial<Record<"email" | "message" | "consent", string>>;
+
+/** Black-on-accent error: a small black square marker so it isn't colour alone */
+function FieldError({ id, children }: { id: string; children: string }) {
+  return (
+    <p id={id} className="flex items-center gap-2 text-sm font-medium">
+      <span aria-hidden="true" className="size-2 shrink-0 bg-black" />
+      {children}
+    </p>
+  );
+}
 
 /** Underlined field: mono label above, error below, linked for screen readers */
 function Field({ id, text, error, children }: { id: string; text: string; error?: string; children: ReactNode }) {
   return (
     <div className="grid gap-2">
-      <label htmlFor={id} className={cn(label, "text-neutral-400")}>
+      <label htmlFor={id} className={label}>
         {text}
       </label>
       {children}
-      {error && (
-        <p id={`${id}-error`} className="text-sm text-brand">
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </div>
   );
 }
 
 const input = cn(
-  "w-full border-b border-white/30 bg-transparent pb-2 text-lg text-white placeholder:text-neutral-500",
-  "transition-colors hover:border-white/60 focus:border-white",
-  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white",
-  "aria-[invalid=true]:border-brand",
+  "w-full border-b border-black/50 bg-transparent pb-2 text-lg text-black placeholder:text-black/60",
+  "transition-colors hover:border-black focus:border-black",
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black",
+  "aria-[invalid=true]:border-b-2 aria-[invalid=true]:border-black",
 );
 
 /**
- * Let's talk: the close, dark as in Arij's design. Left: the statement (sharpens in word by word)
- * with the four-shape mark, a short invitation, email with Copy, LinkedIn and Behance. Right: a
- * form that opens the visitor's own email app with everything filled in; nothing is sent
- * anywhere else. Rises over About me like a sheet (globals.css .sheet-rise).
+ * Let's talk: the close. On the accent, it rises like a sheet as you scroll (globals.css
+ * .sheet-rise) and the closing statement sharpens in word by word. Email (with copy), LinkedIn,
+ * Behance; Download CV and availability appear once Arij provides them. On the right, a form that
+ * opens the visitor's own email app with everything filled in; nothing is sent anywhere else.
  */
 export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) {
   const head = useRef<HTMLDivElement>(null);
@@ -104,62 +127,51 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
     else window.location.href = url;
   };
 
-  const words = CLOSING.split(" ");
-
   return (
     // Light behind the sheet (About me's colour), so its rounded top edge shows while it rises
     <div className="relative z-20 bg-neutral-100">
       <section
         id="contact"
         aria-label="Let's talk"
-        className="sheet-rise relative scroll-mt-20 bg-neutral-950 px-4 py-24 text-white sm:px-10 sm:py-32"
+        className="sheet-rise relative scroll-mt-20 bg-brand px-4 py-24 text-black sm:px-10 sm:py-32"
       >
         <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
-          {/* Left: the statement and the ways in */}
-          <div className="grid content-start gap-8">
+          {/* Left: as before */}
+          <div className="grid content-start gap-14">
             <div ref={head} data-focus={headFocus} className="grid gap-6">
-              <p className={cn(label, "flex flex-wrap items-center gap-3 text-neutral-400")}>
-                <LogoMark className="h-4 w-auto fill-white" />
-                Let’s talk
+              <div className="flex flex-wrap items-center gap-4">
+                <p className={label}>Let’s talk</p>
                 {AVAILABILITY && (
-                  <span className="flex items-center gap-2 border-l border-white/20 pl-3 text-white">
+                  <p className={cn(label, "flex items-center gap-2 border border-black/40 px-3 py-1.5")}>
                     <span
                       aria-hidden="true"
-                      className="size-2 animate-pulse rounded-full bg-brand motion-reduce:animate-none"
+                      className="size-2 animate-pulse rounded-full bg-black motion-reduce:animate-none"
                     />
                     {AVAILABILITY}
-                  </span>
+                  </p>
                 )}
-              </p>
-              <div className="flex items-start justify-between gap-6">
-                {/* [DRAFT COPY] */}
-                <h2 className="font-display text-[clamp(3rem,7vw,6.5rem)] leading-[0.88] font-extrabold uppercase [font-stretch:75%]">
-                  <span className="sr-only">{CLOSING}</span>
-                  <span aria-hidden="true">
-                    {words.map((word, i) => (
-                      <span
-                        key={i}
-                        className={cn("focus-word inline-block", i === words.length - 1 && "text-brand")}
-                        style={{ "--i": i } as CSSProperties}
-                      >
-                        {word}&nbsp;
-                      </span>
-                    ))}
-                  </span>
-                </h2>
-                <LogoMark className="hidden h-24 w-auto shrink-0 fill-white sm:block lg:h-28" />
               </div>
+              {/* [DRAFT COPY] */}
+              <h2 className="max-w-[14ch] font-display text-[clamp(3rem,7vw,7rem)] leading-[0.88] font-extrabold uppercase [font-stretch:75%]">
+                <span className="sr-only">{CLOSING}</span>
+                <span aria-hidden="true">
+                  {CLOSING.split(" ").map((word, i) => (
+                    <span key={i} className="focus-word inline-block" style={{ "--i": i } as CSSProperties}>
+                      {word}&nbsp;
+                    </span>
+                  ))}
+                </span>
+              </h2>
             </div>
-            {/* [DRAFT COPY] */}
-            <p className="max-w-[48ch] text-lg leading-relaxed text-neutral-400">{INTRO}</p>
 
             <div className="grid gap-3">
-              <div className="flex w-fit max-w-full flex-wrap items-center gap-3 rounded-[2rem] border border-white/20 py-2 pr-2 pl-5">
+              <p className={label}>Email</p>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <a
                   href={`mailto:${EMAIL}`}
                   className={cn(
-                    "flex min-h-11 items-center text-base font-medium [overflow-wrap:anywhere] hover:underline",
                     focusRing,
+                    "min-h-11 text-xl font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline sm:text-2xl",
                   )}
                 >
                   {EMAIL}
@@ -168,43 +180,36 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
                   type="button"
                   aria-label="Copy email address"
                   onClick={copy}
-                  className={cn("min-h-10 rounded-full bg-brand px-4 text-sm font-medium text-black", focusRing)}
+                  className={cn(
+                    focusRing,
+                    label,
+                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-brand",
+                  )}
                 >
                   <span aria-hidden="true">{copied ? "Copied" : "Copy"}</span>
                 </button>
+                {/* Announced once when copied */}
                 <span role="status" className="sr-only">
                   {copied ? "Copied" : ""}
                 </span>
               </div>
-              <div className="flex flex-wrap gap-3">
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+              <ExternalLink href={LINKEDIN}>LinkedIn</ExternalLink>
+              <ExternalLink href={BEHANCE}>Behance</ExternalLink>
+              {CV_URL && (
                 <a
-                  href={LINKEDIN}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(pill, "bg-white text-black hover:bg-neutral-200")}
+                  href={CV_URL}
+                  download
+                  className={cn(
+                    focusRing,
+                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-brand",
+                  )}
                 >
-                  <span aria-hidden="true" className="font-bold">
-                    in
-                  </span>
-                  LinkedIn<span className="sr-only"> (opens in a new tab)</span>
+                  Download CV <span aria-hidden="true">↓</span>
                 </a>
-                <a
-                  href={BEHANCE}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(pill, "border border-white/20 hover:border-white/60")}
-                >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-white">
-                    <path d={siBehance.path} />
-                  </svg>
-                  Behance<span className="sr-only"> (opens in a new tab)</span>
-                </a>
-                {CV_URL && (
-                  <a href={CV_URL} download className={cn(pill, "border border-white/20 hover:border-white/60")}>
-                    Download CV <span aria-hidden="true">↓</span>
-                  </a>
-                )}
-              </div>
+              )}
             </div>
           </div>
 
@@ -214,7 +219,7 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
             noValidate
             onSubmit={submit}
             aria-label="Start a conversation"
-            className="grid content-start gap-8"
+            className="grid content-start gap-8 lg:pt-10"
           >
             <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
               <Field id={id("name")} text="Name">
@@ -254,33 +259,29 @@ export function Contact({ onOpenMail }: { onOpenMail?: (url: string) => void }) 
               />
             </Field>
             <div className="grid gap-2">
-              <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-neutral-400">
+              <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed">
                 <input
                   name="consent"
                   type="checkbox"
                   aria-invalid={!!errors.consent}
                   aria-describedby={errors.consent ? `${id("consent")}-error` : undefined}
-                  className={cn("mt-0.5 size-5 shrink-0 accent-[#f0251d]", focusRing)}
+                  className={cn("mt-0.5 size-5 shrink-0 accent-black", focusRing)}
                 />
                 I understand this opens my own email app to send the message to Arij.
               </label>
-              {errors.consent && (
-                <p id={`${id("consent")}-error`} className="text-sm text-brand">
-                  {errors.consent}
-                </p>
-              )}
+              {errors.consent && <FieldError id={`${id("consent")}-error`}>{errors.consent}</FieldError>}
             </div>
             <button
               type="submit"
               className={cn(
-                "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full border border-white/40 py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] uppercase transition-colors hover:border-white",
+                "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full border border-black py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] uppercase transition-colors hover:bg-black/10",
                 focusRing,
               )}
             >
               Start the conversation
               <span
                 aria-hidden="true"
-                className="grid h-10 w-12 place-items-center rounded-full bg-brand text-lg text-black transition-transform group-hover/go:translate-x-0.5"
+                className="grid h-10 w-12 place-items-center rounded-full bg-black text-lg text-brand transition-transform group-hover/go:translate-x-0.5"
               >
                 →
               </span>

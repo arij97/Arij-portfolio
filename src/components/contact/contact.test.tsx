@@ -8,18 +8,17 @@ afterEach(() => vi.unstubAllGlobals());
 const section = () => screen.getByRole("region", { name: "Let's talk" });
 
 describe("Let's talk", () => {
-  test("the #contact section the nav links to, dark like Arij's design, rising like a sheet", () => {
+  test("the #contact section the nav links to, on the accent with black text, rising like a sheet", () => {
     render(<Contact />);
     expect(section()).toHaveAttribute("id", "contact");
-    expect(section()).toHaveClass("bg-neutral-950", "sheet-rise");
+    expect(section()).toHaveClass("bg-brand", "text-black", "sheet-rise");
   });
 
-  test("the closing statement is the heading, read as one sentence, with the accent word", () => {
+  test("the closing statement is the heading, read as one sentence", () => {
     render(<Contact />);
     const h = within(section()).getByRole("heading", { level: 2, name: CLOSING });
-    const words = [...h.querySelectorAll(".focus-word")];
-    expect(words.length).toBe(CLOSING.split(" ").length);
-    expect(words.at(-1)).toHaveClass("text-brand");
+    expect(h.querySelectorAll(".focus-word").length).toBe(CLOSING.split(" ").length);
+    expect(h.querySelector(".focus-word")!.parentElement).toHaveAttribute("aria-hidden", "true");
   });
 
   test("email opens a new message", () => {
@@ -59,13 +58,14 @@ describe("Let's talk", () => {
   });
 });
 
-describe("Let's talk form: opens the visitor's own email app", () => {
+describe("Let's talk form (added on the right): opens the visitor's own email app", () => {
   const fill = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const submit = () => fireEvent.click(screen.getByRole("button", { name: /Start the conversation/ }));
 
-  test("labelled fields, a consent checkbox and the button", () => {
+  test("labelled fields, a consent checkbox and the button, styled black on the accent", () => {
     render(<Contact />);
+    expect(screen.getByRole("form", { name: "Start a conversation" })).toBeInTheDocument();
     for (const label of ["Name", "Email", "Link", "Message"]) expect(screen.getByLabelText(label)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /opens my own email app/ })).toBeInTheDocument();
   });
