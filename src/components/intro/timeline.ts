@@ -3,7 +3,7 @@
 //   0.6–2.0  light travels the three edges
 //   2.0–2.6  floor glow and name fade in
 //   0.0–2.6  loader counts 0 → 100%
-//   2.6+     loader lights up for LIT_HOLD, then the handoff plays on its own (ENTER_DURATION)
+//   2.6+     loader at 100%: the handoff plays on its own (ENTER_DURATION)
 
 export const INTRO_DURATION = 2.6;
 
@@ -52,11 +52,8 @@ export function loaderPercent(t: number): number {
 }
 
 // ── Enter handoff ──────────────────────────────────────────────────────────────
-// Once the loader lights up (not on scroll), the scene shrinks into the site logo and blurs out,
+// Once the loader reaches 100% (not on scroll), the scene shrinks into the site logo and blurs out,
 // then the intro is removed for good.
-
-/** Seconds the loader stays lit at 100% before going in. */
-export const LIT_HOLD = 0.35;
 
 /** Seconds the handoff takes once the loader has lit up: quick. */
 export const ENTER_DURATION = 0.7;

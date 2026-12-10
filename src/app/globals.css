@@ -235,32 +235,6 @@
   }
 }
 
-/* Intro loader at 100%: lights up in the accent (see src/components/intro). */
-@keyframes intro-lit {
-  from {
-    opacity: 0.4;
-    filter: blur(4px);
-    text-shadow: none;
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    text-shadow: 0 0 12px rgb(255 59 18 / 0.6);
-  }
-}
-.intro-lit {
-  animation: intro-lit 0.6s ease-out forwards;
-}
-.intro-lit > span:nth-child(2) {
-  box-shadow: 0 0 10px rgb(255 59 18 / 0.7);
-}
-@media (prefers-reduced-motion: reduce) {
-  .intro-lit {
-    animation: none;
-    text-shadow: 0 0 12px rgb(255 59 18 / 0.6);
-  }
-}
-
 /* Hero: a subtle drop of accent shadow on the right (replaces the pixel field).
    Two soft glows moving clearly on their own paths, like ink moving in water: a stronger one
    and a fainter one. The pair lands out of a wider blur when the visitor arrives (the intro sets

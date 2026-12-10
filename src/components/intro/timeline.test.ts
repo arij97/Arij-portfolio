@@ -49,7 +49,7 @@ describe("loader", () => {
   });
 });
 
-describe("enter handoff (plays on its own once lit, not on scroll)", () => {
+describe("enter handoff (plays on its own at 100%, not on scroll)", () => {
   test("is quick: under a second", () => expect(ENTER_DURATION).toBeLessThan(1));
   test("runs 0 to 1 over the enter duration, easing in and out", () => {
     expect(enterProgress(0)).toBe(0);

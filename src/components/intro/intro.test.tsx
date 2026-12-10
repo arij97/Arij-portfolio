@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { IntroMode } from "./intro-state";
 import { Intro } from "./intro";
-import { ENTER_DURATION, INTRO_DURATION, LIT_HOLD } from "./timeline";
+import { ENTER_DURATION, INTRO_DURATION } from "./timeline";
 
 const skip = vi.fn();
 const fail = vi.fn();
@@ -39,10 +39,10 @@ afterEach(() => {
 
 const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000 + 20));
 const intro = () => screen.queryByRole("region", { name: "Introduction" });
-/** Loader fills, holds lit, then the handoff plays: each stage starts after the last renders. */
+/** Loader fills, then the handoff plays: each stage starts after the last renders. */
 const landAll = () => {
   wait(INTRO_DURATION);
-  wait(LIT_HOLD);
+  wait(0);
   wait(ENTER_DURATION);
 };
 const loader = () => screen.queryByRole("progressbar", { name: "Loading" });
@@ -57,12 +57,11 @@ function WithHero() {
   );
 }
 
-test("name is a hidden heading and the tagline is readable on first render", () => {
+test("name is a hidden heading; no tagline on screen, just the scene and the loader", () => {
   mode = null;
   render(<Intro />);
   expect(screen.getByRole("heading", { name: "Arij Ben Hammadi" })).toHaveClass("sr-only");
-  expect(screen.getByText("Designing with clarity")).toBeInTheDocument();
-  expect(document.querySelector("p[aria-label]")).toBeNull();
+  expect(screen.queryByText("Designing with clarity")).toBeNull();
 });
 
 describe("percentage loader", () => {
@@ -81,14 +80,14 @@ describe("percentage loader", () => {
     expect(screen.queryByRole("button", { name: /enter/i })).toBeNull();
   });
 
-  test("at 100% it lights up in the accent", () => {
-    render(<Intro />);
+  test("at 100% there's no red lit stage: it goes straight in", () => {
+    render(<WithHero />);
     wait(INTRO_DURATION);
     expect(loader()).toHaveAttribute("aria-valuenow", "100");
-    expect(loader()).toHaveClass("intro-lit", "text-neutral-950");
-    // The accent is the bar and glow; small text stays near-black for AA on the light scene
-    expect(loader()!.querySelector(".bg-brand")).not.toBeNull();
-    // Nothing left to skip
+    expect(loader()).not.toHaveClass("intro-lit");
+    expect(loader()!.querySelector(".bg-brand")).toBeNull();
+    wait(0);
+    expect(skip).toHaveBeenCalled(); // handoff started, nothing left to skip
     expect(screen.queryByRole("button", { name: "Skip intro" })).toBeNull();
   });
 
@@ -100,10 +99,10 @@ describe("percentage loader", () => {
 });
 
 describe("landing", () => {
-  test("once lit it goes straight in, quickly: intro removed, hero focused", () => {
+  test("at 100% it goes straight in, quickly: intro removed, hero focused", () => {
     render(<WithHero />);
     wait(INTRO_DURATION);
-    wait(LIT_HOLD);
+    wait(0);
     expect(skip).toHaveBeenCalled(); // remembered for this visit
     expect(intro()).toBeInTheDocument(); // handoff playing
     wait(ENTER_DURATION);
