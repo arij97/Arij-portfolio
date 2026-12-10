@@ -8,7 +8,7 @@ Changes from the original:
 - **Smaller and moving more** (`settings.ts`, `renderer.ts`): camera pulled back about 1.45x, mouse tilt up from 5° to 18° and quicker to follow, plus a slow idle sway added to the pointer (from the orb's running clock) so it keeps moving without a mouse.
 - **index.tsx** exports `GlassFractal` with an `onError` prop (startup failures fall back to the still image), marks the canvas `aria-hidden`, uses `touch-action: pan-y` so phones can scroll past it, and drops the Fractal / Orb switch: once ready it calls `setSphereMix(1)`, so the fractal morphs into the Orb (instantly with reduced motion), which keeps animating.
 
-The intro (../intro.tsx) shrinks this layer into the site logo on enter and unmounts it, so `dispose()` releases the GPU. Browsers without WebGPU, and reduced motion, get the still fallback (../intro-fallback.tsx).
+The intro (../intro.tsx) spreads this layer open onto the page on enter and unmounts it, so `dispose()` releases the GPU. Browsers without WebGPU, and reduced motion, get the still fallback (../intro-fallback.tsx).
 
 ## License
 

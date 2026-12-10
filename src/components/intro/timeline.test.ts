@@ -2,10 +2,11 @@ import {
   ENTER_DURATION,
   INTRO_DURATION,
   enterProgress,
-  handoffTransform,
+  heroLands,
   introFrame,
   loaderPercent,
   logoVisible,
+  spreadFrame,
 } from "./timeline";
 
 test("starts dark", () =>
@@ -49,52 +50,46 @@ describe("loader", () => {
   });
 });
 
-describe("enter handoff (plays on its own at 100%, not on scroll)", () => {
-  test("is quick: under a second", () => expect(ENTER_DURATION).toBeLessThan(1));
+describe("enter handoff: the orb spreads open onto the page (plays on its own at 100%)", () => {
+  test("smooth, not rushed: about a second", () => {
+    expect(ENTER_DURATION).toBeGreaterThanOrEqual(1);
+    expect(ENTER_DURATION).toBeLessThanOrEqual(1.4);
+  });
   test("runs 0 to 1 over the enter duration, easing in and out", () => {
     expect(enterProgress(0)).toBe(0);
     expect(enterProgress(ENTER_DURATION / 2)).toBeCloseTo(0.5);
     expect(enterProgress(ENTER_DURATION)).toBe(1);
     expect(enterProgress(ENTER_DURATION * 3)).toBe(1);
-    // Eased: slower than linear at the start
     expect(enterProgress(ENTER_DURATION * 0.1)).toBeLessThan(0.1);
   });
 
-  test("at 0 the scene is untouched", () =>
-    expect(handoffTransform(0, 1200, 800)).toEqual({ x: 0, y: 0, scale: 1, opacity: 1, blur: 0 }));
-  test("the triangle reaches the logo spot by 85%, so the swap happens in place", () => {
-    const t = handoffTransform(0.85, 1200, 800);
-    expect(t.x).toBeCloseTo(32 - 600);
-    expect(t.y).toBeCloseTo(32 - 400);
-    expect(t.scale).toBeCloseTo(0.15);
+  test("at 0 the scene is untouched: no hole, no swell, no blur", () => {
+    expect(spreadFrame(0, 1200, 800)).toEqual({ scale: 1, blur: 0, hole: 0, soft: 0, opacity: 1, copy: 1 });
   });
-  test("then it blurs out over the last 15%, as the logo mark sharpens in", () => {
-    expect(handoffTransform(0.85, 1200, 800).blur).toBe(0);
-    expect(handoffTransform(0.925, 1200, 800).blur).toBeCloseTo(4);
-    expect(handoffTransform(1, 1200, 800).blur).toBe(8);
+  test("the orb swells and softens as it spreads", () => {
+    const mid = spreadFrame(0.5, 1200, 800);
+    expect(mid.scale).toBeGreaterThan(1);
+    expect(mid.blur).toBeGreaterThan(0);
+    expect(spreadFrame(1, 1200, 800).scale).toBeGreaterThan(mid.scale);
   });
-  test("at 1 the triangle lands on the logo spot, small and faded out", () => {
-    const t = handoffTransform(1, 1200, 800);
-    // the square sits at the center (50% / 50%) of the scene; logo center is 32px from the top-left
-    expect(t.x).toBeCloseTo(32 - 600);
-    expect(t.y).toBeCloseTo(32 - 400);
-    expect(t.scale).toBeCloseTo(0.15);
-    expect(t.opacity).toBe(0);
+  test("a soft round window opens from the orb's centre and grows past the corners", () => {
+    const steps = [0.1, 0.3, 0.5, 0.7, 0.9].map((h) => spreadFrame(h, 1200, 800));
+    for (let i = 1; i < steps.length; i++) expect(steps[i]!.hole).toBeGreaterThan(steps[i - 1]!.hole);
+    // At 1, hole (in the scaled layer) covers the screen's half-diagonal, soft edge included
+    const end = spreadFrame(1, 1200, 800);
+    expect(end.hole * end.scale).toBeGreaterThanOrEqual(Math.hypot(600, 400));
   });
-  test("stays fully visible until 85% of the handoff", () => {
-    expect(handoffTransform(0.85, 1200, 800).opacity).toBe(1);
-    expect(handoffTransform(0.925, 1200, 800).opacity).toBeCloseTo(0.5);
+  test("starts slowly from the orb, then opens up", () => {
+    expect(spreadFrame(0.25, 1200, 800).hole).toBeLessThan(spreadFrame(1, 1200, 800).hole * 0.2);
   });
-  test("logo shows from 90%", () => {
-    expect(logoVisible(0.89)).toBe(false);
-    expect(logoVisible(0.9)).toBe(true);
+  test("the loader and Skip clear out in the first half; the layer is gone at the end", () => {
+    expect(spreadFrame(0.5, 1200, 800).copy).toBe(0);
+    expect(spreadFrame(1, 1200, 800).opacity).toBe(0);
   });
-});
-
-describe("handoff target follows the logo", () => {
-  test("lands on a given logo centre (the logo moved in from the edges)", () => {
-    const t = handoffTransform(1, 1200, 800, { x: 52, y: 48 });
-    expect(t.x).toBeCloseTo(52 - 600);
-    expect(t.y).toBeCloseTo(48 - 400);
+  test("the hero's red shadows settle in while the window opens; the logo shows near the end", () => {
+    expect(heroLands(0.3)).toBe(false);
+    expect(heroLands(0.35)).toBe(true);
+    expect(logoVisible(0.84)).toBe(false);
+    expect(logoVisible(0.85)).toBe(true);
   });
 });

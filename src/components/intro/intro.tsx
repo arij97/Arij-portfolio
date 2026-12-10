@@ -13,9 +13,10 @@ import {
   INTRO_DURATION,
   SHAPE_ORIGIN,
   enterProgress,
-  handoffTransform,
+  heroLands,
   loaderPercent,
   logoVisible,
+  spreadFrame,
 } from "./timeline";
 
 // The WebGPU scene only runs in the browser.
@@ -28,7 +29,8 @@ const prefersReducedMotion = () =>
 
 /**
  * intro   — the scene plays and the loader fills
- * leaving — loader at 100% (or Skip / Esc): the glass shape shrinks into the logo and blurs out, quickly
+ * leaving — loader at 100% (or Skip / Esc): the orb spreads open onto the page, a soft round window
+ *           growing from its centre while it swells and blurs; the hero's red shadows settle in
  * gone    — the intro is removed for good; scrolling back up stops at the hero
  */
 type Phase = "intro" | "leaving" | "gone";
@@ -49,38 +51,25 @@ export function Intro() {
   const copy = useRef<HTMLDivElement>(null);
   const band = useRef<HTMLDivElement>(null);
 
-  /** Shrink the scene layer toward the logo at handoff progress h (0..1). */
+  /** The orb spreads open onto the page at handoff progress h (0..1). */
   const applyHandoff = useCallback((h: number) => {
     const el = layer.current;
     if (!el) return;
-    // Aim at wherever the logo actually sits (its position changes with screen size)
-    const logo = document
-      .querySelector('a[aria-label="Arij Ben Hammadi, home"]')
-      ?.getBoundingClientRect();
-    const target = logo
-      ? { x: logo.left + logo.width / 2, y: logo.top + logo.height / 2 }
-      : undefined;
-    const t = handoffTransform(
-      h,
-      window.innerWidth,
-      window.innerHeight,
-      target,
-    );
-    el.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
-    el.style.opacity = String(t.opacity);
-    el.style.filter = t.blur > 0 ? `blur(${t.blur}px)` : "none";
-    // Soft round mask that tightens as the layer shrinks, so the glow never shows the
-    // layer's rectangular edge. Sized to the nearest side; tightens within the first 15%.
-    const e = Math.min(1, h / 0.15);
+    const f = spreadFrame(h, window.innerWidth, window.innerHeight);
+    el.style.transform = `scale(${f.scale})`;
+    el.style.opacity = String(f.opacity);
+    el.style.filter = f.blur > 0 ? `blur(${f.blur}px)` : "none";
+    // A soft round window from the orb's centre, growing past the corners: the hero shows through
     const mask =
       h > 0
-        ? `radial-gradient(circle closest-side at ${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%, #000 ${300 - 240 * e - 30 * h}%, transparent ${400 - 305 * e - 25 * h}%)`
+        ? `radial-gradient(circle at ${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%, transparent ${f.hole}px, #000 ${f.hole + f.soft}px)`
         : "none";
     el.style.maskImage = mask;
     el.style.webkitMaskImage = mask;
-    // Tagline and loader clear out in the first half, so the glass travels on a clean background.
-    if (copy.current)
-      copy.current.style.opacity = String(Math.max(0, 1 - h * 2));
+    // Loader and Skip clear out in the first half, so the orb spreads on a clean background
+    if (copy.current) copy.current.style.opacity = String(f.copy);
+    // The hero's red shadows settle in while the window opens, so the orb seems to land as them
+    if (heroLands(h)) document.documentElement.dataset.landed = "";
     setLogoReached(logoVisible(h));
   }, []);
 
@@ -240,7 +229,7 @@ export function Intro() {
           className="relative min-h-svh bg-black text-foreground"
         >
           {/* Glass fractal scene (vgpu), light as the example designs it. Fixed so it stays on
-              screen while it shrinks into the logo, revealing the black hero behind it. */}
+              screen while the orb spreads open, revealing the black hero behind it. */}
           <div
             ref={layer}
             className="fixed inset-0 bg-[#fafafa] will-change-transform"
