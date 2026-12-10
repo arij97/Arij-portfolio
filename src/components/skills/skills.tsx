@@ -65,12 +65,20 @@ export function cardSize(vw: number, vh: number): number {
  * Where card k sits when the wheel shows `disp` (a fractional card index): on a large circle
  * below the screen, upright and sharp at the centre, tilting away and out of focus to the sides.
  */
-export function cardPose(k: number, disp: number, vw: number, vh: number) {
+export function cardPose(
+  k: number,
+  disp: number,
+  vw: number,
+  vh: number,
+  minTop = 0,
+) {
   const S = cardSize(vw, vh);
   const H = S * 1.25;
   const gap = S * 1.3;
   const R = Math.max(S * 4.2, vw * 0.75);
-  const cy = vh * (vw < 760 ? 0.76 : 0.72) + R;
+  // The centre card sits about 3/4 down the screen, but never over the area text above it
+  const centreY = Math.max(vh * (vw < 760 ? 0.76 : 0.72), minTop + 16 + H / 2);
+  const cy = centreY + R;
   const th = ((k - disp) * gap) / R;
   const px = vw / 2 + Math.sin(th) * R;
   const py = cy - Math.cos(th) * R;
@@ -336,7 +344,7 @@ function AreaDetails({
       <p
         className={cn(
           "max-w-[60ch] leading-relaxed text-muted-foreground",
-          centred && "text-center",
+          centred && "text-center [@media(max-height:640px)]:hidden",
         )}
       >
         {area.proof}
@@ -361,6 +369,7 @@ export function Skills() {
   const [active, setActive] = useState(0);
   const run = useRef<HTMLDivElement>(null);
   const wheel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLButtonElement | null)[]>([]);
   const drag = useRef<{
     x: number;
@@ -426,9 +435,12 @@ export function Skills() {
         cur = near;
         setActive(near);
       }
+      const minTop = panel.current
+        ? panel.current.getBoundingClientRect().bottom
+        : 0;
       cards.current.forEach((card, k) => {
         if (!card) return;
-        const p = cardPose(k, disp, vw, vh);
+        const p = cardPose(k, disp, vw, vh, minTop);
         // Off the arc: faded out but still in the tab order and accessibility tree
         card.style.pointerEvents = p.visible ? "" : "none";
         card.style.width = `${p.w.toFixed(1)}px`;
@@ -607,7 +619,9 @@ export function Skills() {
               id="skills-panel"
               aria-labelledby={`skills-tab-${active}`}
               aria-live="polite"
-              className="absolute inset-x-4 top-[30vh] z-[110] sm:inset-x-10 sm:top-[28vh]"
+              ref={panel}
+              // In the flow under the heading, so nothing overlaps on short screens
+              className="relative z-[110] mt-[4vh] px-4 sm:px-10"
             >
               <div
                 key={active}

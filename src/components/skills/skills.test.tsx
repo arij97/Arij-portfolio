@@ -138,6 +138,13 @@ describe("wheel maths", () => {
     expect(settle(1.9)).toBe(2); // already arrived
   });
 
+  test("short screens: the centre card always starts below the area text, never over it", () => {
+    const tall = cardPose(0, 0, 1280, 800);
+    expect(tall.y).toBeGreaterThan(400); // plenty of room: unchanged
+    const short = cardPose(0, 0, 800, 488, 420); // the area text ends at 420px
+    expect(short.y).toBeGreaterThanOrEqual(420 + 16);
+  });
+
   test("the card in focus sits upright at the centre, sharp; its neighbours tilt away, blurred", () => {
     const centre = cardPose(2, 2, 1280, 800);
     expect(centre.rotate).toBeCloseTo(0);
