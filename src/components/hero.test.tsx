@@ -1,0 +1,60 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { Hero } from "./hero";
+
+// jsdom has no PointerEvent; this keeps pointerType on the event.
+class PointerEventShim extends MouseEvent {
+  pointerType: string;
+  constructor(type: string, init: PointerEventInit = {}) {
+    super(type, init);
+    this.pointerType = init.pointerType ?? "mouse";
+  }
+}
+beforeAll(() => {
+  (window as unknown as { PointerEvent: typeof PointerEventShim }).PointerEvent = PointerEventShim;
+});
+
+test("headline is the hero heading, read as one phrase", () => {
+  render(<Hero />);
+  expect(screen.getByRole("heading", { level: 2, name: "From blur to focus." })).toBeInTheDocument();
+});
+
+test("intro introduces Arij in plain text", () => {
+  render(<Hero />);
+  expect(screen.getByText(/I'm Arij, a senior product designer\./)).toBeInTheDocument();
+  expect(screen.getByText(/I design it, then I build it\./)).toBeInTheDocument();
+});
+
+test("facts line is a list", () => {
+  render(<Hero />);
+  const facts = screen.getByRole("list", { name: "At a glance" });
+  expect(within(facts).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+    "Senior Product Designer · ClearCompany",
+    "Design systems · AI · Accessibility",
+    "FR · EN · AR",
+  ]);
+});
+
+describe("hover square", () => {
+  const square = () => screen.getByTestId("hero-square");
+  const headline = () => screen.getByRole("heading", { level: 2 });
+
+  test("is decorative and hidden until a mouse is over the headline", () => {
+    render(<Hero />);
+    expect(square()).toHaveAttribute("aria-hidden", "true");
+    expect(square()).toHaveAttribute("data-visible", "false");
+  });
+
+  test("shows while a mouse is over the headline, hides when it leaves", () => {
+    render(<Hero />);
+    fireEvent.pointerEnter(headline(), { pointerType: "mouse", clientX: 50, clientY: 20 });
+    expect(square()).toHaveAttribute("data-visible", "true");
+    fireEvent.pointerLeave(headline(), { pointerType: "mouse" });
+    expect(square()).toHaveAttribute("data-visible", "false");
+  });
+
+  test("never shows for touch", () => {
+    render(<Hero />);
+    fireEvent.pointerEnter(headline(), { pointerType: "touch", clientX: 50, clientY: 20 });
+    expect(square()).toHaveAttribute("data-visible", "false");
+  });
+});
