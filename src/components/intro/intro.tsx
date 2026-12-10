@@ -145,6 +145,14 @@ export function Intro() {
       </div>
       {/* Header: logo + nav. Clicks here never count as "skip intro". */}
       <div onClick={(e) => e.stopPropagation()}>
+        {/* Dark glass pill behind the logo and links: readable over any section */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "glass-dark pointer-events-none fixed inset-x-2 top-2 z-[29] h-12 rounded-2xl transition-opacity duration-300 sm:inset-x-3",
+            showLogo ? "opacity-100" : "opacity-0",
+          )}
+        />
         <SiteLogo visible={showLogo} />
         <SiteNav visible={showLogo} />
       </div>

@@ -183,7 +183,7 @@ export function SquareAssistant() {
         <div
           data-testid="assistant-teaser"
           aria-hidden="true"
-          className="fixed right-4 bottom-20 z-40 flex max-w-[min(300px,calc(100vw-2rem))] items-start gap-3 border border-white/20 bg-black p-3 text-white sm:right-6 sm:bottom-22"
+          className="glass-dark fixed right-4 bottom-20 z-40 flex max-w-[min(300px,calc(100vw-2rem))] items-start gap-3 rounded-2xl p-3 text-white sm:right-6 sm:bottom-22"
         >
           <button
             type="button"
@@ -221,7 +221,7 @@ export function SquareAssistant() {
           onClick={() => setTeaser(false)}
           className={cn(
             // Visible label: its purpose is obvious, and the label is its accessible name
-            "group fixed right-4 bottom-4 z-40 flex h-12 items-center gap-3 border-[1.5px] border-white bg-black px-4 text-white transition-[opacity,translate] duration-300 sm:right-6 sm:bottom-6",
+            "glass-dark group fixed right-4 bottom-4 z-40 flex h-12 items-center gap-3 rounded-full px-5 text-white transition-[opacity,translate] duration-300 sm:right-6 sm:bottom-6",
             label,
             focusRing,
             shown || open ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0",
@@ -234,7 +234,7 @@ export function SquareAssistant() {
         <DialogContent
           showCloseButton={false}
           className={cn(
-            "flex max-w-none flex-col gap-0 rounded-none bg-neutral-950 p-0 text-white ring-1 ring-white/15 sm:max-w-none",
+            "glass-dark flex max-w-none flex-col gap-0 rounded-none bg-transparent p-0 text-white ring-0 sm:max-w-none sm:rounded-2xl",
             // Phones: full screen. Wider: a panel in the bottom-right corner.
             "inset-0 h-svh w-full translate-x-0 translate-y-0",
             "sm:inset-auto sm:right-6 sm:bottom-6 sm:h-[min(580px,calc(100svh-3rem))] sm:w-[400px]",
