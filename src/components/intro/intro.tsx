@@ -18,6 +18,11 @@ import {
 // The WebGPU scene only runs in the browser.
 const TriangleLed = dynamic(() => import("./triangle-led"), { ssr: false });
 
+const TAGLINE = "Designing with clarity";
+/** The tagline writes in over the 2.0–2.6s reveal window. */
+const TAGLINE_START = 2.0;
+const TAGLINE_STAGGER = 0.6 / TAGLINE.length;
+
 /** CSS fade timings, matching the timeline (seconds). */
 const fade = (delay: number, duration: number) =>
   ({
@@ -125,18 +130,25 @@ export function Intro() {
       <SiteLogo visible={showLogo} />
 
       <div ref={copy}>
-        <div className="pointer-events-none absolute inset-x-4 top-[66svh] flex flex-col items-center gap-3 text-center">
-          <h1
-            className="intro-fade font-display text-4xl leading-none font-extrabold tracking-tight uppercase [font-stretch:75%] sm:text-6xl"
-            style={fade(2.0, 0.6)}
-          >
-            Arij Ben Hammadi
-          </h1>
+        {/* Name stays in the page for screen readers and search, not on screen */}
+        <h1 className="sr-only">Arij Ben Hammadi</h1>
+
+        <div className="pointer-events-none absolute inset-x-4 top-[66svh] flex justify-center text-center">
+          {/* [DRAFT COPY] Each letter sharpens out of blur, left to right. */}
           <p
-            className="intro-fade font-mono text-xs tracking-[0.25em] text-muted-foreground uppercase"
-            style={fade(2.15, 0.6)}
+            aria-label={TAGLINE}
+            className="font-mono text-xs tracking-[0.3em] text-foreground/80 uppercase sm:text-sm"
           >
-            Senior UX Designer
+            {[...TAGLINE].map((ch, i) => (
+              <span
+                key={i}
+                aria-hidden
+                className="intro-blur inline-block whitespace-pre"
+                style={fade(TAGLINE_START + i * TAGLINE_STAGGER, 0.7)}
+              >
+                {ch}
+              </span>
+            ))}
           </p>
         </div>
 

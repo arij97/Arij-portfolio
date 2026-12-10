@@ -25,11 +25,13 @@ beforeEach(() => {
   mode = "play";
 });
 
-test("name and title are real text on first render", () => {
+test("name is a hidden heading and the tagline is readable on first render", () => {
   mode = null;
   render(<Intro />);
-  expect(screen.getByRole("heading", { name: "Arij Ben Hammadi" })).toBeInTheDocument();
-  expect(screen.getByText("Senior UX Designer")).toBeInTheDocument();
+  // Name stays for screen readers and search, but isn't shown on screen
+  expect(screen.getByRole("heading", { name: "Arij Ben Hammadi" })).toHaveClass("sr-only");
+  expect(screen.getByLabelText("Designing with clarity")).toBeInTheDocument();
+  expect(screen.queryByText("Senior UX Designer")).toBeNull();
 });
 
 test("skip button is focusable and calls skip", async () => {
