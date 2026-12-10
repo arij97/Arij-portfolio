@@ -20,9 +20,9 @@ export default function Home() {
         <LogoStrip />
         <WorkSection />
         <Recommendations />
-        <About />
         <Approach />
         <Skills />
+        <About />
         <Contact />
         <SquareAssistant />
         <CursorTrail />

@@ -606,14 +606,26 @@ html[data-header-on="accent"] .site-header-item button {
 }
 
 /* About me (src/components/about) */
-/* Portrait: black and white, sharpens in once seen, colour on hover */
-.about-photo img {
-  filter: grayscale(1);
-  transition: filter 0.6s ease-out;
+/* Portrait focus lens: soft black and white outside the red square, sharp colour inside */
+.about-photo[data-lens="on"] .about-photo-base {
+  filter: grayscale(1) blur(3px);
 }
-@media (hover: hover) {
-  .about-photo:hover img {
-    filter: grayscale(0);
+/* The photo drifts slightly in its frame as you scroll (both layers move together) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes about-drift {
+      from {
+        translate: 0 -4%;
+      }
+      to {
+        translate: 0 4%;
+      }
+    }
+    .about-photo img {
+      scale: 1.1;
+      animation: about-drift linear both;
+      animation-timeline: view();
+    }
   }
 }
 .about-photo {
@@ -632,15 +644,17 @@ html[data-header-on="accent"] .site-header-item button {
     rotate: 360deg;
   }
 }
-/* Bio lines brighten as you read down (scroll-driven); AA grey at its lightest */
+/* Bio lines come into focus as you read down (scroll-driven): soft grey → sharp black */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     @keyframes about-line {
       from {
         color: #525252;
+        filter: blur(2.5px);
       }
       to {
         color: #0a0a0a;
+        filter: blur(0);
       }
     }
     .about-line {

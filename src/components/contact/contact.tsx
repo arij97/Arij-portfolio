@@ -50,8 +50,8 @@ export function Contact() {
   };
 
   return (
-    // Black behind the sheet, so its rounded top edge shows against Skills while it rises
-    <div className="relative z-20 bg-black">
+    // Light behind the sheet (About me's colour), so its rounded top edge shows while it rises
+    <div className="relative z-20 bg-neutral-100">
       <section
         id="contact"
         aria-label="Let's talk"

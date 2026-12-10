@@ -11,11 +11,36 @@ test("the #about section the nav links to", () => {
   expect(section()).toHaveAttribute("id", "about");
 });
 
-test("headline with one accent word", () => {
+test("headline writes in letter by letter, read as one phrase, with the accent word in red", () => {
   render(<About />);
-  const h = within(section()).getByRole("heading", { level: 2 });
-  expect(h).toHaveTextContent("Design with clarity.");
-  expect(within(h).getByText("clarity.")).toHaveClass("text-brand");
+  const h = within(section()).getByRole("heading", { level: 2, name: "Design with clarity." });
+  const letters = [...h.querySelectorAll(".rec-letter")];
+  expect(letters.map((l) => l.textContent).join("")).toBe("Designwithclarity.");
+  expect(letters[0].closest('[aria-hidden="true"]')).not.toBeNull();
+  const accent = letters.filter((l) => l.classList.contains("text-brand")).map((l) => l.textContent).join("");
+  expect(accent).toBe("clarity.");
+});
+
+test("the headline has the hero's focus square", () => {
+  render(<About />);
+  expect(screen.getByTestId("about-square")).toHaveAttribute("aria-hidden", "true");
+});
+
+describe("focus lens on the portrait", () => {
+  test("a sharp, colour copy shows only inside a red square; both are decorative", () => {
+    render(<About />);
+    const lens = screen.getByTestId("about-photo-lens");
+    expect(lens).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("about-photo-square")).toHaveAttribute("aria-hidden", "true");
+    // Screen readers get the portrait once
+    expect(screen.getAllByRole("img", { name: PORTRAIT.alt })).toHaveLength(1);
+  });
+
+  test("reduced motion: no lens, just the photo", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    render(<About />);
+    expect(screen.getByTestId("about-photo-lens")).toHaveAttribute("data-on", "false");
+  });
 });
 
 test("Arij's portrait, described for screen readers", () => {
