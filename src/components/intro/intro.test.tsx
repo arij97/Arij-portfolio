@@ -180,3 +180,10 @@ test("fallback mode shows the static square, not the scene", () => {
   expect(screen.getByTestId("intro-fallback")).toBeInTheDocument();
   expect(screen.queryByTestId("intro-scene")).toBeNull();
 });
+
+test("the background photo is decorative: screen readers skip it", () => {
+  render(<Intro />);
+  const img = document.querySelector('img[src*="intro-bg"]');
+  expect(img).toHaveAttribute("alt", "");
+  expect(img?.closest('[aria-hidden="true"]')).not.toBeNull();
+});

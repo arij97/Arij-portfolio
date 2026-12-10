@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { SiteLogo } from "@/components/site-logo";
 import { SiteNav } from "@/components/site-nav";
@@ -59,6 +60,7 @@ export function Intro() {
   const showLogo = logoReached || phase === "gone";
   const layer = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
   const band = useRef<HTMLDivElement>(null);
 
   /** Shrink the scene layer toward the logo at handoff progress h (0..1). */
@@ -83,6 +85,8 @@ export function Intro() {
     el.style.webkitMaskImage = mask;
     // Tagline and loader clear out in the first half, so the square travels on a clean background.
     if (copy.current) copy.current.style.opacity = String(Math.max(0, 1 - h * 2));
+    // The photo fades out as the square travels, so the hero arrives on black like before.
+    if (backdrop.current) backdrop.current.style.opacity = String(1 - h);
     setLogoReached(logoVisible(h));
   }, []);
 
@@ -209,12 +213,21 @@ export function Intro() {
       {phase !== "gone" && (
         <section
           aria-label="Introduction"
-          className="relative min-h-svh bg-black text-foreground"
+          className="relative isolate min-h-svh bg-black text-foreground"
         >
-          {/* Fixed so the square stays on screen while it shrinks toward the logo */}
+          {/* Background photo: black-and-white light trails (Unsplash, Mathias Reding), dimmed so
+              the lit square and the small text stay readable. It stays put and fades during the handoff. */}
+          <div ref={backdrop} aria-hidden="true" className="fixed inset-0">
+            <Image src="/intro-bg.jpg" alt="" fill priority sizes="100vw" className="object-cover" />
+            <div className="absolute inset-0 bg-black/65" />
+            {/* Extra shade behind the tagline and loader */}
+            <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
+          </div>
+          {/* Fixed so the square stays on screen while it shrinks toward the logo. Screen blend:
+              the scene's black drops out and only its light shows over the photo. */}
           <div
             ref={layer}
-            className="fixed inset-0 bg-black will-change-transform"
+            className="fixed inset-0 mix-blend-screen will-change-transform"
             style={{ transformOrigin: `${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%` }}
           >
             {mode === "fallback" ? <IntroFallback /> : <TriangleLed onError={fail} />}
