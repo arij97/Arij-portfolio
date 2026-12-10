@@ -176,3 +176,24 @@
     filter: none;
   }
 }
+
+/* Work cards: blur → focus as they scroll into view (set by FocusCard). */
+[data-focus] {
+  transition:
+    filter 0.8s ease-out,
+    opacity 0.8s ease-out,
+    translate 0.8s ease-out;
+}
+[data-focus="out"] {
+  filter: blur(10px);
+  opacity: 0.35;
+  translate: 0 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-focus] {
+    transition: none;
+    filter: none;
+    opacity: 1;
+    translate: none;
+  }
+}

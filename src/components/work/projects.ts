@@ -1,0 +1,53 @@
+// Selected work, most to least important (agreed order). Copy from Arij's previous site.
+// featured = proves the "design + code" headline; medium = adds a new reason (AI, enterprise);
+// compact = range.
+
+export type Project = {
+  title: string;
+  /** Big word on the decorative preview */
+  short: string;
+  tag: string;
+  weight: "featured" | "medium" | "compact";
+  blur: string;
+  explore: string;
+  focus: string;
+};
+
+export const PROJECTS: readonly Project[] = [
+  {
+    title: "ClearCompany · Design System",
+    short: "System",
+    tag: "Design systems · Design engineering",
+    weight: "featured",
+    blur: "Fragmented UI and inconsistent components across the product, slowing design and engineering.",
+    explore: "Audited every surface and partnered with developers to see how components were really built.",
+    focus: "One system (foundations, components and tokens) in Storybook, with Figma variables + Style Dictionary.",
+  },
+  {
+    title: "EY Canada · GenAI Data Modernization",
+    short: "GenAI",
+    tag: "GenAI · Data",
+    weight: "medium",
+    blur: "Dense, hard-to-act-on data tools where the signal was buried under the interface.",
+    explore: "Interactive mockups, user analysis and testing to find what people needed to decide.",
+    focus: "Generative AI, smart sorting and dynamic maps turned dashboards into tools people decide with.",
+  },
+  {
+    title: "EY Luxembourg · Tax & Compliance",
+    short: "Tax",
+    tag: "Enterprise UX",
+    weight: "medium",
+    blur: "Tax filing and compliance flows that overwhelmed users with steps and jargon.",
+    explore: "Applied design-thinking methods to map the journeys and find where people got stuck.",
+    focus: "Streamlined journeys and a sharper interface, with real gains in efficiency and satisfaction.",
+  },
+  {
+    title: "Deraya Libya · Website Redesign",
+    short: "Web",
+    tag: "Research · Redesign",
+    weight: "compact",
+    blur: "A site out of step with the organization's brand, structure and goals.",
+    explore: "Led research into audiences and content, then restructured the information architecture.",
+    focus: "A modernized interface with clearer navigation, accessibility and engagement, on-brand.",
+  },
+];
