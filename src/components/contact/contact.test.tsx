@@ -8,18 +8,18 @@ afterEach(() => vi.unstubAllGlobals());
 const section = () => screen.getByRole("region", { name: "Let's talk" });
 
 describe("Let's talk", () => {
-  test("the #contact section the nav links to, on the accent with black text", () => {
+  test("the #contact section the nav links to, dark like Arij's design, rising like a sheet", () => {
     render(<Contact />);
     expect(section()).toHaveAttribute("id", "contact");
-    expect(section()).toHaveClass("bg-brand", "text-black", "sheet-rise");
+    expect(section()).toHaveClass("bg-neutral-950", "sheet-rise");
   });
 
-  test("the closing statement is the heading, read as one sentence", () => {
+  test("the closing statement is the heading, read as one sentence, with the accent word", () => {
     render(<Contact />);
-    const h = within(section()).getByRole("heading", { level: 2 });
-    expect(h).toHaveTextContent(CLOSING);
-    expect(h.querySelectorAll(".focus-word").length).toBe(CLOSING.split(" ").length);
-    expect(h.querySelector(".focus-word")!.parentElement).toHaveAttribute("aria-hidden", "true");
+    const h = within(section()).getByRole("heading", { level: 2, name: CLOSING });
+    const words = [...h.querySelectorAll(".focus-word")];
+    expect(words.length).toBe(CLOSING.split(" ").length);
+    expect(words.at(-1)).toHaveClass("text-brand");
   });
 
   test("email opens a new message", () => {
@@ -35,7 +35,7 @@ describe("Let's talk", () => {
       fireEvent.click(screen.getByRole("button", { name: "Copy email address" }));
     });
     expect(writeText).toHaveBeenCalledWith(EMAIL);
-    expect(screen.getByRole("status")).toHaveTextContent("Copied");
+    expect(screen.getAllByRole("status")[0]).toHaveTextContent("Copied");
   });
 
   test("LinkedIn and Behance open in a new tab, and say so", () => {
@@ -56,6 +56,58 @@ describe("Let's talk", () => {
   test("never shows the phone number", () => {
     render(<Contact />);
     expect(document.body.textContent).not.toMatch(/216|22-601|601-376/);
+  });
+});
+
+describe("Let's talk form: opens the visitor's own email app", () => {
+  const fill = (label: string, value: string) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  const submit = () => fireEvent.click(screen.getByRole("button", { name: /Start the conversation/ }));
+
+  test("labelled fields, a consent checkbox and the button", () => {
+    render(<Contact />);
+    for (const label of ["Name", "Email", "Link", "Message"]) expect(screen.getByLabelText(label)).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: /opens my own email app/ })).toBeInTheDocument();
+  });
+
+  test("missing message or consent: errors are shown and announced, nothing opens", () => {
+    const open = vi.fn();
+    render(<Contact onOpenMail={open} />);
+    submit();
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByText("Tell me a little about what you need.")).toBeInTheDocument();
+    expect(screen.getByText("Please tick this so you know your email app will open.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Message")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("a bad email address is flagged", () => {
+    const open = vi.fn();
+    render(<Contact onOpenMail={open} />);
+    fill("Email", "not-an-email");
+    fill("Message", "Hello");
+    fireEvent.click(screen.getByRole("checkbox"));
+    submit();
+    expect(open).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Email")).toHaveAttribute("aria-invalid", "true");
+  });
+
+  test("valid: opens a pre-filled email to Arij, and nothing is sent anywhere else", () => {
+    const open = vi.fn();
+    render(<Contact onOpenMail={open} />);
+    fill("Name", "Sam");
+    fill("Email", "sam@example.com");
+    fill("Link", "https://figma.com/file/x");
+    fill("Message", "A blurry onboarding flow");
+    fireEvent.click(screen.getByRole("checkbox"));
+    submit();
+    expect(open).toHaveBeenCalledTimes(1);
+    const url = open.mock.calls[0][0] as string;
+    expect(url.startsWith(`mailto:${EMAIL}?`)).toBe(true);
+    const params = new URLSearchParams(url.split("?")[1]);
+    expect(params.get("subject")).toBe("Let’s talk: from Sam");
+    expect(params.get("body")).toContain("A blurry onboarding flow");
+    expect(params.get("body")).toContain("https://figma.com/file/x");
+    expect(params.get("body")).toContain("sam@example.com");
   });
 });
 
