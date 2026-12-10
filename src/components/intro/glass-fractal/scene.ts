@@ -299,7 +299,7 @@ export function renderHeroFractalScene(
       },
       (pass) => {
         pass.draw(scene.background);
-        pass.draw(scene.glassBack);
+        // Portfolio: no glass triangle (glassBack / glassFront) around the shape, just the orb
         pass.draw(scene.fractal);
       }
     );
@@ -310,7 +310,6 @@ export function renderHeroFractalScene(
       },
       (pass) => {
         pass.draw(scene.present);
-        pass.draw(scene.glassFront);
         for (const debugDraw of finalDebugDraws) pass.draw(debugDraw);
       }
     );
