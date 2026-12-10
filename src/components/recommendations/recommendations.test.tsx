@@ -63,7 +63,7 @@ describe("blur to focus while scrolling", () => {
   test("the black section is a sheet that rises over the off-white Work section", () => {
     render(<Recommendations />);
     const section = screen.getByRole("region", { name: "Recommendations" });
-    expect(section).toHaveClass("rec-sheet", "bg-black");
+    expect(section).toHaveClass("sheet-rise", "bg-black");
     expect(section.parentElement).toHaveClass("bg-neutral-50");
   });
 

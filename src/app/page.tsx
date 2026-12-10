@@ -1,5 +1,7 @@
 import { Approach } from "@/components/approach/approach";
 import { Skills } from "@/components/skills/skills";
+import { Contact } from "@/components/contact/contact";
+import { SiteFooter } from "@/components/contact/site-footer";
 import { SquareAssistant } from "@/components/assistant/square-assistant";
 import { Hero } from "@/components/hero";
 import { Intro } from "@/components/intro/intro";
@@ -10,16 +12,21 @@ import { WorkSection } from "@/components/work/work-section";
 
 export default function Home() {
   return (
-    <main className="flex-1 bg-black">
-      <Intro />
-      <Hero />
-      <LogoStrip />
-      <WorkSection />
-      <Recommendations />
-      <Approach />
-      <Skills />
-      <SquareAssistant />
-      <CursorTrail />
-    </main>
+    <>
+      <main className="flex-1 bg-black">
+        <Intro />
+        <Hero />
+        <LogoStrip />
+        <WorkSection />
+        <Recommendations />
+        <Approach />
+        <Skills />
+        <Contact />
+        <SquareAssistant />
+        <CursorTrail />
+      </main>
+      {/* Outside main, so it's the page's footer landmark */}
+      <SiteFooter />
+    </>
   );
 }

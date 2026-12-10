@@ -165,6 +165,10 @@ export function Intro() {
         (el) => el.tagName === "SECTION" && getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)",
       );
       if (under) band.current?.style.setProperty("--header-bg", getComputedStyle(under).backgroundColor);
+      // Over the accent section, inverting colours would turn the header cyan (low contrast):
+      // switch the logo and nav to plain black there (globals.css [data-header-on]).
+      if (under?.classList.contains("bg-brand")) document.documentElement.dataset.headerOn = "accent";
+      else delete document.documentElement.dataset.headerOn;
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);

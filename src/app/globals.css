@@ -315,7 +315,7 @@ html[data-landed] .hero-drop {
       Scroll-driven, so it follows the scroll both ways. Browsers without it: simply sharp. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    @keyframes rec-sheet {
+    @keyframes sheet-rise {
       from {
         border-radius: 48px 48px 0 0;
         scale: 0.94;
@@ -327,9 +327,9 @@ html[data-landed] .hero-drop {
         filter: blur(0);
       }
     }
-    .rec-sheet {
+    .sheet-rise {
       transform-origin: 50% 0;
-      animation: rec-sheet linear both;
+      animation: sheet-rise linear both;
       animation-timeline: view();
       animation-range: entry 0% entry 60vh;
     }
@@ -339,6 +339,7 @@ html[data-landed] .hero-drop {
       no JS means no attribute, so never stuck blurred). */
 .rec-letter,
 .rec-word,
+.focus-word,
 .rec-mark {
   transition:
     opacity 0.6s ease-out,
@@ -355,7 +356,8 @@ html[data-landed] .hero-drop {
   transition-delay: calc(var(--card-delay, 0ms) + 200ms + var(--i) * 30ms);
 }
 [data-focus="out"] .rec-letter,
-[data-focus="out"] .rec-word {
+[data-focus="out"] .rec-word,
+[data-focus="out"] .focus-word {
   opacity: 0;
   filter: blur(8px);
 }
@@ -367,6 +369,7 @@ html[data-landed] .hero-drop {
 @media (prefers-reduced-motion: reduce) {
   .rec-letter,
   .rec-word,
+  .focus-word,
   .rec-mark {
     transition: none;
   }
@@ -558,4 +561,46 @@ html[data-landed] .hero-drop {
   .toolkit-chip:hover {
     translate: none;
   }
+}
+
+/* Let's talk: statement words sharpen in one after another (shares the rec-word fade) */
+.focus-word {
+  transition-delay: calc(var(--i) * 45ms);
+}
+
+/* Footer: the name comes into focus as you reach the bottom of the page. Scroll-driven, so it
+   follows the scroll both ways; without support, or with reduced motion, it's simply sharp. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes footer-name {
+      from {
+        filter: blur(18px);
+        opacity: 0.25;
+        letter-spacing: 0.06em;
+      }
+      to {
+        filter: blur(0);
+        opacity: 1;
+        letter-spacing: 0;
+      }
+    }
+    .footer-name {
+      animation: footer-name linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+/* Header over the accent section: plain black instead of inverted (cyan would fail contrast) */
+html[data-header-on="accent"] .site-header-item {
+  mix-blend-mode: normal;
+  color: #000;
+}
+html[data-header-on="accent"] .site-header-item svg {
+  fill: #000;
+}
+html[data-header-on="accent"] .site-header-item a,
+html[data-header-on="accent"] .site-header-item button {
+  color: #000;
 }

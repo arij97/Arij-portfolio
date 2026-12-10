@@ -101,7 +101,7 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
  * Recommendations, right under Selected work: three focus quotes in frosted cards on black,
  * with a soft accent glow drifting behind them and the hero's focus square on the heading.
  * Arrival, blur to focus: the black sheet rises over the off-white Work section as you scroll
- * (scroll-driven, globals.css .rec-sheet), the heading writes in letter by letter, and the
+ * (scroll-driven, globals.css .sheet-rise), the heading writes in letter by letter, and the
  * cards come into focus one after another. Reduced motion: all simply sharp.
  */
 export function Recommendations() {
@@ -114,7 +114,7 @@ export function Recommendations() {
       <section
         id="recommendations"
         aria-labelledby="recommendations-heading"
-        className="rec-sheet relative scroll-mt-20 bg-black px-4 py-24 text-foreground sm:px-10 sm:py-32"
+        className="sheet-rise relative scroll-mt-20 bg-black px-4 py-24 text-foreground sm:px-10 sm:py-32"
       >
         <div ref={head} data-focus={headFocus} className="rec-head mb-14 grid gap-3">
           <p className={cn(label, "text-muted-foreground")}>In their words</p>
