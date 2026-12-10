@@ -5,12 +5,12 @@ import { trailAlpha } from "./pixel-math";
 
 const ACCENT = "255, 59, 18"; // #ff3b12
 const LIFE = 650; // ms for a shadow to fade out
-const SPACING = 10; // px between shadow stamps, so fast moves stay smooth
-const MAX_SPOTS = 80;
-/** Radius of each soft shadow, in px: round and blurred, no hard edges. */
-export const TRAIL_RADIUS = 64;
+const SPACING = 5; // px between shadow stamps, so fast moves stay smooth
+const MAX_SPOTS = 140;
+/** Radius of each soft shadow, in px: thin, round and blurred, no hard edges. */
+export const TRAIL_RADIUS = 24;
 /** Opacity at the centre of the newest shadow: subtle on both the black and white sections. */
-export const TRAIL_OPACITY = 0.12;
+export const TRAIL_OPACITY = 0.08;
 
 type Spot = { x: number; y: number; born: number };
 
@@ -78,7 +78,7 @@ export function CursorTrail() {
         // Fill the gap between events so a quick flick is a smooth smear, not dots
         const dist = Math.hypot(p.x - last.x, p.y - last.y);
         if (dist < SPACING) return;
-        const steps = Math.min(8, Math.floor(dist / SPACING));
+        const steps = Math.min(16, Math.floor(dist / SPACING));
         for (let i = 1; i <= steps; i++) {
           stamp(last.x + ((p.x - last.x) * i) / steps, last.y + ((p.y - last.y) * i) / steps, born);
         }

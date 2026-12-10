@@ -24,11 +24,12 @@ test("decorative, fixed over the whole page, never blocks clicks", () => {
 });
 
 test("subtle: the shadow's core stays well under a quarter opacity", () => {
-  expect(TRAIL_OPACITY).toBeLessThanOrEqual(0.25);
+  expect(TRAIL_OPACITY).toBeLessThanOrEqual(0.1);
 });
 
-test("a soft shadow, not pixels: wide and round, much bigger than a grid cell", () => {
-  expect(TRAIL_RADIUS).toBeGreaterThanOrEqual(48);
+test("a thin, soft shadow: round and blurred, but narrow", () => {
+  expect(TRAIL_RADIUS).toBeGreaterThanOrEqual(16);
+  expect(TRAIL_RADIUS).toBeLessThanOrEqual(32);
 });
 
 test("follows the mouse when motion is allowed", () => {
