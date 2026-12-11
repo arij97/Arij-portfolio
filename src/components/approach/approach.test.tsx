@@ -23,7 +23,8 @@ function stubObserver() {
 
 const section = () => screen.getByRole("region", { name: "Approach" });
 /** The five steps (direct children only, not their proof tags) */
-const steps = () => [...screen.getByRole("list", { name: "How I work" }).children] as HTMLElement[];
+const steps = () =>
+  [...screen.getByRole("list", { name: "How I work" }).children].filter((el) => el.tagName === "LI") as HTMLElement[];
 
 test("the #approach anchor the nav links to, with its own heading", () => {
   render(<Approach />);
@@ -71,13 +72,15 @@ describe("focus pull: only the step in the middle of the screen is sharp", () =>
     expect(steps().map((s) => s.dataset.active)).toEqual(["true", "false", "false", "false", "false"]);
   });
 
-  test("scrolling a step into the middle pulls focus to it, and the marker follows", () => {
+  test("scrolling a step into the middle pulls focus to it, and the path fills up to it", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     const reach = stubObserver();
     render(<Approach />);
     reach(steps()[2]);
     expect(steps().map((s) => s.dataset.active)).toEqual(["false", "false", "true", "false", "false"]);
-    expect(screen.getByTestId("approach-marker").style.getPropertyValue("--step")).toBe("2");
+    expect(screen.getByTestId("approach-path")).toHaveAttribute("data-step", "2");
+    // Steps already walked are marked as passed
+    expect(steps().map((s) => s.dataset.passed)).toEqual(["true", "true", "true", "false", "false"]);
   });
 
   test("reduced motion: no focus pull, all five sharp", () => {
@@ -87,8 +90,35 @@ describe("focus pull: only the step in the middle of the screen is sharp", () =>
     expect(section()).not.toHaveAttribute("data-pull");
   });
 
-  test("the rail and its square marker are decorative", () => {
+  test("the path is decorative", () => {
     render(<Approach />);
-    expect(screen.getByTestId("approach-marker").closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(screen.getByTestId("approach-path")).toHaveAttribute("aria-hidden", "true");
+  });
+});
+
+describe("a red path that stands out", () => {
+  test("each step's number is a big red station on the path, decorative", () => {
+    render(<Approach />);
+    steps().forEach((li, i) => {
+      const n = li.querySelector("[data-station]")!;
+      expect(n).toHaveTextContent(String(i + 1).padStart(2, "0"));
+      expect(n).toHaveAttribute("aria-hidden", "true");
+      expect(n.className).toContain("text-brand");
+      expect(n.className).toMatch(/text-6xl|text-7xl/);
+    });
+  });
+
+  test("each step's content sits in a card (raised when in focus, by CSS)", () => {
+    render(<Approach />);
+    for (const li of steps()) expect(li.querySelector(".approach-card")).not.toBeNull();
+  });
+
+  test("less empty space: tighter gaps between steps", () => {
+    render(<Approach />);
+    const list = screen.getByRole("list", { name: "How I work" });
+    expect(list.className).not.toContain("md:gap-28");
+    expect(list.parentElement!.className).not.toContain("md:py-[20vh]");
+    // The list holds only its steps
+    expect([...list.children].every((el) => el.tagName === "LI")).toBe(true);
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { APPROACH_INTRO, STEPS } from "./approach-data";
 
@@ -10,19 +10,23 @@ const label = "font-mono text-xs tracking-[0.2em] uppercase";
  * Approach: how Arij works, in five steps. A light section (off-white), so muted text is
  * neutral-600 for AA contrast.
  *
- * Focus pull, blur to focus: like a camera pulling focus down the process, only the step in the
- * middle of the screen is sharp; the others sit blurred and dim (globals.css [data-pull]).
- * Desktop: the heading and a rail stay pinned on the left, and the hollow #f0251d square slides
- * down the rail to the step in focus. Phones: steps stack, each sharpens as it reaches the middle.
- * No JS, no IntersectionObserver or reduced motion: every step is simply sharp.
+ * A path through the process: one line down the left with each step's number as a big red
+ * station on it. As you scroll, the line fills red up to the step in focus; stations already
+ * walked are filled, the ones ahead are outlined. The step in focus lifts into a card with a red
+ * edge; the others stay plain and a touch soft (globals.css .approach-*). The heading stays pinned
+ * on the left on desktop.
+ * No JS, no IntersectionObserver or reduced motion: every step simply sharp, stations filled.
  */
 export function Approach() {
   const items = useRef<(HTMLLIElement | null)[]>([]);
+  const list = useRef<HTMLDivElement>(null);
+  const fill = useRef<HTMLSpanElement>(null);
   const [pull, setPull] = useState(false);
   const [active, setActive] = useState(0);
 
   useEffect(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
     if (reduced || !("IntersectionObserver" in window)) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
     setPull(true);
@@ -40,6 +44,22 @@ export function Approach() {
     for (const el of items.current) if (el) io.observe(el);
     return () => io.disconnect();
   }, []);
+
+  // The red fill runs down the path to the station in focus
+  useEffect(() => {
+    const paint = () => {
+      const wrap = list.current;
+      const station =
+        items.current[active]?.querySelector<HTMLElement>("[data-station]");
+      if (!wrap || !station || !fill.current) return;
+      const a = wrap.getBoundingClientRect();
+      const b = station.getBoundingClientRect();
+      fill.current.style.height = `${b.top - a.top + b.height / 2}px`;
+    };
+    paint();
+    window.addEventListener("resize", paint);
+    return () => window.removeEventListener("resize", paint);
+  }, [active, pull]);
 
   return (
     <section
@@ -60,49 +80,69 @@ export function Approach() {
           </h2>
           {/* [DRAFT COPY] */}
           <p className="max-w-[36ch] text-neutral-600">{APPROACH_INTRO}</p>
-
-          {/* Rail with the focus square (desktop only, decorative) */}
-          <div aria-hidden="true" className="relative mt-10 hidden h-64 w-px bg-black/15 md:block">
-            <span
-              data-testid="approach-marker"
-              className="approach-marker absolute -left-[11px] size-[23px] border-[1.5px] border-brand"
-              style={{ "--step": active, "--steps": STEPS.length - 1 } as CSSProperties}
-            />
-          </div>
         </div>
 
-        <ol aria-label="How I work" className="grid gap-16 md:gap-28 md:py-[20vh]">
-          {STEPS.map((step, i) => (
-            <li
-              key={step.title}
-              ref={(el) => {
-                items.current[i] = el;
-              }}
-              data-active={pull ? String(i === active) : undefined}
-              className="approach-step grid gap-4 sm:grid-cols-[4rem_1fr] sm:gap-6"
-            >
-              <span aria-hidden="true" className={cn(label, "pt-3 text-neutral-700")}>
-                {String(i + 1).padStart(2, "0")}
-              </span>
-              <div className="grid gap-4">
-                <h3 className="font-display text-4xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
-                  {step.title}
-                </h3>
-                <p className="max-w-[48ch] text-lg leading-relaxed text-neutral-950">{step.line}</p>
-                <ul aria-label="Where this shows up" className="flex flex-wrap gap-2">
-                  {step.proof.map((p) => (
-                    <li
-                      key={p}
-                      className={cn(label, "border border-black/15 px-2.5 py-1.5 tracking-[0.12em] text-neutral-700")}
-                    >
-                      {p}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <div ref={list} className="relative md:py-[6vh]">
+          {/* The path: a thin line, filling red to the step in focus (decorative; outside the
+              list so the list holds only its steps) */}
+          <span
+            data-testid="approach-path"
+            data-step={pull ? active : undefined}
+            aria-hidden="true"
+            className="approach-path pointer-events-none absolute top-0 bottom-0 left-8 w-px bg-black/15 sm:left-11"
+          >
+            <span
+              ref={fill}
+              className="approach-fill absolute inset-x-0 top-0 bg-brand"
+            />
+          </span>
+          <ol aria-label="How I work" className="relative grid gap-8 md:gap-12">
+            {STEPS.map((step, i) => (
+              <li
+                key={step.title}
+                ref={(el) => {
+                  items.current[i] = el;
+                }}
+                data-active={pull ? String(i === active) : undefined}
+                data-passed={pull ? String(i <= active) : undefined}
+                className="approach-step relative grid grid-cols-[4rem_1fr] gap-3 sm:grid-cols-[5.5rem_1fr] sm:gap-6"
+              >
+                {/* The station: a big red number on the path */}
+                <span
+                  data-station=""
+                  aria-hidden="true"
+                  className="approach-station relative z-10 self-start bg-neutral-50 py-2 text-center font-display text-6xl leading-none font-extrabold text-brand [font-stretch:75%] sm:text-7xl"
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div className="approach-card relative grid gap-4 border border-transparent p-5 sm:p-7">
+                  <h3 className="font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
+                    {step.title}
+                  </h3>
+                  <p className="max-w-[48ch] text-lg leading-relaxed text-neutral-950">
+                    {step.line}
+                  </p>
+                  <ul
+                    aria-label="Where this shows up"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {step.proof.map((p) => (
+                      <li
+                        key={p}
+                        className={cn(
+                          label,
+                          "border border-black/15 px-2.5 py-1.5 tracking-[0.12em] text-neutral-700",
+                        )}
+                      >
+                        {p}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
     </section>
   );
