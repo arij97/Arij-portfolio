@@ -339,7 +339,6 @@ html[data-landed] .hero-drop {
       no JS means no attribute, so never stuck blurred). */
 .rec-letter,
 .rec-word,
-.focus-word,
 .rec-mark {
   transition:
     opacity 0.6s ease-out,
@@ -356,8 +355,7 @@ html[data-landed] .hero-drop {
   transition-delay: calc(var(--card-delay, 0ms) + 200ms + var(--i) * 30ms);
 }
 [data-focus="out"] .rec-letter,
-[data-focus="out"] .rec-word,
-[data-focus="out"] .focus-word {
+[data-focus="out"] .rec-word {
   opacity: 0;
   filter: blur(3px);
 }
@@ -369,7 +367,6 @@ html[data-landed] .hero-drop {
 @media (prefers-reduced-motion: reduce) {
   .rec-letter,
   .rec-word,
-  .focus-word,
   .rec-mark {
     transition: none;
   }
@@ -582,33 +579,6 @@ html[data-landed] .hero-drop {
 }
 
 /* Let's talk: statement words sharpen in one after another (shares the rec-word fade) */
-.focus-word {
-  transition-delay: calc(var(--i) * 45ms);
-}
-
-/* Footer: the name comes into focus as you reach the bottom of the page. Scroll-driven, so it
-   follows the scroll both ways; without support, or with reduced motion, it's simply sharp. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    @keyframes footer-name {
-      from {
-        filter: blur(8px);
-        opacity: 0.25;
-        letter-spacing: 0.06em;
-      }
-      to {
-        filter: blur(0);
-        opacity: 1;
-        letter-spacing: 0;
-      }
-    }
-    .footer-name {
-      animation: footer-name linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 100%;
-    }
-  }
-}
 
 /* Header over the accent section: plain black instead of inverted (cyan would fail contrast) */
 html[data-header-on="accent"] .site-header-item {
@@ -920,5 +890,121 @@ html.theme-switching * {
       opacity: 0;
       scale: 1.35;
     }
+  }
+}
+
+/* Text motion (src/components/text-motion.tsx, contact.tsx, footer-name.tsx). [data-reveal] is set
+   by JS as a block comes into view; without it (no JS) everything is simply shown. */
+.mask-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-bottom: 0.08em; /* room for descenders inside the mask */
+  margin-right: 0.22em; /* the space between words (a space inside an inline-block is trimmed) */
+}
+.mask-inner {
+  display: inline-block;
+  transition: translate 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms);
+}
+[data-reveal="out"] .mask-inner {
+  translate: 0 110%;
+}
+/* "focus." gets a black focus square once the words have landed */
+.mask-word[data-last] {
+  overflow: visible;
+}
+.mask-word[data-last] .mask-inner {
+  outline: 3px solid transparent;
+  outline-offset: 0.06em;
+  transition:
+    translate 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms),
+    outline-color 0.3s ease calc(var(--d, 0ms) + 0.6s),
+    outline-offset 0.4s cubic-bezier(0.3, 1.6, 0.6, 1) calc(var(--d, 0ms) + 0.6s);
+}
+[data-reveal="in"] .mask-word[data-last] .mask-inner {
+  outline-color: currentColor;
+  outline-offset: 0.03em;
+}
+/* Typed email: a caret that blinks twice, then goes */
+.type-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.12em;
+  background: currentColor;
+  animation: type-caret 0.5s steps(1) 0s 4;
+}
+@keyframes type-caret {
+  50% {
+    opacity: 0;
+  }
+}
+/* Link underlines draw in from the left */
+.draw-line {
+  transform-origin: left;
+  transition: scale 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s;
+}
+[data-reveal="out"] .draw-line {
+  scale: 0 1;
+}
+/* The form's fields fade up one after another */
+.form-reveal > * {
+  transition:
+    opacity 0.5s ease,
+    translate 0.5s ease;
+}
+.form-reveal > :nth-child(2) {
+  transition-delay: 80ms;
+}
+.form-reveal > :nth-child(3) {
+  transition-delay: 160ms;
+}
+.form-reveal > :nth-child(4) {
+  transition-delay: 240ms;
+}
+.form-reveal > :nth-child(5) {
+  transition-delay: 320ms;
+}
+.form-reveal[data-reveal="out"] > * {
+  opacity: 0;
+  translate: 0 1rem;
+}
+/* Footer name: letters rise from a mask, out of a soft blur */
+.footer-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  padding-top: 0.06em;
+}
+.footer-letter {
+  display: inline-block;
+  transition:
+    translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms),
+    filter 0.8s ease var(--d, 0ms),
+    color 0.25s ease;
+}
+[data-reveal="out"] .footer-letter {
+  translate: 0 105%;
+  filter: blur(6px);
+}
+@media (hover: hover) {
+  .footer-letter:hover {
+    translate: 0 -0.06em;
+    color: var(--color-brand);
+    transition-delay: 0ms;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mask-inner,
+  .mask-word[data-last] .mask-inner,
+  .draw-line,
+  .form-reveal > *,
+  .footer-letter {
+    transition: none;
+  }
+  .type-caret {
+    animation: none;
+    display: none;
   }
 }

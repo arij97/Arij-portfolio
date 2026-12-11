@@ -14,16 +14,44 @@ describe("Let's talk", () => {
     expect(section()).toHaveClass("bg-brand", "text-black", "sheet-rise");
   });
 
-  test("the closing statement is the heading, read as one sentence", () => {
+  test("the closing statement is the heading, read as one sentence; words slide up from a mask", () => {
     render(<Contact />);
     const h = within(section()).getByRole("heading", { level: 2, name: CLOSING });
-    expect(h.querySelectorAll(".focus-word").length).toBe(CLOSING.split(" ").length);
-    expect(h.querySelector(".focus-word")!.parentElement).toHaveAttribute("aria-hidden", "true");
+    const words = h.querySelectorAll(".mask-word");
+    expect(words.length).toBe(CLOSING.split(" ").length);
+    expect(words[0]!.parentElement).toHaveAttribute("aria-hidden", "true");
+    // "focus." lands last and gets the focus square
+    expect(words[words.length - 1]).toHaveAttribute("data-last");
   });
 
-  test("email opens a new message", () => {
+  test("email opens a new message, and is read whole even while it types itself out", () => {
     render(<Contact />);
-    expect(screen.getByRole("link", { name: EMAIL })).toHaveAttribute("href", `mailto:${EMAIL}`);
+    const link = screen.getByRole("link", { name: EMAIL });
+    expect(link).toHaveAttribute("href", `mailto:${EMAIL}`);
+    expect(link.querySelector("[data-typed]")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("small labels decode into place, but are read as plain words", () => {
+    render(<Contact />);
+    for (const t of ["Let’s talk", "Email"]) {
+      const sr = within(section()).getAllByText(t).find((el) => el.classList.contains("sr-only"));
+      expect(sr).toBeDefined();
+    }
+    // Form labels still name their fields
+    for (const t of ["Name", "Email", "Link", "Message"]) expect(screen.getByLabelText(t)).toBeInTheDocument();
+  });
+
+  test("reduced motion: the email and labels show in full straight away", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+    render(<Contact />);
+    expect(screen.getByRole("link", { name: EMAIL }).querySelector("[data-typed]")).toHaveTextContent(EMAIL);
+  });
+
+  test("LinkedIn and Behance underlines draw in (decorative)", () => {
+    render(<Contact />);
+    for (const name of [/LinkedIn/, /Behance/]) {
+      expect(screen.getByRole("link", { name }).querySelector(".draw-line")).toHaveAttribute("aria-hidden", "true");
+    }
   });
 
   test("Copy puts the address on the clipboard and says so to screen readers", async () => {
@@ -35,6 +63,7 @@ describe("Let's talk", () => {
     });
     expect(writeText).toHaveBeenCalledWith(EMAIL);
     expect(screen.getAllByRole("status")[0]).toHaveTextContent("Copied");
+    expect(screen.getByRole("button", { name: "Copy email address" })).toHaveTextContent("Copied ✓");
   });
 
   test("LinkedIn and Behance open in a new tab, and say so", () => {
@@ -113,10 +142,18 @@ describe("Let's talk form (added on the right): opens the visitor's own email ap
 });
 
 describe("footer", () => {
-  test("is the page footer, with the name as its big closing line", () => {
+  test("is the page footer, with the name as its big closing line, read once", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole("contentinfo");
-    expect(within(footer).getByText("Arij Ben Hammadi")).toHaveClass("footer-name");
+    const name = footer.querySelector(".footer-name")!;
+    expect(within(name as HTMLElement).getByText("Arij Ben Hammadi")).toHaveClass("sr-only");
+  });
+
+  test("the name's letters rise one by one (visual only)", () => {
+    render(<SiteFooter />);
+    const letters = document.querySelectorAll(".footer-letter");
+    expect(letters).toHaveLength("ArijBenHammadi".length);
+    expect(letters[0]!.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
   test("has copyright, email, LinkedIn and a way back to the top", () => {

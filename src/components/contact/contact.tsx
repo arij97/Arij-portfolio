@@ -4,10 +4,10 @@ import {
   useId,
   useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from "react";
+import { Decode, MaskWords, TypeOnce } from "@/components/text-motion";
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import {
@@ -37,13 +37,15 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
       rel="noopener noreferrer"
       className={cn(
         focusRing,
-        "group/out inline-flex min-h-11 items-center gap-2 border-b-2 border-black/80 pb-1 text-lg font-medium sm:text-xl",
+        "group/out relative inline-flex min-h-11 items-center gap-2 pb-1 text-lg font-medium sm:text-xl",
       )}
     >
       {children}
+      {/* The underline draws in from the left (decorative) */}
+      <span aria-hidden="true" className="draw-line absolute inset-x-0 bottom-0 h-0.5 bg-black/80" />
       <span
         aria-hidden="true"
-        className="transition-transform group-hover/out:translate-x-0.5 group-hover/out:-translate-y-0.5"
+        className="transition-transform group-hover/out:translate-x-1 group-hover/out:-translate-y-1"
       >
         ↗
       </span>
@@ -117,7 +119,9 @@ const input = cn(
 
 /**
  * Let's talk: the close. On the accent, it rises like a sheet as you scroll (globals.css
- * .sheet-rise) and the closing statement sharpens in word by word. Email (with copy), LinkedIn,
+ * .sheet-rise). Text motion (text-motion.tsx): the statement's words slide up from a mask and a
+ * black focus square snaps around "focus."; the small labels decode; the email types itself out;
+ * the link underlines draw in; the form's fields fade up one after another. Email (with copy), LinkedIn,
  * Behance; Download CV and availability appear once Arij provides them. On the right, a form that
  * opens the visitor's own email app with everything filled in; nothing is sent anywhere else.
  */
@@ -127,8 +131,10 @@ export function Contact({
   onOpenMail?: (url: string) => void;
 }) {
   const head = useRef<HTMLDivElement>(null);
-  const headFocus = useComesIntoFocus(head);
   const form = useRef<HTMLFormElement>(null);
+  const headFocus = useComesIntoFocus(head);
+  const headIn = headFocus === "in";
+  const formFocus = useComesIntoFocus(form);
   const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const uid = useId();
@@ -184,10 +190,12 @@ export function Contact({
       >
         <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
           {/* Left: as before */}
-          <div className="grid content-start gap-14">
-            <div ref={head} data-focus={headFocus} className="grid gap-6">
+          <div ref={head} data-reveal={headFocus} className="grid content-start gap-14">
+            <div className="grid gap-6">
               <div className="flex flex-wrap items-center gap-4">
-                <p className={label}>Let’s talk</p>
+                <p className={label}>
+                  <Decode text="Let’s talk" run={headIn} />
+                </p>
                 {AVAILABILITY && (
                   <p
                     className={cn(
@@ -205,23 +213,14 @@ export function Contact({
               </div>
               {/* [DRAFT COPY] */}
               <h2 className="max-w-[14ch] font-display text-[clamp(3rem,7vw,7rem)] leading-[0.88] font-extrabold uppercase [font-stretch:75%]">
-                <span className="sr-only">{CLOSING}</span>
-                <span aria-hidden="true">
-                  {CLOSING.split(" ").map((word, i) => (
-                    <span
-                      key={i}
-                      className="focus-word inline-block"
-                      style={{ "--i": i } as CSSProperties}
-                    >
-                      {word}&nbsp;
-                    </span>
-                  ))}
-                </span>
+                <MaskWords text={CLOSING} />
               </h2>
             </div>
 
             <div className="grid gap-3">
-              <p className={label}>Email</p>
+              <p className={label}>
+                <Decode text="Email" run={headIn} />
+              </p>
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <a
                   href={`mailto:${EMAIL}`}
@@ -230,7 +229,8 @@ export function Contact({
                     "min-h-11 text-xl font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline sm:text-2xl",
                   )}
                 >
-                  {EMAIL}
+                  <span className="sr-only">{EMAIL}</span>
+                  <TypeOnce text={EMAIL} run={headIn} />
                 </a>
                 <button
                   type="button"
@@ -242,7 +242,7 @@ export function Contact({
                     "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-brand",
                   )}
                 >
-                  <span aria-hidden="true">{copied ? "Copied" : "Copy"}</span>
+                  <span aria-hidden="true">{copied ? "Copied ✓" : "Copy"}</span>
                 </button>
                 {/* Announced once when copied */}
                 <span role="status" className="sr-only">
@@ -275,8 +275,9 @@ export function Contact({
             noValidate
             onSubmit={submit}
             aria-label="Start a conversation"
+            data-reveal={formFocus}
             // A black card on the red section, so every field and placeholder passes AA
-            className="grid content-start gap-8 self-start rounded-sm bg-neutral-950 p-6 text-white sm:p-8 lg:p-10"
+            className="form-reveal grid content-start gap-8 self-start rounded-sm bg-neutral-950 p-6 text-white sm:p-8 lg:p-10"
           >
             <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
               <Field id={id("name")} text="Name">
