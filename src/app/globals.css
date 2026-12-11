@@ -375,47 +375,41 @@ html[data-landed] .hero-drop {
   }
 }
 
-/* Recommendations: a soft accent glow drifting behind the frosted cards. Fainter and slower than
-   the hero's, so the cards stay calm to read. Still with reduced motion. */
-.rec-glow::before,
-.rec-glow::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  filter: blur(48px);
-  will-change: transform;
+/* Recommendations deck (src/components/recommendations): one card on top, two waiting behind
+   (smaller, softer, decorative: hidden from screen readers), the last one flown out to the left.
+   Next flips the top card away; Previous brings it back. The deck only exists with motion. */
+.rec-stack {
+  padding-bottom: 3rem; /* room for the cards peeking out below */
 }
-.rec-glow::before {
-  width: 38vmax;
-  height: 30vmax;
-  top: 10%;
-  left: 8%;
-  background: radial-gradient(closest-side, rgb(240 37 29 / 0.28), transparent);
-  animation: hero-drift-b 14s ease-in-out infinite alternate;
+.rec-deck-card {
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1),
+    opacity 0.45s ease,
+    filter 0.45s ease;
 }
-.rec-glow::after {
-  width: 28vmax;
-  height: 24vmax;
-  bottom: 0;
-  right: 6%;
-  background: radial-gradient(closest-side, rgb(240 37 29 / 0.14), transparent);
-  animation: hero-drift-a 18s ease-in-out infinite alternate;
+.rec-deck-card[data-pos="0"] {
+  z-index: 3;
 }
-/* Hover focus: the card under the mouse (or holding keyboard focus) stays sharp, the others
-   soften. Only on devices that hover, and only with motion allowed; never stuck blurred. */
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .rec-grid:has(.rec-card:hover, .rec-card:focus-within) .rec-card {
-    transition-delay: 0ms !important;
-  }
-  .rec-grid:has(.rec-card:hover, .rec-card:focus-within) .rec-card:not(:hover, :focus-within) {
-    filter: blur(0.6px);
-  }
+.rec-deck-card[data-pos="1"] {
+  z-index: 2;
+  transform: translateY(1.5rem) scale(0.95);
+  filter: blur(1px);
+  opacity: 0.85;
+  border-color: color-mix(in oklab, var(--color-white) 25%, transparent);
 }
-@media (prefers-reduced-motion: reduce) {
-  .rec-glow::before,
-  .rec-glow::after {
-    animation: none;
-  }
+.rec-deck-card[data-pos="2"] {
+  z-index: 1;
+  transform: translateY(3rem) scale(0.9);
+  filter: blur(2px);
+  opacity: 0.55;
+  border-color: color-mix(in oklab, var(--color-white) 18%, transparent);
+}
+.rec-deck-card[data-pos="out"] {
+  z-index: 4;
+  transform: translateX(-115%) rotate(-7deg);
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* Approach: focus pull. Only the step in the middle of the screen is sharp; the rest sit

@@ -47,4 +47,14 @@ export const RECOMMENDATIONS: readonly Recommendation[] = [
       "Arij is also fluent with AI tools and knows how to use them thoughtfully in her workflow, from exploring ideas to speeding up research and iteration, while keeping good design judgment at the center. She’s collaborative, curious, and open to feedback, which makes her a valuable partner across design, product, and engineering.",
     ],
   },
+  {
+    name: "Yessmine Trabelsi",
+    initials: "YT",
+    role: "UX/UI & Graphic Designer",
+    relationship: "Worked with Arij on the same team at EY",
+    pull: "She is a talented and dedicated UX professional with a strong user-centered mindset, great attention to detail, and a creative approach to problem-solving.",
+    text: [
+      "I had the pleasure of working with Arij at EY, and I truly appreciated our collaboration. She is a talented and dedicated UX professional with a strong user-centered mindset, great attention to detail, and a creative approach to problem-solving. She is also a supportive teammate with a positive attitude and great communication skills. I highly recommend her and wish her all the best in her future endeavors!",
+    ],
+  },
 ];

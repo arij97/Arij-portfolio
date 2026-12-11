@@ -1,38 +1,64 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { FocusHeading } from "@/components/focus-heading";
-import { FocusCard, useComesIntoFocus } from "@/components/work/focus-card";
+import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import { RECOMMENDATIONS, type Recommendation } from "./recommendations-data";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const HEADING = "Recommendations";
 const HEADING_TYPE =
-  "font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl";
-/** Cards come into focus one after another (ms). */
-const CARD_STAGGER = 150;
+  "font-display text-[clamp(2rem,10.5vw,3rem)] leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl";
+const pad = (v: number) => String(v).padStart(2, "0");
+/** Swipe distance (px) that flips to the next card. */
+const SWIPE = 50;
 
 /**
- * One focus quote, in a frosted-glass card: the pulled-out line big, who said it, and the full
- * text behind a disclosure. Blur to focus: the card sharpens into view as it scrolls in
- * (FocusCard); hovering it keeps it sharp while the others soften (globals.css .rec-grid);
- * opening it brings the whole recommendation into focus.
+ * One recommendation card: the pulled-out line big, who said it, and the full text behind a
+ * disclosure. In the deck, `pos` places it in the stack (0 on top, then behind it, then flown out).
  */
-function Quote({ rec, index }: { rec: Recommendation; index: number }) {
+function Quote({
+  rec,
+  pos,
+  onSwipe,
+}: {
+  rec: Recommendation;
+  /** Place in the deck: 0 top, 1 and 2 behind, "out" flown away; undefined in the list */
+  pos?: 0 | 1 | 2 | "out";
+  onSwipe?: (dir: 1 | -1) => void;
+}) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
+  const startX = useRef<number | null>(null);
+  const inDeck = pos !== undefined;
+  const hidden = inDeck && pos !== 0;
+
+  // Leaving the top of the deck closes the full text
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset when the card leaves the top
+    if (hidden) setOpen(false);
+  }, [hidden]);
 
   return (
-    <FocusCard
+    <article
       aria-label={`Recommendation from ${rec.name}`}
-      className="rec-card flex flex-col gap-6 border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl sm:p-8"
-      style={
-        {
-          transitionDelay: `${index * CARD_STAGGER}ms`,
-          "--card-delay": `${index * CARD_STAGGER}ms`,
-        } as CSSProperties
-      }
+      aria-hidden={hidden || undefined}
+      inert={hidden}
+      data-pos={inDeck ? String(pos) : undefined}
+      onPointerDown={(e: PointerEvent) => {
+        if (inDeck && !hidden) startX.current = e.clientX;
+      }}
+      onPointerUp={(e: PointerEvent) => {
+        if (startX.current === null) return;
+        const dx = e.clientX - startX.current;
+        startX.current = null;
+        if (Math.abs(dx) >= SWIPE) onSwipe?.(dx < 0 ? 1 : -1);
+      }}
+      className={cn(
+        "rec-card flex flex-col gap-6 border border-white/15 bg-neutral-950 p-6 sm:p-8",
+        inDeck && "rec-deck-card col-start-1 row-start-1 touch-pan-y",
+      )}
     >
       {/* The one accent: a big opening mark. It lands first, then the words sharpen in. */}
       <span
@@ -41,7 +67,7 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
       >
         “
       </span>
-      <blockquote className="text-xl leading-snug text-foreground sm:text-2xl">
+      <blockquote className="text-2xl leading-snug text-foreground sm:text-3xl">
         <p>
           {/* Screen readers hear one sentence; the words are visual only */}
           <span className="sr-only">{rec.pull}</span>
@@ -117,16 +143,95 @@ function Quote({ rec, index }: { rec: Recommendation; index: number }) {
         />
         <span aria-hidden>{open ? "Show less" : "Read full recommendation"}</span>
       </button>
-    </FocusCard>
+    </article>
+  );
+}
+
+/** Deck when motion is allowed; a plain list with reduced motion (and before JS runs). */
+function useDeck(): boolean {
+  const [deck, setDeck] = useState(false);
+  useEffect(() => {
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
+    if (typeof window.matchMedia === "function" && !reduced) setDeck(true);
+  }, []);
+  return deck;
+}
+
+/**
+ * The deck: one recommendation at a time, the next ones stacked behind it. Next / Previous,
+ * arrow keys or a sideways swipe flip the top card away and bring the next into focus; a
+ * polite live region says which one is showing. Reduced motion: every card in a list.
+ */
+function Deck() {
+  const deck = useDeck();
+  const [active, setActive] = useState(0);
+  const n = RECOMMENDATIONS.length;
+  const go = (dir: 1 | -1) => setActive((a) => (a + dir + n) % n);
+  const posOf = (i: number): 0 | 1 | 2 | "out" => {
+    const off = (i - active + n) % n;
+    return off === n - 1 ? "out" : off === 0 ? 0 : off === 1 ? 1 : 2;
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "ArrowRight") go(1);
+    else if (e.key === "ArrowLeft") go(-1);
+    else return;
+    e.preventDefault();
+  };
+  const current = RECOMMENDATIONS[active]!;
+
+  return (
+    <div
+      data-testid="rec-deck"
+      data-mode={deck ? "deck" : "list"}
+      onKeyDown={deck ? onKey : undefined}
+      className={cn(deck ? "mx-auto grid max-w-3xl gap-8" : "grid gap-6 lg:grid-cols-2 lg:gap-8")}
+    >
+      {deck ? (
+        <>
+          <div className="rec-stack grid">
+            {RECOMMENDATIONS.map((rec, i) => (
+              <Quote key={rec.name} rec={rec} pos={posOf(i)} onSwipe={go} />
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <p data-testid="rec-counter" aria-hidden="true" className={cn(label, "text-foreground")}>
+              {pad(active + 1)} / {pad(n)}
+            </p>
+            <p data-testid="rec-live" aria-live="polite" className="sr-only">
+              {`${active + 1} of ${n}: ${current.name}`}
+            </p>
+            <div className="flex gap-2">
+              {(
+                [
+                  [-1, "Previous recommendation", "←"],
+                  [1, "Next recommendation", "→"],
+                ] as const
+              ).map(([dir, name, arrow]) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-label={name}
+                  onClick={() => go(dir)}
+                  className="grid size-11 place-items-center rounded-full border border-white/30 text-foreground transition-colors hover:border-brand hover:bg-brand hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <span aria-hidden="true">{arrow}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </>
+      ) : (
+        RECOMMENDATIONS.map((rec) => <Quote key={rec.name} rec={rec} />)
+      )}
+    </div>
   );
 }
 
 /**
- * Recommendations, right under Selected work: three focus quotes in frosted cards on black,
- * with a soft accent glow drifting behind them and the hero's focus square on the heading.
- * Arrival, blur to focus: the black sheet rises over the off-white Work section as you scroll
- * (scroll-driven, globals.css .sheet-rise), the heading writes in letter by letter, and the
- * cards come into focus one after another. Reduced motion: all simply sharp.
+ * Recommendations, right under Selected work: a deck of focus quotes on black (no glow behind
+ * the text: contrast), with the hero's focus square on the heading. Arrival: the black sheet
+ * rises over Work (globals.css .sheet-rise) and the heading writes in letter by letter.
  */
 export function Recommendations() {
   const head = useRef<HTMLDivElement>(null);
@@ -153,7 +258,8 @@ export function Recommendations() {
             testIdPrefix="rec"
           >
             <span className="sr-only">{HEADING}</span>
-            <span aria-hidden="true">
+            {/* One unbreakable word: the letters animate on their own but never wrap apart */}
+            <span aria-hidden="true" className="whitespace-nowrap">
               {[...HEADING].map((ch, i) => (
                 <span
                   key={i}
@@ -166,19 +272,7 @@ export function Recommendations() {
             </span>
           </FocusHeading>
         </div>
-        <div className="relative">
-          {/* Soft accent glow drifting behind the cards: the frosted glass blurs it (decorative) */}
-          <div
-            data-testid="rec-glow"
-            aria-hidden="true"
-            className="rec-glow pointer-events-none absolute -inset-x-4 -inset-y-16 overflow-hidden sm:-inset-x-10"
-          />
-          <div className="rec-grid relative grid gap-6 lg:grid-cols-3 lg:gap-8">
-            {RECOMMENDATIONS.map((rec, i) => (
-              <Quote key={rec.name} rec={rec} index={i} />
-            ))}
-          </div>
-        </div>
+        <Deck />
       </section>
     </div>
   );
