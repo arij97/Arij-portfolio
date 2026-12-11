@@ -68,7 +68,7 @@ export function FocusHeading({
       <h2
         id={id}
         data-blurred={visible}
-        className={cn(className, "transition-[filter] duration-300 motion-reduce:transition-none", visible && "blur-[6px]")}
+        className={cn(className, "transition-[filter] duration-300 motion-reduce:transition-none", visible && "blur-[3px]")}
         onPointerEnter={(e) => {
           if (!isHover(e)) return;
           const p = local(e);

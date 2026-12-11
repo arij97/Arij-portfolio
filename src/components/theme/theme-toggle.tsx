@@ -14,8 +14,8 @@ const readSaved = () => {
 
 /**
  * Light / dark toggle: a focus square, half filled. Says what it will do ("Switch to light
- * theme"). Follows the system until the visitor picks; then remembers. Switching cross-fades
- * colours (globals.css html.theme-switching), instantly with reduced motion.
+ * theme"). Follows the system until the visitor picks; then remembers. Switches instantly
+ * (theme changes shouldn't animate).
  */
 export function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>("dark");
@@ -37,9 +37,11 @@ export function ThemeToggle({ className }: { className?: string }) {
   const toggle = () => {
     const next: Theme = theme === "dark" ? "light" : "dark";
     const root = document.documentElement;
+    // Transitions off for one frame, so every colour updates at once (globals.css)
     root.classList.add("theme-switching");
-    window.setTimeout(() => root.classList.remove("theme-switching"), 450);
     applyTheme(next);
+    void root.offsetHeight;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
     try {
       localStorage.setItem(THEME_KEY, next);
     } catch {

@@ -90,7 +90,7 @@ export function cardPose(
     y: py - H / 2,
     rotate: (th * 180) / Math.PI,
     scale: 1 + (1 - off) * 0.1,
-    blur: off * 4,
+    blur: off * 2,
     opacity: 1 - off * 0.45,
     z: 100 - Math.round(Math.abs(k - disp) * 10),
     visible: Math.abs(px - vw / 2) < vw / 2 + S * 1.2 && Math.abs(th) < 1.4,

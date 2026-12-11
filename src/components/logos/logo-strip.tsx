@@ -24,7 +24,7 @@ function Track({ focus }: { focus: "soft" | "sharp" }) {
       className={cn(
         "logo-track flex w-max items-center gap-16 px-8 group-hover:[animation-play-state:paused] sm:gap-24",
         focus === "soft" &&
-          "opacity-40 blur-[3px] transition-[filter,opacity] duration-500 group-hover:opacity-100 group-hover:blur-none",
+          "opacity-40 blur-[1.5px] transition-[filter,opacity] duration-500 group-hover:opacity-100 group-hover:blur-none",
       )}
     >
       {[...COMPANIES, ...COMPANIES].map((name, i) => (
