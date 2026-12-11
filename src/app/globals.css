@@ -247,44 +247,44 @@
   filter: blur(48px);
   will-change: transform;
 }
-/* The main shadow */
+/* Two soft shadows sweeping across the whole hero: one left → right, the fainter one right → left.
+   Subtle, so the text on top always reads first. */
 .hero-drop::before {
-  width: 46vmax;
-  height: 40vmax;
-  top: 12%;
-  right: -6%;
-  background: radial-gradient(closest-side, rgb(240 37 29 / 0.45), transparent);
-  animation: hero-drift-a 6s ease-in-out infinite alternate;
+  width: 42vmax;
+  height: 34vmax;
+  top: 18%;
+  left: -30vmax;
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.22), transparent);
+  animation: hero-sweep-a 18s ease-in-out infinite alternate;
 }
-/* The fainter one, smaller and slower, drifting the other way */
 .hero-drop::after {
   width: 30vmax;
-  height: 26vmax;
-  top: 42%;
-  right: 14%;
-  background: radial-gradient(closest-side, rgb(240 37 29 / 0.22), transparent);
-  animation: hero-drift-b 8s ease-in-out infinite alternate;
+  height: 24vmax;
+  top: 48%;
+  right: -24vmax;
+  background: radial-gradient(closest-side, rgb(240 37 29 / 0.12), transparent);
+  animation: hero-sweep-b 24s ease-in-out infinite alternate;
 }
-@keyframes hero-drift-a {
+@keyframes hero-sweep-a {
   0% {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(-16vmax, 9vmax) scale(1.2);
+    transform: translate(calc(50vw + 10vmax), -6vmax) scale(1.15);
   }
   100% {
-    transform: translate(-6vmax, -12vmax) scale(0.85);
+    transform: translate(calc(100vw + 20vmax), 4vmax) scale(0.9);
   }
 }
-@keyframes hero-drift-b {
+@keyframes hero-sweep-b {
   0% {
     transform: translate(0, 0) scale(1);
   }
   50% {
-    transform: translate(16vmax, -12vmax) scale(0.8);
+    transform: translate(calc(-50vw - 8vmax), 6vmax) scale(0.85);
   }
   100% {
-    transform: translate(6vmax, 10vmax) scale(1.25);
+    transform: translate(calc(-100vw - 16vmax), -4vmax) scale(1.1);
   }
 }
 @keyframes hero-drop {
@@ -883,20 +883,18 @@ html.theme-switching * {
   transition: none !important;
 }
 
-/* Hero: the focus square on "FO", landing with a small snap */
+/* Hero: the movable focus square lands on "FO" with a small snap (src/components/hero-focus.tsx) */
 .hero-fo {
   display: inline-block;
-  outline: 2px solid var(--color-brand);
-  outline-offset: 0.04em;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html[data-landed] .hero-fo {
+  html[data-landed] [data-testid="hero-frame"] {
     animation: fo-snap 0.7s cubic-bezier(0.2, 0.9, 0.2, 1.2) 0.3s both;
   }
   @keyframes fo-snap {
     from {
-      outline-color: transparent;
-      outline-offset: 0.35em;
+      opacity: 0;
+      scale: 1.35;
     }
   }
 }

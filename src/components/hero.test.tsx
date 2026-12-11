@@ -38,60 +38,60 @@ test("facts line is a list", () => {
   ]);
 });
 
-describe("hover square", () => {
-  const square = () => screen.getByTestId("hero-square");
+describe("the movable focus square", () => {
   const headline = () => screen.getByRole("heading", { level: 2 });
-
-  test("is decorative and hidden until a mouse is over the headline", () => {
-    render(<Hero />);
-    expect(square()).toHaveAttribute("aria-hidden", "true");
-    expect(square()).toHaveAttribute("data-visible", "false");
-  });
-
-  test("shows while a mouse is over the headline, hides when it leaves", () => {
-    render(<Hero />);
-    fireEvent.pointerEnter(headline(), { pointerType: "mouse", clientX: 50, clientY: 20 });
-    expect(square()).toHaveAttribute("data-visible", "true");
-    fireEvent.pointerLeave(headline(), { pointerType: "mouse" });
-    expect(square()).toHaveAttribute("data-visible", "false");
-  });
-
-  test("never shows for touch", () => {
-    render(<Hero />);
-    fireEvent.pointerEnter(headline(), { pointerType: "touch", clientX: 50, clientY: 20 });
-    expect(square()).toHaveAttribute("data-visible", "false");
-  });
-});
-
-describe("focus frame: words blur, the square stays sharp", () => {
-  const headline = () => screen.getByRole("heading", { level: 2 });
+  const square = () => screen.getByRole("button", { name: /Focus square/ });
   const lens = () => screen.getByTestId("hero-focus");
 
-  test("headline is sharp until a mouse is over it", () => {
+  test("starts on \"FO\" with the headline fully sharp", () => {
     render(<Hero />);
-    expect(headline()).toHaveAttribute("data-blurred", "false");
-  });
-
-  test("mouse over: headline blurs and a sharp copy shows inside the square", () => {
-    render(<Hero />);
-    fireEvent.pointerEnter(headline(), { pointerType: "mouse", clientX: 50, clientY: 20 });
-    expect(headline()).toHaveAttribute("data-blurred", "true");
-    expect(lens()).toHaveAttribute("data-visible", "true");
-    fireEvent.pointerLeave(headline(), { pointerType: "mouse" });
     expect(headline()).toHaveAttribute("data-blurred", "false");
     expect(lens()).toHaveAttribute("data-visible", "false");
+    expect(square()).toHaveAttribute("data-moved", "false");
+  });
+
+  test("two squares: a thin frame and a small filled handle, both decorative", () => {
+    render(<Hero />);
+    expect(screen.getByTestId("hero-frame")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByTestId("hero-handle")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("a visible line under the headline says what it does, and is read with the control", () => {
+    render(<Hero />);
+    expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
+    const hint = screen.getByText("Move the red square to blur or focus");
+    expect(square()).toHaveAttribute("aria-describedby", hint.closest("p")!.id);
+  });
+
+  test("dragging moves it: the words outside blur, a sharp copy shows inside", () => {
+    render(<Hero />);
+    fireEvent.pointerDown(square(), { pointerType: "mouse", clientX: 100, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(square(), { pointerType: "mouse", clientX: 160, clientY: 80, pointerId: 1 });
+    fireEvent.pointerUp(square(), { pointerType: "mouse", clientX: 160, clientY: 80, pointerId: 1 });
+    expect(square()).toHaveAttribute("data-moved", "true");
+    expect(headline()).toHaveAttribute("data-blurred", "true");
+    expect(lens()).toHaveAttribute("data-visible", "true");
+  });
+
+  test("keyboard: arrow keys move it, Escape puts it back on \"FO\"", () => {
+    render(<Hero />);
+    fireEvent.keyDown(square(), { key: "ArrowLeft" });
+    expect(headline()).toHaveAttribute("data-blurred", "true");
+    fireEvent.keyDown(square(), { key: "Escape" });
+    expect(headline()).toHaveAttribute("data-blurred", "false");
+    expect(square()).toHaveAttribute("data-moved", "false");
+  });
+
+  test("it's a real control with a visible focus ring and a 44px target", () => {
+    render(<Hero />);
+    expect(square().className).toContain("focus-visible:outline");
+    expect(square().className).toContain("min-h-11");
   });
 
   test("the sharp copy is visual only, so screen readers hear the headline once", () => {
     render(<Hero />);
     expect(lens()).toHaveAttribute("aria-hidden", "true");
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
-  });
-
-  test("touch never blurs the headline", () => {
-    render(<Hero />);
-    fireEvent.pointerEnter(headline(), { pointerType: "touch", clientX: 50, clientY: 20 });
-    expect(headline()).toHaveAttribute("data-blurred", "false");
   });
 });
 

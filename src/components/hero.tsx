@@ -1,4 +1,4 @@
-import { FocusHeading } from "@/components/focus-heading";
+import { HeroFocus } from "@/components/hero-focus";
 
 /** Headline type: big, plain, condensed. */
 const HEADLINE =
@@ -11,8 +11,8 @@ const FACTS = [
 ];
 
 /**
- * Hero, right after the intro hands off: the headline centred and big, a thin focus square
- * framing "FO". Intro copy is Arij's own; facts line from the CV.
+ * Hero, right after the intro hands off: the headline centred and big, with a movable focus
+ * square that starts on "FO" (HeroFocus). Intro copy is Arij's own; facts line from the CV.
  * The headline has a focus frame (FocusHeading): a hollow #f0251d square follows the mouse,
  * the words blur and only what's inside the square stays sharp.
  */
@@ -34,32 +34,40 @@ export function Hero() {
         aria-hidden="true"
         className="hero-drop pointer-events-none absolute inset-0 overflow-hidden"
       />
-      <FocusHeading className={HEADLINE} testIdPrefix="hero">
+      <HeroFocus className={HEADLINE} hintId="hero-hint">
         {/* The space keeps "blur to" apart for screen readers */}
         From blur{" "}
         <br />
-        {/* A thin focus square frames "FO" */}
+        {/* The movable focus square starts on "FO" (hero-focus.tsx) */}
         to <span className="hero-fo">fo</span>cus.
-      </FocusHeading>
+      </HeroFocus>
 
-      {/* Arij's own copy */}
-      <div className="relative mt-12 max-w-[60ch] space-y-3 text-base leading-relaxed sm:text-lg">
-        <p className="text-foreground">I turn blurred ideas into clear, working experiences.</p>
-        <p className="text-muted-foreground">
+      {/* What the square does, said plainly. [DRAFT COPY] */}
+      <p id="hero-hint" className="relative mt-5 font-mono text-[11px] tracking-[0.1em] text-muted-foreground uppercase sm:text-[13px] sm:tracking-[0.16em]">
+        <span aria-hidden="true" className="mr-2 inline-block size-2 bg-brand align-middle" />
+        Move the red square to blur or focus
+      </p>
+
+      {/* Arij's own copy: bigger and easy to read */}
+      <div className="relative mt-10 max-w-[44ch] space-y-4 leading-relaxed">
+        <p className="text-xl font-medium text-foreground sm:text-2xl">I turn blurred ideas into clear, working experiences.</p>
+        <p className="text-lg text-muted-foreground sm:text-xl">
           I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the
           first pixel to the final build, I make things happen.
         </p>
       </div>
 
-      <ul
-        aria-label="At a glance"
-        className="relative mt-8 flex flex-col items-center gap-2 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase sm:flex-row sm:flex-wrap sm:justify-center sm:gap-x-8"
-      >
+      {/* Facts as square pills: solid edges and full-strength text, so they stand out and read well */}
+      <ul aria-label="At a glance" className="relative mt-10 flex flex-wrap justify-center gap-2 sm:gap-3">
         {FACTS.map((f) => (
-          <li key={f}>{f}</li>
+          <li
+            key={f}
+            className="border border-white/30 bg-white/[0.06] px-3 py-2 font-mono text-xs tracking-[0.14em] text-foreground uppercase sm:px-4 sm:text-[13px]"
+          >
+            {f}
+          </li>
         ))}
       </ul>
-
     </section>
   );
 }
