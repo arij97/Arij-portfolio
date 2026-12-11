@@ -176,11 +176,11 @@ export function Contact({
 
   return (
     // Light behind the sheet (About me's colour), so its rounded top edge shows while it rises
-    <div className="relative z-20 bg-neutral-100">
+    <div className="tone-light relative z-20 bg-neutral-100">
       <section
         id="contact"
         aria-label="Let's talk"
-        className="sheet-rise relative scroll-mt-20 bg-brand px-4 py-24 text-black sm:px-10 sm:py-32"
+        className="tone-fixed sheet-rise relative scroll-mt-20 bg-brand px-4 py-24 text-black sm:px-10 sm:py-32"
       >
         <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
           {/* Left: as before */}

@@ -46,7 +46,7 @@ export function Approach() {
       id="approach"
       aria-labelledby="approach-heading"
       data-pull={pull ? "on" : undefined}
-      className="relative z-20 scroll-mt-20 bg-neutral-50 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
+      className="tone-light relative z-20 scroll-mt-20 bg-neutral-50 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
     >
       <div className="grid gap-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
         {/* Pinned on desktop while the steps scroll past */}

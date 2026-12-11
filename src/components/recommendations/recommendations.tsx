@@ -134,11 +134,11 @@ export function Recommendations() {
 
   return (
     // Off-white behind the sheet, so its rounded top edge shows against Work while it rises
-    <div className="relative z-20 bg-neutral-50">
+    <div className="tone-light relative z-20 bg-neutral-50">
       <section
         id="recommendations"
         aria-labelledby="recommendations-heading"
-        className="sheet-rise relative scroll-mt-20 bg-black px-4 py-24 text-foreground sm:px-10 sm:py-32"
+        className="tone-dark sheet-rise relative scroll-mt-20 bg-black px-4 py-24 text-foreground sm:px-10 sm:py-32"
       >
         <div
           ref={head}

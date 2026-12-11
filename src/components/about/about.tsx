@@ -245,7 +245,7 @@ export function About() {
     <section
       id="about"
       aria-label="About me"
-      className="relative z-20 scroll-mt-20 bg-neutral-100 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
+      className="tone-light relative z-20 scroll-mt-20 bg-neutral-100 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
     >
       <div className="grid gap-16 md:grid-cols-2 md:gap-14 lg:gap-24">
         <div className="grid content-start gap-10">

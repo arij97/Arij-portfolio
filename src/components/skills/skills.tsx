@@ -555,7 +555,7 @@ export function Skills() {
       id="skills"
       aria-labelledby="skills-heading"
       data-mode={mode}
-      className="relative z-20 scroll-mt-20 bg-black text-foreground"
+      className="tone-dark relative z-20 scroll-mt-20 bg-black text-foreground"
     >
       {mode === "static" ? (
         <StaticList />
@@ -669,7 +669,7 @@ export function Skills() {
                     className="flex items-center justify-between gap-2 px-1 pb-1 font-mono text-xs tracking-[0.12em] uppercase"
                   >
                     {/* Only shown on the card in focus: faint text on blurred cards would fail contrast */}
-                    <b className="font-medium whitespace-nowrap opacity-0 transition-opacity [[data-active=true]_&]:opacity-100">
+                    <b className="font-medium whitespace-nowrap text-white opacity-0 transition-opacity [[data-active=true]_&]:opacity-100">
                       No. {pad(k + 1)}
                     </b>
                     <span className="size-2 shrink-0 bg-brand opacity-0 transition-opacity [[data-active=true]_&]:opacity-100" />

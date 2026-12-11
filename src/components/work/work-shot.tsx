@@ -154,7 +154,7 @@ export function WorkShot({
         data-testid="work-preview"
         aria-hidden="true"
         className={cn(
-          "group/ph relative overflow-hidden border border-black/10 bg-black",
+          "tone-fixed group/ph relative overflow-hidden border border-black/10 bg-black",
           className,
         )}
       >

@@ -14,7 +14,7 @@ import { WorkSection } from "@/components/work/work-section";
 export default function Home() {
   return (
     <>
-      <main className="flex-1 bg-black">
+      <main className="flex-1 bg-background">
         <Intro />
         <Hero />
         <LogoStrip />

@@ -11,7 +11,7 @@ const link =
  */
 export function SiteFooter() {
   return (
-    <footer className="relative z-20 overflow-hidden bg-black px-4 pt-20 pb-8 text-white sm:px-10">
+    <footer className="tone-dark relative z-20 overflow-hidden bg-black px-4 pt-20 pb-8 text-white sm:px-10">
       <p
         className="footer-name font-display text-[11.5vw] leading-[0.85] font-extrabold whitespace-nowrap uppercase [font-stretch:75%]"
       >

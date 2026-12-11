@@ -50,7 +50,7 @@ export function LogoStrip() {
     <section
       aria-labelledby="logos-heading"
       data-paused={paused}
-      className="group relative z-20 overflow-hidden border-y border-black/10 bg-neutral-50 py-12 text-neutral-950"
+      className="tone-light group relative z-20 overflow-hidden border-y border-black/10 bg-neutral-50 py-12 text-neutral-950"
     >
       <div className="mb-6 flex items-center justify-between gap-4 px-4 sm:px-10">
         <h2 id="logos-heading" className={cn(label, "text-neutral-600")}>

@@ -219,7 +219,7 @@ export function Intro() {
       {phase !== "gone" && (
         <section
           aria-label="Introduction"
-          className="relative min-h-svh bg-black text-foreground"
+          className="tone-fixed dark relative min-h-svh bg-black text-foreground"
         >
           {/* Corridor scene (vgpu shader + walking figure). Fixed so it stays on screen while the
               view flies through the doorway, revealing the black hero behind it. */}

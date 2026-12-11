@@ -21,7 +21,7 @@ export function Hero() {
       id="hero"
       tabIndex={-1}
       aria-label="Hero"
-      className="relative z-20 outline-none flex min-h-svh flex-col justify-end bg-black px-4 pt-28 pb-16 sm:px-10 sm:pb-20"
+      className="tone-dark relative z-20 outline-none flex min-h-svh flex-col justify-end bg-black px-4 pt-28 pb-16 sm:px-10 sm:pb-20"
     >
       {/* The page's h1: Arij's name, for screen readers and search (always present, unlike the intro) */}
       <h1 className="sr-only">Arij Ben Hammadi</h1>
