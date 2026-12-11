@@ -136,6 +136,33 @@ describe("the deck: one card at a time", () => {
     expect(screen.getByTestId("rec-counter")).toHaveTextContent("02 / 04");
   });
 
+  test("fanned in perspective: the one before on the left, the one after on the right, the rest behind", () => {
+    motion(false);
+    render(<Recommendations />);
+    const pos = () => RECOMMENDATIONS.map((r) => card(r.name).dataset.pos);
+    expect(pos()).toEqual(["0", "1", "2", "-1"]);
+    fireEvent.keyDown(screen.getByTestId("rec-deck"), { key: "ArrowRight" });
+    expect(pos()).toEqual(["-1", "0", "1", "2"]);
+  });
+
+  test("clicking a side card brings it to the middle", async () => {
+    motion(false);
+    const user = userEvent.setup();
+    render(<Recommendations />);
+    // The side card itself is inert; its holder takes the click (mouse/touch only, keyboard uses the buttons)
+    await user.click(screen.getByTestId(`rec-pick-${RECOMMENDATIONS[3].name}`));
+    expect(screen.getByTestId("rec-counter")).toHaveTextContent("04 / 04");
+    expect(card(RECOMMENDATIONS[3].name)).toHaveAttribute("data-pos", "0");
+  });
+
+  test("the card in the middle stands out: an accent edge, a bigger mark and initials", () => {
+    motion(false);
+    render(<Recommendations />);
+    const top = card(RECOMMENDATIONS[0].name);
+    expect(top.querySelector(".rec-edge")).toHaveAttribute("aria-hidden", "true");
+    expect(within(top).getByText(RECOMMENDATIONS[0].initials).className).toContain("size-12");
+  });
+
   test("controls are 44px targets", () => {
     motion(false);
     render(<Recommendations />);

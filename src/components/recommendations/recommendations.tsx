@@ -16,17 +16,21 @@ const SWIPE = 50;
 
 /**
  * One recommendation card: the pulled-out line big, who said it, and the full text behind a
- * disclosure. In the deck, `pos` places it in the stack (0 on top, then behind it, then flown out).
+ * disclosure. In the deck, `pos` places it in the fan: 0 in the middle, -1 on the left, 1 on the
+ * right, 2 behind.
  */
 function Quote({
   rec,
   pos,
   onSwipe,
+  onPick,
 }: {
   rec: Recommendation;
-  /** Place in the deck: 0 top, 1 and 2 behind, "out" flown away; undefined in the list */
-  pos?: 0 | 1 | 2 | "out";
+  /** Place in the fan: 0 middle, -1 left, 1 right, 2 behind; undefined in the list */
+  pos?: -1 | 0 | 1 | 2;
   onSwipe?: (dir: 1 | -1) => void;
+  /** A side card was clicked: bring it to the middle */
+  onPick?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
@@ -40,7 +44,7 @@ function Quote({
     if (hidden) setOpen(false);
   }, [hidden]);
 
-  return (
+  const article = (
     <article
       aria-label={`Recommendation from ${rec.name}`}
       aria-hidden={hidden || undefined}
@@ -56,14 +60,16 @@ function Quote({
         if (Math.abs(dx) >= SWIPE) onSwipe?.(dx < 0 ? 1 : -1);
       }}
       className={cn(
-        "rec-card flex flex-col gap-6 border border-white/15 bg-neutral-950 p-6 sm:p-8",
-        inDeck && "rec-deck-card col-start-1 row-start-1 touch-pan-y",
+        "rec-card relative flex h-full flex-col gap-6 border border-white/15 bg-neutral-950 p-6 sm:p-8",
+        inDeck && "rec-deck-card touch-pan-y",
       )}
     >
+      {/* The middle card stands out: a red top edge (decorative) */}
+      {inDeck && <span aria-hidden="true" className="rec-edge absolute inset-x-0 top-0 h-1 bg-brand" />}
       {/* The one accent: a big opening mark. It lands first, then the words sharpen in. */}
       <span
         aria-hidden="true"
-        className="rec-mark font-display -mb-6 text-6xl leading-none font-extrabold text-brand"
+        className="rec-mark font-display -mb-6 text-7xl leading-none font-extrabold text-brand"
       >
         “
       </span>
@@ -88,7 +94,7 @@ function Quote({
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="flex size-10 shrink-0 items-center justify-center border border-white/25 font-mono text-xs tracking-wider text-foreground"
+          className="flex size-12 shrink-0 items-center justify-center border border-brand font-mono text-sm tracking-wider text-foreground"
         >
           {rec.initials}
         </span>
@@ -145,6 +151,19 @@ function Quote({
       </button>
     </article>
   );
+  if (!inDeck) return article;
+  // In the fan: the holder places the card and, for a side card, takes the click
+  // (the card itself is inert; keyboard users move with the buttons and arrow keys)
+  return (
+    <div
+      data-testid={`rec-pick-${rec.name}`}
+      data-pos={String(pos)}
+      onClick={hidden ? onPick : undefined}
+      className={cn("rec-fan-slot col-start-1 row-start-1", hidden && "cursor-pointer")}
+    >
+      {article}
+    </div>
+  );
 }
 
 /** Deck when motion is allowed; a plain list with reduced motion (and before JS runs). */
@@ -168,9 +187,9 @@ function Deck() {
   const [active, setActive] = useState(0);
   const n = RECOMMENDATIONS.length;
   const go = (dir: 1 | -1) => setActive((a) => (a + dir + n) % n);
-  const posOf = (i: number): 0 | 1 | 2 | "out" => {
+  const posOf = (i: number): -1 | 0 | 1 | 2 => {
     const off = (i - active + n) % n;
-    return off === n - 1 ? "out" : off === 0 ? 0 : off === 1 ? 1 : 2;
+    return off === n - 1 ? -1 : off === 0 ? 0 : off === 1 ? 1 : 2;
   };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === "ArrowRight") go(1);
@@ -185,13 +204,13 @@ function Deck() {
       data-testid="rec-deck"
       data-mode={deck ? "deck" : "list"}
       onKeyDown={deck ? onKey : undefined}
-      className={cn(deck ? "mx-auto grid max-w-3xl gap-8" : "grid gap-6 lg:grid-cols-2 lg:gap-8")}
+      className={cn(deck ? "mx-auto grid max-w-2xl gap-8" : "grid gap-6 lg:grid-cols-2 lg:gap-8")}
     >
       {deck ? (
         <>
           <div className="rec-stack grid">
             {RECOMMENDATIONS.map((rec, i) => (
-              <Quote key={rec.name} rec={rec} pos={posOf(i)} onSwipe={go} />
+              <Quote key={rec.name} rec={rec} pos={posOf(i)} onSwipe={go} onPick={() => setActive(i)} />
             ))}
           </div>
           <div className="flex items-center justify-between gap-4">
