@@ -882,3 +882,21 @@ html.theme-switching,
 html.theme-switching * {
   transition: none !important;
 }
+
+/* Hero: the focus square on "FO", landing with a small snap */
+.hero-fo {
+  display: inline-block;
+  outline: 2px solid var(--color-brand);
+  outline-offset: 0.04em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-landed] .hero-fo {
+    animation: fo-snap 0.7s cubic-bezier(0.2, 0.9, 0.2, 1.2) 0.3s both;
+  }
+  @keyframes fo-snap {
+    from {
+      outline-color: transparent;
+      outline-offset: 0.35em;
+    }
+  }
+}

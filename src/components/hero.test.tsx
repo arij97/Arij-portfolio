@@ -111,9 +111,16 @@ describe("accent shadow drop, on the right", () => {
   });
 });
 
-test("headline is bigger: up to 11rem on wide screens", () => {
+test("headline is centred and big: up to 15rem on wide screens", () => {
   render(<Hero />);
-  expect(screen.getByRole("heading", { level: 2 }).className).toContain("text-[clamp(4rem,14vw,11rem)]");
+  expect(screen.getByRole("heading", { level: 2 }).className).toContain("text-[clamp(4.25rem,17vw,15rem)]");
+  expect(screen.getByRole("region", { name: "Hero" })).toHaveClass("items-center", "text-center");
+});
+
+test("the focus square frames \"FO\" of focus, and the headline still reads as one phrase", () => {
+  render(<Hero />);
+  const h2 = screen.getByRole("heading", { level: 2, name: "From blur to focus." });
+  expect(h2.querySelector(".hero-fo")).toHaveTextContent(/^fo$/);
 });
 
 test("the page's h1 (Arij's name) lives in the hero, so it's there after the intro is gone", () => {
