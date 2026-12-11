@@ -3,6 +3,7 @@
 import { useState, type CSSProperties } from "react";
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { ThemeToggle } from "./theme/theme-toggle";
 
 /** [DRAFT COPY] Labels in Arij's own voice. Anchors point at sections still to be built. */
 export const NAV_ITEMS = [
@@ -34,7 +35,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
     <div
       inert={!visible}
       className={cn(
-        "site-header-item fixed top-3 right-4 z-30 mix-blend-difference transition-opacity duration-300 sm:top-4 sm:right-8",
+        "site-header-item fixed top-3 right-4 z-30 flex items-center gap-1 mix-blend-difference transition-opacity duration-300 sm:top-4 sm:right-8",
         visible ? "opacity-100" : "pointer-events-none opacity-0",
       )}
     >
@@ -65,6 +66,9 @@ export function SiteNav({ visible }: { visible: boolean }) {
         </ul>
       </nav>
 
+      {/* Light / dark: after the links on desktop, beside "Menu" on phones */}
+      <ThemeToggle />
+
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger
           tabIndex={visible ? undefined : -1}
@@ -74,7 +78,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
         </DialogTrigger>
         <DialogContent
           showCloseButton={false}
-          className="top-0 left-0 flex h-svh max-w-none translate-x-0 translate-y-0 flex-col rounded-none bg-black p-0 ring-0 sm:max-w-none"
+          className="tone-dark top-0 left-0 flex h-svh max-w-none translate-x-0 translate-y-0 flex-col rounded-none bg-black p-0 ring-0 sm:max-w-none"
         >
           <div className="flex items-center justify-between px-4 pt-4 sm:px-6">
             <DialogTitle className={cn(label, "text-muted-foreground")}>Menu</DialogTitle>

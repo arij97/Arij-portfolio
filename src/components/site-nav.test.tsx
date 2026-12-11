@@ -78,3 +78,10 @@ describe("readable and easy to hit", () => {
     expect(link).toHaveAccessibleName("Work");
   });
 });
+
+test("a light / dark toggle sits in the header, reachable on desktop and phones", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+  render(<SiteNav visible />);
+  expect(screen.getByRole("button", { name: /Switch to (light|dark) theme/ })).toBeInTheDocument();
+  vi.unstubAllGlobals();
+});

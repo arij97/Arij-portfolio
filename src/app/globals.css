@@ -52,7 +52,7 @@
 
 :root {
   --accent-brand: #f0251d;
-  --background: oklch(1 0 0);
+  --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -63,7 +63,7 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: oklch(0.5 0 0); /* AA on the off-white page (0.556 was borderline) */
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
@@ -521,7 +521,7 @@ html[data-landed] .hero-drop {
   .toolkit-tile:hover {
     translate: 0 -4px;
     border-color: rgb(240 37 29 / 0.7);
-    background-color: rgb(255 255 255 / 0.1);
+    background-color: color-mix(in oklab, var(--color-white) 10%, transparent);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -651,11 +651,11 @@ html[data-header-on="accent"] .site-header-item button {
   @media (prefers-reduced-motion: no-preference) {
     @keyframes about-line {
       from {
-        color: #525252;
+        color: var(--color-neutral-600);
         filter: blur(2.5px);
       }
       to {
-        color: #0a0a0a;
+        color: var(--color-neutral-950);
         filter: blur(0);
       }
     }
@@ -687,7 +687,7 @@ html {
 
 /* Skills wheel (src/components/skills): card faces and the panel coming into focus */
 .wcard-grid {
-  stroke: rgb(255 255 255 / 0.06);
+  stroke: color-mix(in oklab, var(--color-white) 6%, transparent);
   stroke-width: 0.4;
 }
 .wcard-ring {
@@ -697,16 +697,16 @@ html {
   stroke-width: 0.5;
 }
 .wcard-dust {
-  fill: rgb(255 255 255 / 0.35);
+  fill: color-mix(in oklab, var(--color-white) 35%, transparent);
 }
 .wcard-line {
   fill: none;
-  stroke: rgb(255 255 255 / 0.5);
+  stroke: color-mix(in oklab, var(--color-white) 50%, transparent);
   stroke-width: 0.6;
   transition: stroke 0.5s;
 }
 .wcard-star {
-  fill: #fff;
+  fill: var(--color-white);
   transition: fill 0.5s;
 }
 .wcard {
@@ -835,5 +835,63 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .is-walking g {
     animation: none;
+  }
+}
+
+
+/* ── Themes (src/components/theme) ─────────────────────────────────────────────
+   Each section is tagged with the tone it was designed in: .tone-dark (black) or .tone-light
+   (off-white). When the theme doesn't match, the section's colour variables swap: white ↔
+   black and the grey scale mirrors (50 ↔ 950, 100 ↔ 900 …), so every utility and its opacity
+   variants flip together and contrast pairs stay as designed. .tone-fixed puts the originals
+   back (the intro, the black screenshot frames, the form card on red). */
+html[data-theme="light"] .tone-dark,
+html[data-theme="dark"] .tone-light {
+  --color-white: oklch(0.145 0 0);
+  --color-black: oklch(0.985 0 0);
+  --color-neutral-50: oklch(0.145 0 0);
+  --color-neutral-100: oklch(0.205 0 0);
+  --color-neutral-200: oklch(0.269 0 0);
+  --color-neutral-300: oklch(0.371 0 0);
+  --color-neutral-400: oklch(0.439 0 0);
+  --color-neutral-500: oklch(0.556 0 0);
+  --color-neutral-600: oklch(0.708 0 0);
+  --color-neutral-700: oklch(0.87 0 0);
+  --color-neutral-800: oklch(0.922 0 0);
+  --color-neutral-900: oklch(0.97 0 0);
+  --color-neutral-950: oklch(0.985 0 0);
+}
+/* Light-designed sections sit on the same black as the rest in the dark theme */
+html[data-theme="dark"] .tone-light {
+  --color-neutral-100: oklch(0.145 0 0);
+}
+/* Matching tone (and .tone-fixed): the original colours, even inside a swapped wrapper */
+html[data-theme="dark"] .tone-dark,
+html[data-theme="light"] .tone-light,
+.tone-fixed {
+  --color-white: #fff;
+  --color-black: #000;
+  --color-neutral-50: oklch(0.985 0 0);
+  --color-neutral-100: oklch(0.97 0 0);
+  --color-neutral-200: oklch(0.922 0 0);
+  --color-neutral-300: oklch(0.87 0 0);
+  --color-neutral-400: oklch(0.708 0 0);
+  --color-neutral-500: oklch(0.556 0 0);
+  --color-neutral-600: oklch(0.439 0 0);
+  --color-neutral-700: oklch(0.371 0 0);
+  --color-neutral-800: oklch(0.269 0 0);
+  --color-neutral-900: oklch(0.205 0 0);
+  --color-neutral-950: oklch(0.145 0 0);
+}
+/* Switching themes: colours cross-fade instead of snapping */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-switching,
+  html.theme-switching * {
+    transition:
+      background-color 0.35s ease,
+      color 0.35s ease,
+      border-color 0.35s ease,
+      fill 0.35s ease,
+      stroke 0.35s ease !important;
   }
 }
