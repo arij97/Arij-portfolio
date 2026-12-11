@@ -10,9 +10,9 @@ const label = "font-mono text-xs tracking-[0.2em] uppercase";
  * Approach: how Arij works, in five steps. A light section (off-white), so muted text is
  * neutral-600 for AA contrast.
  *
- * A path through the process: one line down the left with each step's number as a big red
- * station on it. As you scroll, the line fills red up to the step in focus; stations already
- * walked are filled, the ones ahead are outlined. The step in focus lifts into a card with a red
+ * A path through the process: one line down the left that fills red as you scroll, with the
+ * hollow focus square riding it to the step in focus. Each step's number sits in its card next to
+ * the title, big and red: filled once walked, outlined ahead. The step in focus lifts into a card with a red
  * edge; the others stay plain and a touch soft (globals.css .approach-*). The heading stays pinned
  * on the left on desktop.
  * No JS, no IntersectionObserver or reduced motion: every step simply sharp, stations filled.
@@ -54,7 +54,10 @@ export function Approach() {
       if (!wrap || !station || !fill.current) return;
       const a = wrap.getBoundingClientRect();
       const b = station.getBoundingClientRect();
-      fill.current.style.height = `${b.top - a.top + b.height / 2}px`;
+      const y = `${b.top - a.top + b.height / 2}px`;
+      fill.current.style.height = y;
+      // The square rides the end of the fill
+      fill.current.parentElement?.style.setProperty("--fill", y);
     };
     paint();
     window.addEventListener("resize", paint);
@@ -89,11 +92,16 @@ export function Approach() {
             data-testid="approach-path"
             data-step={pull ? active : undefined}
             aria-hidden="true"
-            className="approach-path pointer-events-none absolute top-0 bottom-0 left-8 w-px bg-black/15 sm:left-11"
+            className="approach-path pointer-events-none absolute top-0 bottom-0 left-3 w-px bg-black/15 sm:left-4"
           >
             <span
               ref={fill}
               className="approach-fill absolute inset-x-0 top-0 bg-brand"
+            />
+            {/* The focus square rides the line to the step in focus */}
+            <span
+              data-testid="approach-marker"
+              className="approach-marker absolute -left-[11px] size-[23px] border-[1.5px] border-brand bg-neutral-50"
             />
           </span>
           <ol aria-label="How I work" className="relative grid gap-8 md:gap-12">
@@ -105,20 +113,22 @@ export function Approach() {
                 }}
                 data-active={pull ? String(i === active) : undefined}
                 data-passed={pull ? String(i <= active) : undefined}
-                className="approach-step relative grid grid-cols-[4rem_1fr] gap-3 sm:grid-cols-[5.5rem_1fr] sm:gap-6"
+                className="approach-step relative pl-9 sm:pl-12"
               >
-                {/* The station: a big red number on the path */}
-                <span
-                  data-station=""
-                  aria-hidden="true"
-                  className="approach-station relative z-10 self-start bg-neutral-50 py-2 text-center font-display text-6xl leading-none font-extrabold text-brand [font-stretch:75%] sm:text-7xl"
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
                 <div className="approach-card relative grid gap-4 border border-transparent p-5 sm:p-7">
-                  <h3 className="font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
-                    {step.title}
-                  </h3>
+                  {/* The number sits next to the title: big and red (decorative) */}
+                  <div className="flex items-start gap-4 sm:gap-6">
+                    <span
+                      data-station=""
+                      aria-hidden="true"
+                      className="approach-station shrink-0 font-display text-6xl leading-[0.8] font-extrabold text-brand [font-stretch:75%] sm:text-7xl"
+                    >
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <h3 className="pt-1 font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
+                      {step.title}
+                    </h3>
+                  </div>
                   <p className="max-w-[48ch] text-lg leading-relaxed text-neutral-950">
                     {step.line}
                   </p>

@@ -90,17 +90,20 @@ describe("focus pull: only the step in the middle of the screen is sharp", () =>
     expect(section()).not.toHaveAttribute("data-pull");
   });
 
-  test("the path is decorative", () => {
+  test("the path is decorative, and the focus square rides on it", () => {
     render(<Approach />);
-    expect(screen.getByTestId("approach-path")).toHaveAttribute("aria-hidden", "true");
+    const path = screen.getByTestId("approach-path");
+    expect(path).toHaveAttribute("aria-hidden", "true");
+    expect(path.querySelector('[data-testid="approach-marker"]')).not.toBeNull();
   });
 });
 
 describe("a red path that stands out", () => {
-  test("each step's number is a big red station on the path, decorative", () => {
+  test("each step's number sits in its card, next to the title: big, red, decorative", () => {
     render(<Approach />);
     steps().forEach((li, i) => {
-      const n = li.querySelector("[data-station]")!;
+      const n = li.querySelector(".approach-card [data-station]")!;
+      expect(n.nextElementSibling?.tagName).toBe("H3");
       expect(n).toHaveTextContent(String(i + 1).padStart(2, "0"));
       expect(n).toHaveAttribute("aria-hidden", "true");
       expect(n.className).toContain("text-brand");
