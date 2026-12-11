@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { AREAS } from "./skills-data";
 import { Skills, cardPose, settle, wheelProgress } from "./skills";
@@ -158,59 +159,96 @@ describe("wheel maths", () => {
   });
 });
 
-describe("daily toolkit: the tools, made obvious", () => {
-  test("AI tools lead, each with what it's used for, in the accent", async () => {
+describe("daily toolkit: a yard of boxes", () => {
+  const BOXES = ["AI tools", "Design", "Build", "Collaborate"];
+
+  test("the tool lists, as Arij asked", async () => {
+    const { AI_TOOLS, TOOL_GROUPS } = await import("./skills-data");
+    expect(AI_TOOLS.map((t) => t.name)).toEqual([
+      "Claude",
+      "Claude Code",
+      "Cursor",
+      "Codex",
+      "Antigravity",
+      "Grok",
+      "Granola",
+      "Vibe coding",
+    ]);
+    const names = TOOL_GROUPS.flatMap((g) => g.tools.map((t) => t.name));
+    for (const gone of ["VS Code", "Storybook", "Style Dictionary"]) expect(names).not.toContain(gone);
+    expect(TOOL_GROUPS.find((g) => g.label === "Collaborate")!.tools.map((t) => t.name)).toContain("Claude Design");
+  });
+
+  test("four boxes, each a real button that says it opens, closed to start", () => {
+    render(<Skills />);
+    for (const b of BOXES) {
+      const box = screen.getByRole("button", { name: `Open ${b}` });
+      expect(box).toHaveAttribute("aria-expanded", "false");
+      expect(box).toHaveAttribute("aria-controls", "toolkit-card");
+    }
+    expect(screen.queryByRole("heading", { level: 4 })).toBeNull();
+  });
+
+  test("opening a box shows its card, focus moves to the card heading", async () => {
     const { AI_TOOLS } = await import("./skills-data");
+    const user = userEvent.setup();
     render(<Skills />);
-    const ai = screen.getByRole("list", { name: "AI tools" });
-    const items = within(ai).getAllByRole("listitem");
-    expect(items.map((li) => within(li).getByRole("heading", { level: 4 }).textContent)).toEqual(
-      AI_TOOLS.map((t) => t.name),
-    );
-    AI_TOOLS.forEach((t, i) => expect(within(items[i]).getByText(t.use)).toBeInTheDocument());
-    // Frosted glass tiles (glassmorphism), white text over a dimmed glow
-    for (const li of items) expect(li).toHaveClass("toolkit-tile", "backdrop-blur-xl", "text-white");
-  });
-
-  test("a moving accent glow sits behind the glass tiles, decorative only", () => {
-    render(<Skills />);
-    const glow = screen.getByTestId("toolkit-glow");
-    expect(glow).toHaveAttribute("aria-hidden", "true");
-    expect(glow).toHaveClass("pointer-events-none");
-  });
-
-  test("tiles start sharp (no JS = never stuck blurred) and come into focus one after another", () => {
-    render(<Skills />);
-    const ai = screen.getByRole("list", { name: "AI tools" });
-    expect(ai.closest('[data-focus="out"]')).toBeNull();
-    const delays = within(ai).getAllByRole("listitem").map((li) => li.style.getPropertyValue("--i"));
-    expect(delays).toEqual(["0", "1", "2", "3"]);
-  });
-
-  test("the other tools sit in three labelled groups, each read by name once", async () => {
-    const { TOOL_GROUPS } = await import("./skills-data");
-    render(<Skills />);
-    for (const g of TOOL_GROUPS) {
-      const list = screen.getByRole("list", { name: `${g.label} tools` });
-      expect(within(list).getAllByRole("listitem").map((li) => li.querySelector("[data-name]")?.textContent)).toEqual(
-        g.tools.map((t) => t.name),
-      );
+    const box = screen.getByRole("button", { name: "Open AI tools" });
+    await user.click(box);
+    expect(box).toHaveAttribute("aria-expanded", "true");
+    const heading = screen.getByRole("heading", { level: 4, name: "AI tools" });
+    expect(heading).toHaveFocus();
+    const card = document.getElementById("toolkit-card")!;
+    for (const t of AI_TOOLS) {
+      expect(within(card).getByText(t.name)).toBeInTheDocument();
+      expect(within(card).getByText(t.use)).toBeInTheDocument();
     }
   });
 
-  test("each chip shows its logo, or its initials when Simple Icons has no logo, both decorative", async () => {
-    const { TOOL_GROUPS } = await import("./skills-data");
+  test("Close or Escape shuts it and puts focus back on the box", async () => {
+    const user = userEvent.setup();
     render(<Skills />);
-    const chips = TOOL_GROUPS.flatMap((g) =>
-      within(screen.getByRole("list", { name: `${g.label} tools` })).getAllByRole("listitem"),
+    const box = screen.getByRole("button", { name: "Open Build" });
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(box).toHaveAttribute("aria-expanded", "false");
+    expect(box).toHaveFocus();
+    await user.click(box);
+    await user.keyboard("{Escape}");
+    expect(box).toHaveAttribute("aria-expanded", "false");
+    expect(box).toHaveFocus();
+  });
+
+  test("opening another box swaps the card", async () => {
+    const user = userEvent.setup();
+    render(<Skills />);
+    await user.click(screen.getByRole("button", { name: "Open Design" }));
+    await user.click(screen.getByRole("button", { name: "Open Collaborate" }));
+    expect(screen.getByRole("heading", { level: 4, name: "Collaborate" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open Design" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("tool marks (logo or initials) are decorative; each tool is read by name once", async () => {
+    const { TOOL_GROUPS } = await import("./skills-data");
+    const user = userEvent.setup();
+    render(<Skills />);
+    await user.click(screen.getByRole("button", { name: "Open Design" }));
+    const list = screen.getByRole("list", { name: "Design tools" });
+    const items = within(list).getAllByRole("listitem");
+    expect(items.map((li) => li.querySelector("[data-name]")?.textContent)).toEqual(
+      TOOL_GROUPS[0]!.tools.map((t) => t.name),
     );
-    const tools = TOOL_GROUPS.flatMap((g) => g.tools);
-    chips.forEach((chip, i) => {
-      const mark = chip.querySelector("[data-mark]")!;
-      expect(mark).toHaveAttribute("aria-hidden", "true");
-      expect(mark.getAttribute("data-mark")).toBe(tools[i].logo ? "logo" : "initials");
-      expect(chip).toHaveClass("toolkit-chip", "backdrop-blur-xl");
-    });
+    for (const li of items) expect(li.querySelector("[data-mark]")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("boxes are at least 44px to tap, with a visible focus ring", () => {
+    render(<Skills />);
+    for (const b of BOXES) {
+      const cls = screen.getByRole("button", { name: `Open ${b}` }).className;
+      // min-h-28 / min-h-36 on phones (7rem, 9rem): well over 44px
+      expect(cls).toMatch(/min-h-(28|36)/);
+      expect(cls).toContain("focus-visible:outline");
+    }
   });
 
   test("the toolkit has its own heading", () => {

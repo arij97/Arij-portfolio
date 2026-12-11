@@ -37,20 +37,25 @@ export const AREAS: readonly Area[] = [
   },
 ];
 
-// Daily toolkit: the tools, made obvious. AI tools lead, each with what Arij uses it for
-// (Arij's own words). The rest are from the CV.
-export type Tool = { name: string; use: string };
-
-export const AI_TOOLS: readonly Tool[] = [
-  { name: "Claude", use: "Design + code reasoning" },
-  { name: "Cursor", use: "Building" },
-  { name: "Granola", use: "Research synthesis" },
-  { name: "Vibe coding", use: "Prototype fast, validate before committing" },
-];
+// Daily toolkit: the tools, made obvious, as a yard of boxes (AI tools, Design, Build,
+// Collaborate). AI tools say what Arij uses them for: Claude, Cursor, Granola and Vibe coding in
+// Arij's own words; the newer ones (Claude Code, Codex, Antigravity, Grok) are [DRAFT COPY].
 
 /** Logo keys from Simple Icons (CC0). Tools it has no logo for show their initials instead. */
-export type LogoKey = "figma" | "sketch" | "react" | "html5" | "css" | "storybook" | "miro";
+export type LogoKey = "figma" | "sketch" | "react" | "html5" | "miro" | "claude" | "cursor";
+export type Tool = { name: string; use: string; logo?: LogoKey; initials: string };
 export type GroupTool = { name: string; logo?: LogoKey; initials: string };
+
+export const AI_TOOLS: readonly Tool[] = [
+  { name: "Claude", use: "Design + code reasoning", logo: "claude", initials: "Cl" },
+  { name: "Claude Code", use: "Agentic coding in the terminal", logo: "claude", initials: "CC" },
+  { name: "Cursor", use: "Building", logo: "cursor", initials: "Cu" },
+  { name: "Codex", use: "Coding agent", initials: "Cx" },
+  { name: "Antigravity", use: "Agent-first building", initials: "Ag" },
+  { name: "Grok", use: "Quick research", initials: "Gk" },
+  { name: "Granola", use: "Research synthesis", initials: "Gr" },
+  { name: "Vibe coding", use: "Prototype fast, validate before committing", initials: "Vc" },
+];
 
 export const TOOL_GROUPS: readonly { label: string; tools: readonly GroupTool[] }[] = [
   {
@@ -67,9 +72,6 @@ export const TOOL_GROUPS: readonly { label: string; tools: readonly GroupTool[] 
     tools: [
       { name: "React", logo: "react", initials: "Re" },
       { name: "HTML / CSS", logo: "html5", initials: "HC" },
-      { name: "Storybook", logo: "storybook", initials: "Sb" },
-      { name: "Style Dictionary", initials: "SD" },
-      { name: "VS Code", initials: "VS" },
     ],
   },
   {
@@ -77,6 +79,7 @@ export const TOOL_GROUPS: readonly { label: string; tools: readonly GroupTool[] 
     tools: [
       { name: "Miro", logo: "miro", initials: "Mi" },
       { name: "Zeplin", initials: "Ze" },
+      { name: "Claude Design", logo: "claude", initials: "CD" },
     ],
   },
 ];
