@@ -159,7 +159,7 @@ const BOXES: readonly Box[] = [
     key: "ai",
     n: 1,
     label: "AI tools",
-    tone: "bg-[#8fb3d9] text-black",
+    tone: "bg-[#6fb1ff] text-black",
     place: "sm:absolute sm:bottom-0 sm:left-[31%] sm:h-60 sm:w-[38%]",
   },
   {

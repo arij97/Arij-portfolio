@@ -53,11 +53,11 @@
 }
 
 :root {
-  /* Pastel palette (colorhunt cb7087 · edbeca · ffd6dc · fff1e4 + a soft blue). On light
-     surfaces the accent is a deeper rose so thin lines and small marks still pass contrast. */
-  --accent-brand: #a64d66; /* 5.2:1 on the off-white page */
-  --accent-soft: #edbeca; /* fills with black text: 12:1 */
-  --accent-blue: #5b7fa8; /* shapes on light: 4:1 */
+  /* Bright pinks + a blue (colorhunt-inspired, vivid). On light surfaces the accent is a deep
+     raspberry so thin lines and small marks still pass contrast. */
+  --accent-brand: #c2185b; /* 5.6:1 on the off-white page */
+  --accent-soft: #ff9ebb; /* fills with black text: 10:1 */
+  --accent-blue: #2f6fc9; /* 4.8:1 on light */
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -93,9 +93,9 @@
 }
 
 .dark {
-  --accent-brand: #cb7087; /* dusty pink, 6.2:1 on black */
-  --accent-soft: #edbeca;
-  --accent-blue: #8fb3d9; /* 9.6:1 on black */
+  --accent-brand: #ff6b9d; /* hot pink, 7.8:1 on black */
+  --accent-soft: #ff9ebb;
+  --accent-blue: #6fb1ff; /* 9.4:1 on black */
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -262,7 +262,7 @@
   height: 34vmax;
   top: 18%;
   left: -30vmax;
-  background: radial-gradient(closest-side, rgb(203 112 135 / 0.26), transparent);
+  background: radial-gradient(closest-side, rgb(255 107 157 / 0.4), transparent);
   animation: hero-sweep-a 18s ease-in-out infinite alternate;
 }
 .hero-drop::after {
@@ -270,7 +270,7 @@
   height: 24vmax;
   top: 48%;
   right: -24vmax;
-  background: radial-gradient(closest-side, rgb(143 179 217 / 0.22), transparent);
+  background: radial-gradient(closest-side, rgb(111 177 255 / 0.32), transparent);
   animation: hero-sweep-b 24s ease-in-out infinite alternate;
 }
 @keyframes hero-sweep-a {
@@ -755,7 +755,7 @@ html {
   opacity: 1;
 }
 .shot-glow {
-  background: radial-gradient(40% 45% at 30% 35%, rgb(203 112 135 / 0.2), transparent 70%);
+  background: radial-gradient(40% 45% at 30% 35%, rgb(255 107 157 / 0.26), transparent 70%);
   animation: shot-glow 9s ease-in-out infinite alternate;
 }
 @keyframes shot-glow {

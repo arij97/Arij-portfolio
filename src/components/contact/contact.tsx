@@ -25,7 +25,7 @@ const formLabel =
   "font-mono text-xs font-medium tracking-[0.18em] text-neutral-300 uppercase";
 const formFocus =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
-/** Black on the pale pink section is 15:1. Focus ring in black so it shows on the pink. */
+/** Black on the pink section is 11.8:1. Focus ring in black so it shows on the pink. */
 const focusRing =
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
@@ -187,7 +187,7 @@ export function Contact({
         id="contact"
         aria-label="Let's talk"
         data-accent=""
-        className="tone-fixed sheet-rise relative scroll-mt-20 bg-[#ffd6dc] px-4 py-24 text-black sm:px-10 sm:py-32"
+        className="tone-fixed sheet-rise relative scroll-mt-20 bg-[#ffb3c9] px-4 py-24 text-black sm:px-10 sm:py-32"
       >
         <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
           {/* Left: as before */}
@@ -240,7 +240,7 @@ export function Contact({
                   className={cn(
                     focusRing,
                     label,
-                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-[#ffd6dc]",
+                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-[#ffb3c9]",
                   )}
                 >
                   <span aria-hidden="true">{copied ? "Copied ✓" : "Copy"}</span>
@@ -261,7 +261,7 @@ export function Contact({
                   download
                   className={cn(
                     focusRing,
-                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-[#ffd6dc]",
+                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-[#ffb3c9]",
                   )}
                 >
                   Download CV <span aria-hidden="true">↓</span>
@@ -337,7 +337,7 @@ export function Contact({
                     errors.consent ? `${id("consent")}-error` : undefined
                   }
                   className={cn(
-                    "mt-0.5 size-6 shrink-0 accent-[#cb7087]",
+                    "mt-0.5 size-6 shrink-0 accent-[#ff6b9d]",
                     formFocus,
                   )}
                 />
