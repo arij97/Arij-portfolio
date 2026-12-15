@@ -125,3 +125,34 @@ describe("a red path that stands out", () => {
     expect([...list.children].every((el) => el.tagName === "LI")).toBe(true);
   });
 });
+
+describe("motion, in our style (all tied to the scroll or the step in focus)", () => {
+  test("a decorative focus gauge: 'Step 01 / 05' and five pills, lit up to the step in focus", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    const reach = stubObserver();
+    render(<Approach />);
+    const gauge = screen.getByTestId("approach-gauge");
+    expect(gauge).toHaveAttribute("aria-hidden", "true");
+    expect(gauge.querySelector("p")!.textContent!.replace(/\s+/g, " ").trim()).toBe("Step 01 / 05");
+    const lit = () => [...gauge.querySelectorAll(".approach-pill")].map((p) => p.getAttribute("data-lit"));
+    expect(lit()).toEqual(["true", "false", "false", "false", "false"]);
+    reach(steps()[3]);
+    expect(gauge.querySelector("p")!.textContent!.replace(/\s+/g, " ").trim()).toBe("Step 04 / 05");
+    expect(lit()).toEqual(["true", "true", "true", "true", "false"]);
+  });
+
+  test("each step's number sits in a clipped station, ready to roll up into place", () => {
+    render(<Approach />);
+    steps().forEach((li, i) => {
+      const station = li.querySelector("[data-station]")!;
+      expect(station.className).toContain("overflow-hidden");
+      expect(station.querySelector(".approach-roll")).toHaveTextContent(String(i + 1).padStart(2, "0"));
+    });
+  });
+
+  test("the proof chips know their order, so they come into focus one after another", () => {
+    render(<Approach />);
+    const chips = [...steps()[1]!.querySelectorAll<HTMLElement>(".approach-chip")];
+    expect(chips.map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
+  });
+});

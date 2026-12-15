@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { APPROACH_INTRO, STEPS } from "./approach-data";
 
@@ -83,6 +83,34 @@ export function Approach() {
           </h2>
           {/* [DRAFT COPY] */}
           <p className="max-w-[36ch] text-neutral-600">{APPROACH_INTRO}</p>
+          {/* The focus gauge: where you are in the process, five pills filling to the step in
+              focus with a short glide (decorative: the list itself says it). [DRAFT COPY] label */}
+          <div
+            data-testid="approach-gauge"
+            aria-hidden="true"
+            className="mt-4 grid w-fit gap-2"
+          >
+            <p className={cn(label, "text-neutral-600")}>
+              Step{" "}
+              <span className="approach-gauge-n inline-block overflow-hidden align-bottom text-neutral-950">
+                <span key={active} className="approach-roll inline-block tabular-nums">
+                  {String(active + 1).padStart(2, "0")}
+                </span>
+              </span>{" "}
+              / {String(STEPS.length).padStart(2, "0")}
+            </p>
+            <div className="flex gap-1.5">
+              {STEPS.map((step, i) => (
+                <span
+                  key={step.title}
+                  data-lit={i <= active}
+                  className="approach-pill relative h-[18px] w-2.5 overflow-hidden rounded-[3px] bg-black/15"
+                >
+                  <span className="approach-pill-fill absolute inset-0 bg-brand" />
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
 
         <div ref={list} className="relative md:py-[6vh]">
@@ -121,9 +149,10 @@ export function Approach() {
                     <span
                       data-station=""
                       aria-hidden="true"
-                      className="approach-station shrink-0 font-display text-6xl leading-[0.8] font-extrabold text-brand [font-stretch:75%] sm:text-7xl"
+                      className="approach-station shrink-0 overflow-hidden font-display text-6xl leading-[0.8] font-extrabold text-brand [font-stretch:75%] sm:text-7xl"
                     >
-                      {String(i + 1).padStart(2, "0")}
+                      {/* Rolls up into place when the step comes into focus (globals.css) */}
+                      <span className="approach-roll inline-block">{String(i + 1).padStart(2, "0")}</span>
                     </span>
                     <h3 className="pt-1 font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
                       {step.title}
@@ -136,12 +165,14 @@ export function Approach() {
                     aria-label="Where this shows up"
                     className="flex flex-wrap gap-2"
                   >
-                    {step.proof.map((p) => (
+                    {step.proof.map((p, k) => (
                       <li
                         key={p}
+                        // Comes into focus one after another when the step does (globals.css)
+                        style={{ "--i": k } as CSSProperties}
                         className={cn(
                           label,
-                          "border border-black/15 px-2.5 py-1.5 tracking-[0.12em] text-neutral-700",
+                          "approach-chip border border-black/15 px-2.5 py-1.5 tracking-[0.12em] text-neutral-700",
                         )}
                       >
                         {p}
