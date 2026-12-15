@@ -1067,3 +1067,45 @@ html[data-theme="dark"] .work-avatar {
     transition: none;
   }
 }
+
+/* Hero agents (src/components/hero-focus.tsx): labelled cursors take turns dragging the focus
+   square onto a word. When an agent drags it, the square and the sharp copy glide with it. */
+.hero-selection {
+  border-color: color-mix(in oklab, var(--color-brand-blue) 70%, transparent);
+}
+.hero-selection > span {
+  border-color: var(--color-brand-blue);
+}
+.hero-agent {
+  transition: transform 1s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.hero-agent[data-grab] svg {
+  scale: 0.85;
+}
+.hero-agents {
+  transition: opacity 0.5s ease;
+}
+.hero-agents[data-state="waiting"] {
+  opacity: 0.25;
+}
+.hero-focus.is-gliding .hero-square {
+  transition:
+    transform 1.1s cubic-bezier(0.45, 0, 0.25, 1),
+    width 1.1s cubic-bezier(0.45, 0, 0.25, 1),
+    height 1.1s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.hero-focus.is-gliding .hero-lens {
+  transition:
+    clip-path 1.1s cubic-bezier(0.45, 0, 0.25, 1),
+    opacity 0.3s ease;
+}
+.hero-focus.is-gliding .hero-agent[data-grab] {
+  transition-duration: 1.1s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-agent,
+  .hero-focus.is-gliding .hero-square,
+  .hero-focus.is-gliding .hero-lens {
+    transition: none;
+  }
+}

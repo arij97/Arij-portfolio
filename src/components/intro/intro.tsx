@@ -184,10 +184,15 @@ export function Intro() {
     update();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
+    // Switching theme changes the section colours under the header too
+    const themeWatch =
+      typeof MutationObserver === "undefined" ? null : new MutationObserver(schedule);
+    themeWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      themeWatch?.disconnect();
     };
   }, [phase]);
 
