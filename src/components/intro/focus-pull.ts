@@ -1,13 +1,12 @@
-// The intro's "focus pull": from blur to focus in about three seconds, on top of the real hero.
-// No gate and no counter: the page scrolls from the start, and any input jumps to the end.
-//   0.0       first paint is soft: the hero sits behind the mist, the cards scattered; the name blurred
-//   0.15–1.35 the name sharpens left to right (a focus lens passing over it)
-//   0.75–2.1  the mist clears with the same left-to-right sweep
-//   0.8–2.3   the cards settle into the fan, middle first, each from its own depth
-//   0.75–2.7  "What I do" drifts in behind, slower (parallax)
-//   1.5       the hero "lands" (its glow and the FO square play, globals.css html[data-landed])
-//   1.95–2.7  the name lifts and fades; the logo and nav appear
-//   2.25–3.0  the middle card's caption rises: the invitation to explore
+// The intro: blurry vision, brought into focus, in about three seconds, on top of the real hero.
+// No gate: the page scrolls from the start, and any input jumps to the end.
+//   0.0–1.2   "Blurry / vision ?" fills the screen, huge, pale and very blurred; a FOCUS readout
+//             counts 00% → 100% as the question sharpens and darkens (a focus readout, not a loader)
+//   1.2–2.0   a pink focus square grows out of the middle of the screen: inside it the real hero is
+//             sharp, outside the question still hangs; it grows past the screen's edges
+//   1.6–2.9   the hero cards settle into the fan, middle first; "What I do" drifts in behind
+//   2.0       the hero "lands" (its glow and the FO square play)
+//   2.6–3.0   the logo and nav appear; the middle card's caption rises
 //   3.0       done: the intro is removed
 
 export const PULL_DURATION = 3.0;
@@ -24,19 +23,25 @@ export const smoothstep = (t: number) => {
 const phase = (t: number, start: number, end: number) => smoothstep((t - start) / (end - start));
 
 export type PullFrame = {
-  /** 0..1 where the focus lens has reached across the name (left to right) */
-  nameLens: number;
-  /** px of blur still on the name */
-  nameBlur: number;
-  /** 0..1 the name lifting and fading away */
-  nameOut: number;
-  /** 0..1 where the clear edge has reached across the mist (left to right) */
-  mistLens: number;
+  /** 0..1 how far the question has come into focus */
+  focus: number;
+  /** px of blur on the question */
+  questionBlur: number;
+  /** 0..1 the question's opacity: pale at first, full once sharp */
+  questionOpacity: number;
+  /** the FOCUS readout, whole percent */
+  percent: number;
+  /** 0..1 the readout's opacity (it goes once the square opens) */
+  readout: number;
+  /** 0..1 the focus square's size: 0 a point in the middle, 1 past every edge of the screen */
+  lens: number;
+  /** 0..1 the square's pink frame (it fades as it leaves the screen) */
+  frame: number;
   /** 0..1 the faint "What I do" drifting in */
   ghost: number;
   /** 0..1 the middle card's caption rising */
   caption: number;
-  /** the hero's own arrival can start */
+  /** the hero "lands" (its glow and the FO square play) */
   landed: boolean;
   /** the logo and nav show */
   logo: boolean;
@@ -45,27 +50,46 @@ export type PullFrame = {
 };
 
 export function pullFrame(t: number): PullFrame {
-  const nameLens = phase(t, 0.15, 1.35);
+  const focus = phase(t, 0, 1.2);
+  const lens = smoothstep((t - 1.2) / 0.8);
   return {
-    nameLens,
-    nameBlur: Math.round(8 * (1 - nameLens) * 10) / 10,
-    nameOut: phase(t, 1.95, 2.7),
-    mistLens: phase(t, 0.75, 2.1),
-    ghost: phase(t, 0.75, 2.7),
-    caption: phase(t, 2.25, 3.0),
-    landed: t >= 1.5,
-    logo: t >= 1.95,
+    focus,
+    questionBlur: Math.round(24 * (1 - focus) * 10) / 10,
+    questionOpacity: 0.15 + 0.85 * focus,
+    percent: Math.round(100 * clamp01(t / 1.2)),
+    readout: 1 - phase(t, 1.2, 1.45),
+    lens,
+    frame: lens > 0 ? 1 - phase(t, 1.75, 2.0) : 0,
+    ghost: phase(t, 1.6, 2.9),
+    caption: phase(t, 2.5, 3.0),
+    landed: t >= 2.0,
+    logo: t >= 2.6,
     done: t >= PULL_DURATION,
   };
 }
 
 /**
+ * The opaque cover with a square hole in the middle, as a CSS clip-path: `lens` 0 = no hole yet,
+ * 1 = a square that overhangs every edge of a W × H screen. Even-odd fill cuts the hole.
+ */
+export function lensHole(lens: number, w: number, h: number): string {
+  const side = clamp01(lens) * Math.max(w, h) * 1.1;
+  const x1 = (w - side) / 2;
+  const y1 = (h - side) / 2;
+  const x2 = x1 + side;
+  const y2 = y1 + side;
+  const px = (v: number) => `${v.toFixed(1)}px`;
+  return `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${px(x1)} ${px(y1)}, ${px(x2)} ${px(y1)}, ${px(x2)} ${px(y2)}, ${px(x1)} ${px(y2)}, ${px(x1)} ${px(y1)})`;
+}
+
+/**
  * 0..1: how far a fan card has arrived, `t` seconds in. `distance` is how many cards it sits from
- * the middle: the middle one comes first, its neighbours a beat later (staggered).
+ * the middle: the middle one comes first, its neighbours a beat later (staggered). It starts as
+ * the focus square opens, so the cards settle inside it.
  */
 export function cardArrival(t: number, distance: number): number {
-  const start = 0.8 + 0.15 * Math.min(2, Math.abs(distance));
-  return smoothstep((t - start) / 1.2);
+  const start = 1.6 + 0.15 * Math.min(2, Math.abs(distance));
+  return smoothstep((t - start) / 1.0);
 }
 
 /**
@@ -83,14 +107,4 @@ export function arrivePose(a: number, distance: number) {
     blur: r * 10,
     opacity: 0.15 + 0.85 * (1 - r),
   };
-}
-
-/**
- * A lens edge moving left to right, as a CSS mask: `behind` where the edge has passed, `ahead`
- * where it hasn't, with a soft band between. `at` 0 = the edge is off the left side, 1 = it has
- * passed the right side. Mist: clear behind. Name: solid behind, faint ahead.
- */
-export function lensMask(at: number, behind: string, ahead: string): string {
-  const edge = clamp01(at) * 130;
-  return `linear-gradient(90deg, ${behind} ${(edge - 30).toFixed(1)}%, ${ahead} ${edge.toFixed(1)}%)`;
 }

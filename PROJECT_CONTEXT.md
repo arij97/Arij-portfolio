@@ -3,7 +3,7 @@
 Living state of the project. **Update it at the end of every major task** (see CLAUDE.md).
 Permanent rules live in CLAUDE.md; this file says where things are and what's next.
 
-_Last updated: 2026-12-15 (pink + violet on black and white; 3 s focus-pull intro; motion language; hero cards)._
+_Last updated: 2026-12-15 (intro: "Blurry vision ?" + focus square; stacked work sheets; pink + violet palette)._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer. Theme of the whole site: **from blur to focus**.
@@ -19,7 +19,7 @@ Next.js 16 app in `~/Documents/Arij-portfolio`, work branch **V1** (never `main`
 ## Page, top to bottom (`src/app/page.tsx`)
 | # | Section | Files | Notes |
 |---|---|---|---|
-| 1 | Intro | `intro/intro.tsx`, `intro/focus-pull.ts` (timings), `intro/pull-clock.ts` | "Focus pull", ~3 s, not a gate: no counter, no scroll lock, pointer passes through. First paint soft (mist over the real hero, the name "Arij Ben Hammadi" blurred). A left-to-right lens sharpens the name, then clears the mist; the hero cards settle into the fan middle-first (HeroCards reads `pullClock`), "What I do" drifts in, the name lifts away, logo/nav show, the card caption rises. Any scroll/click/touch/key ends it. Reduced motion or a `#link` on arrival: no intro. |
+| 1 | Intro | `intro/intro.tsx`, `intro/focus-pull.ts` (timings), `intro/pull-clock.ts` | ~3 s, not a gate (no scroll lock, pointer passes through, any scroll/click/touch/key ends it). Opens on a plain cover with "BLURRY / VISION ?" huge, pale and blurred; a decorative `FOCUS 00%` readout counts to 100% as it sharpens (a focus reading, not a loader). Then the pink focus square grows out of the middle: the cover is cut away inside it (clip-path), showing the real hero sharp, until it passes the edges. The hero cards settle inside it (HeroCards reads `pullClock`), logo/nav appear, the card caption rises. No name animation (removed at Arij's request). Reduced motion or a `#link` on arrival: no intro. |
 | 2 | Hero | `hero.tsx`, `hero-cards.tsx`, `hero-focus.tsx` | Order: **card fan** (5 capability cards, pinned and turned by scroll like the old wheel, faint "What I do" behind) → headline "From blur to focus." with a movable focus square (drag/arrows, Esc resets; no agents) → hint → Arij's copy → white pills. |
 | 3 | Logo strip | `logos/logo-strip.tsx` | "Worked with" marquee, Pause button. |
 | 4 | Selected work | `work/work-section.tsx`, `work/work-list.tsx`, `work/projects.ts` | A stack of project sheets like folders (reference: wildyriftian.com, principles only). Each sheet: a folder tab ("Work 01"…, side by side), title, tags, short Blur → Focus story, "View case" button, large preview. md+: sheets stick and each slides over the last, tabs forming a row (native sticky, no scroll take-over). Tones take turns white / black / pink (tone-fixed). Top sheet sharp, covered ones soft. Click anywhere (mouse) or the button opens the case-study popover, rendered through a portal. Phones and reduced motion: sheets just follow each other. |

@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { SiteLogo } from "@/components/site-logo";
 import { SiteNav } from "@/components/site-nav";
 import { cn } from "@/lib/utils";
-import { PULL_DURATION, lensMask, pullFrame } from "./focus-pull";
+import { PULL_DURATION, lensHole, pullFrame } from "./focus-pull";
 import { pullClock } from "./pull-clock";
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**
- * pull — the focus pull plays over the real hero (about three seconds)
+ * pull — the intro plays over the real hero (about three seconds)
  * gone — the intro is removed for good
  */
 type Phase = "pull" | "gone";
@@ -19,25 +19,31 @@ type Phase = "pull" | "gone";
 /** Any of these ends the intro at once: the visitor wants the page, not the show. */
 const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
 
+const small = "font-mono text-xs tracking-[0.3em] uppercase";
+
 /**
- * Top of the home page: from blur to focus, in about three seconds (timings in focus-pull.ts).
- * The first paint is already soft: the real hero sits behind misted glass and Arij's name is
- * blurred in the middle. A focus lens sweeps left to right, first over the name, then over the
- * mist, while the hero cards settle into their fan (hero-cards.tsx reads the shared pullClock).
- * The name lifts away, the logo and nav appear, and the middle card's caption rises.
- * Not a gate: there's no counter and no scroll lock, the overlay ignores the pointer, and any
- * scroll, click, touch or key (Esc included) jumps straight to the end. Decorative: screen
- * readers get the hero's own h1. Reduced motion, or arriving on a #link: no intro at all.
+ * Top of the home page: blurry vision, brought into focus, in about three seconds (timings in
+ * focus-pull.ts). The first paint is a plain screen with "Blurry / vision ?" huge, pale and
+ * very blurred; a FOCUS readout counts to 100% as it sharpens (a focus reading, not a loader: it
+ * waits on nothing). Then the pink focus square grows out of the middle of the screen: the cover is
+ * cut away inside it, so the real hero shows there, sharp, while the question still hangs outside;
+ * it grows past the edges. The hero cards settle inside it (hero-cards.tsx reads the shared
+ * pullClock), and the logo and nav appear. Not a gate: no scroll lock, the overlay ignores the pointer, and any scroll,
+ * click, touch or key (Esc included) jumps straight to the end. Decorative: screen readers get the
+ * hero's own h1. Reduced motion, or arriving on a #link: no intro at all.
  */
 export function Intro() {
   const [phase, setPhase] = useState<Phase>("pull");
   const [logoReached, setLogoReached] = useState(false);
   const showLogo = logoReached || phase === "gone";
-  const fog = useRef<HTMLDivElement>(null);
-  const name = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLDivElement>(null);
+  const question = useRef<HTMLParagraphElement>(null);
+  const readout = useRef<HTMLParagraphElement>(null);
+  const percent = useRef<HTMLSpanElement>(null);
+  const lens = useRef<HTMLDivElement>(null);
   const band = useRef<HTMLDivElement>(null);
 
-  // The pull: every frame writes the lens, blur and lift through refs.
+  // The intro: every frame writes the blur, the readout and the square through refs.
   useEffect(() => {
     if (phase !== "pull") return;
     if (prefersReducedMotion() || window.location.hash) {
@@ -53,21 +59,23 @@ export function Intro() {
     let logo = false;
     const end = () => setPhase("gone");
     const tick = (now: number) => {
-      const f = pullFrame(Math.max(0, (now - start) / 1000));
-      const n = name.current;
-      if (n) {
-        const mask = lensMask(f.nameLens, "#000", "rgb(0 0 0 / 0.3)");
-        n.style.maskImage = mask;
-        n.style.webkitMaskImage = mask;
-        n.style.filter = f.nameBlur > 0 ? `blur(${f.nameBlur}px)` : "none";
-        n.style.opacity = String(1 - f.nameOut);
-        n.style.transform = `translateY(${(-f.nameOut * 2.5).toFixed(3)}rem)`;
+      const t = Math.max(0, (now - start) / 1000);
+      const f = pullFrame(t);
+      const q = question.current;
+      if (q) {
+        q.style.filter = f.questionBlur > 0 ? `blur(${f.questionBlur}px)` : "none";
+        q.style.opacity = String(f.questionOpacity);
       }
-      const m = fog.current;
-      if (m) {
-        const mask = lensMask(f.mistLens, "transparent", "#000");
-        m.style.maskImage = mask;
-        m.style.webkitMaskImage = mask;
+      if (percent.current) percent.current.textContent = `${String(f.percent).padStart(2, "0")}%`;
+      if (readout.current) readout.current.style.opacity = String(f.readout);
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      if (cover.current) cover.current.style.clipPath = f.lens > 0 ? lensHole(f.lens, w, h) : "none";
+      const sq = lens.current;
+      if (sq) {
+        const side = f.lens * Math.max(w, h) * 1.1;
+        sq.style.width = sq.style.height = `${side.toFixed(1)}px`;
+        sq.style.opacity = String(f.frame);
       }
       if (f.landed) root.dataset.landed = "";
       if (f.logo && !logo) {
@@ -170,23 +178,27 @@ export function Intro() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-40 overflow-hidden text-foreground"
         >
-          {/* Misted glass over the real hero; the lens clears it left to right */}
-          <div ref={fog} data-testid="intro-scene" className="intro-fog absolute inset-0" />
-
-          {/* Arij's name, blurred at first; the lens sharpens it, then it lifts away */}
-          <div
-            ref={name}
-            data-testid="intro-name"
-            className="intro-name absolute inset-x-4 top-1/2 -translate-y-1/2 text-center"
-          >
-            <p className="intro-line font-display text-6xl leading-[0.88] font-extrabold uppercase [font-stretch:75%] sm:text-8xl">
-              <span className="block">Arij</span> <span className="block">Ben Hammadi</span>
-            </p>
+          {/* The cover: a plain screen holding the blurry question. The focus square is cut out of
+              it (clip-path), so the real hero shows through, sharp. */}
+          <div ref={cover} data-testid="intro-scene" className="intro-cover absolute inset-0 bg-background">
             {/* [DRAFT COPY] */}
-            <p className="intro-line mt-5 font-mono text-xs tracking-[0.3em] uppercase sm:text-sm">
-              Design Engineer
+            <p
+              ref={question}
+              className="intro-question absolute inset-x-4 top-1/2 -translate-y-1/2 text-center font-display text-[clamp(4.5rem,19vw,17rem)] leading-[0.84] font-extrabold uppercase [font-stretch:75%]"
+            >
+              <span className="block">Blurry</span> <span className="block">vision&nbsp;?</span>
+            </p>
+            {/* A focus reading, not a loader: it counts with the question coming into focus. [DRAFT COPY] */}
+            <p ref={readout} className={cn(small, "absolute inset-x-4 bottom-8 text-center text-foreground")}>
+              Focus <span ref={percent} className="tabular-nums">00%</span>
             </p>
           </div>
+
+          {/* The pink focus square, growing out of the middle of the screen */}
+          <div
+            ref={lens}
+            className="absolute top-1/2 left-1/2 size-0 -translate-x-1/2 -translate-y-1/2 border-2 border-brand opacity-0"
+          />
         </div>
       )}
     </>

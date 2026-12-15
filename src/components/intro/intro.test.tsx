@@ -22,8 +22,6 @@ const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 100
 const intro = () => screen.queryByTestId("intro");
 /** Long enough for the pull to end on its own, even if no frame ever ran */
 const landAll = () => wait(PULL_DURATION + 0.5);
-const nameText = () =>
-  screen.queryByText((_, el) => el?.tagName === "P" && el.textContent === "Arij Ben Hammadi");
 
 /** The hero the visitor lands on (rendered by the page, outside Intro). */
 function WithHero() {
@@ -35,18 +33,22 @@ function WithHero() {
   );
 }
 
-test("Arij's name over misted glass, all decorative: the page's h1 lives in the hero", () => {
+test("it opens on blurry vision; no name animation; all decorative (the h1 lives in the hero)", () => {
   render(<Intro />);
-  expect(nameText()).toBeInTheDocument();
+  expect(
+    screen.getByText((_, el) => el?.tagName === "P" && el.textContent?.replace(/\u00a0/g, " ") === "Blurry vision ?"),
+  ).toBeInTheDocument();
+  expect(screen.queryByText(/Arij/)).toBeNull();
   expect(intro()).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
   expect(document.querySelector("img")).toBeNull();
 });
 
-test("no preloader: no counter, no progress bar, no Skip button", () => {
+test("a focus reading, not a loader: decorative 'Focus 00%', no progress bar, no Skip button", () => {
   render(<Intro />);
+  const reading = screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Focus 00%");
+  expect(reading.closest("[aria-hidden='true']")).not.toBeNull();
   expect(screen.queryByRole("progressbar")).toBeNull();
-  expect(screen.queryByText(/%/)).toBeNull();
   expect(screen.queryByRole("button", { name: /skip/i, hidden: true })).toBeNull();
 });
 
@@ -100,7 +102,7 @@ test("reduced motion: no intro at all", () => {
   reducedMotion = true;
   render(<WithHero />);
   expect(intro()).toBeNull();
-  expect(nameText()).toBeNull();
+  expect(screen.queryByText(/blurry/i)).toBeNull();
   expect(screen.getByRole("link", { name: "Arij Ben Hammadi, home" })).toBeInTheDocument();
 });
 
