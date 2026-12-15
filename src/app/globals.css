@@ -1026,45 +1026,44 @@ html.theme-switching * {
 html[data-theme="dark"] .work-avatar {
   background: radial-gradient(closest-side at 50% 70%, rgb(255 255 255 / 0.09), transparent);
 }
-/* Rows come into focus one after another */
-.work-row {
-  transition:
-    opacity 0.6s ease calc(var(--i) * 90ms),
-    filter 0.6s ease calc(var(--i) * 90ms),
-    translate 0.6s ease calc(var(--i) * 90ms);
+/* Stop-motion slider: the row follows the drag every frame; it glides when it settles */
+.slider-track {
+  transition: transform 0.55s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
-.work-list[data-focus="out"] .work-row {
-  opacity: 0;
-  filter: blur(4px);
-  translate: 1.5rem 0;
+.slider-track.is-dragging {
+  transition: none;
 }
-/* The row under the pointer, or open: the thumbnail framed in the accent, + turns */
-.work-row-shot {
-  outline: 2px solid transparent;
-  outline-offset: 4px;
-  transition: outline-color 0.3s ease;
+/* The card in the focus square grows bigger */
+.slider-card {
+  transition: scale 0.45s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
-.work-row:hover .work-row-shot,
-.work-row:focus-within .work-row-shot,
-.work-row[data-open] .work-row-shot {
-  outline-color: var(--color-brand);
+.slider-card[data-active="true"] {
+  scale: 1.16;
+  z-index: 10;
 }
-.work-row-plus {
-  transition:
-    rotate 0.4s ease,
-    border-color 0.3s ease;
+.slider-card[data-active="false"] {
+  opacity: 0.85;
 }
-.work-row[data-open] .work-row-plus {
-  rotate: 45deg;
-  border-color: var(--color-brand);
+.case-study-panel {
+  animation: case-in 0.35s cubic-bezier(0.22, 0.8, 0.24, 1) both;
+}
+@keyframes case-in {
+  from {
+    opacity: 0;
+    translate: 0 1.5rem;
+    scale: 0.97;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .work-avatar img {
     animation: none;
   }
-  .work-row,
-  .work-row-plus {
+  .slider-track,
+  .slider-card {
     transition: none;
+  }
+  .case-study-panel {
+    animation: none;
   }
 }
 

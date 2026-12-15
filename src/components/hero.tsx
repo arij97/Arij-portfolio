@@ -4,6 +4,9 @@ import { HeroFocus } from "@/components/hero-focus";
 const HEADLINE =
   "font-display text-[clamp(4.25rem,17vw,15rem)] leading-[0.86] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
+/** Each pill gets one pastel outline (pink, blue, soft pink); no fill */
+const PILL_STROKES = ["var(--accent-brand)", "var(--accent-blue)", "var(--accent-soft)"];
+
 const FACTS = [
   "Design Engineer · ClearCompany",
   "Design systems · AI · Accessibility",
@@ -59,10 +62,11 @@ export function Hero() {
 
       {/* Facts as square pills: solid edges and full-strength text, so they stand out and read well */}
       <ul aria-label="At a glance" className="relative mt-10 flex flex-wrap justify-center gap-2 sm:gap-3">
-        {FACTS.map((f) => (
+        {FACTS.map((f, i) => (
           <li
             key={f}
-            className="border border-white/30 bg-white/[0.06] px-3 py-2 font-mono text-xs tracking-[0.14em] text-foreground uppercase sm:px-4 sm:text-[13px]"
+            style={{ borderColor: PILL_STROKES[i % PILL_STROKES.length] }}
+            className="border-[1.5px] bg-[#ffffff] px-3 py-2 font-mono text-xs tracking-[0.14em] text-[#0a0a0a] uppercase sm:px-4 sm:text-[13px]"
           >
             {f}
           </li>
