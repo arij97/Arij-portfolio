@@ -470,39 +470,19 @@ html[data-landed] .hero-drop {
   color: transparent;
   -webkit-text-stroke: 1.5px var(--color-brand);
 }
-/* The step in focus lifts into a card with a red top edge */
+/* The step in focus gets a simple outline: just a stroke, no fill, no shadow */
 .approach-card {
-  transition:
-    background-color 0.4s ease,
-    border-color 0.4s ease,
-    box-shadow 0.4s ease,
-    translate 0.4s ease;
-}
-.approach-card::before {
-  content: "";
-  position: absolute;
-  inset: -1px -1px auto;
-  height: 3px;
-  background: var(--color-brand);
-  opacity: 0;
-  transition: opacity 0.4s ease;
+  transition: border-color 0.4s ease;
 }
 [data-pull="on"] .approach-step[data-active="true"] .approach-card {
-  background: color-mix(in oklab, var(--color-black) 4%, var(--color-white));
-  border-color: color-mix(in oklab, var(--color-black) 12%, transparent);
-  box-shadow: 0 30px 50px -36px color-mix(in oklab, var(--color-black) 55%, transparent);
-  translate: 0 -4px;
-}
-[data-pull="on"] .approach-step[data-active="true"] .approach-card::before {
-  opacity: 1;
+  border-color: var(--color-brand);
 }
 @media (prefers-reduced-motion: reduce) {
   .approach-step,
   .approach-fill,
   .approach-marker,
   .approach-station,
-  .approach-card,
-  .approach-card::before {
+  .approach-card {
     transition: none;
   }
 }

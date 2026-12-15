@@ -12,8 +12,8 @@ const label = "font-mono text-xs tracking-[0.2em] uppercase";
  *
  * A path through the process: one line down the left that fills red as you scroll, with the
  * hollow focus square riding it to the step in focus. Each step's number sits in its card next to
- * the title, big and red: filled once walked, outlined ahead. The step in focus lifts into a card with a red
- * edge; the others stay plain and a touch soft (globals.css .approach-*). The heading stays pinned
+ * the title, big and red: filled once walked, outlined ahead. The step in focus gets a thin accent
+ * outline; the others stay plain and a touch soft (globals.css .approach-*). The heading stays pinned
  * on the left on desktop.
  * No JS, no IntersectionObserver or reduced motion: every step simply sharp, stations filled.
  */
