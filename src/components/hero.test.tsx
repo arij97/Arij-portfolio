@@ -118,10 +118,14 @@ describe("accent shadow drop, on the right", () => {
   });
 });
 
-test("headline is centred and big: up to 15rem on wide screens", () => {
+test("text on the left (headline up to 12rem, a little smaller beside the keychain), the keychain on the right, no cards", () => {
   render(<Hero />);
-  expect(screen.getByRole("heading", { level: 2 }).className).toContain("text-[clamp(4.25rem,17vw,15rem)]");
-  expect(screen.getByRole("region", { name: "Hero" })).toHaveClass("items-center", "text-center");
+  expect(screen.getByRole("heading", { level: 2 }).className).toContain("text-[clamp(4.25rem,13vw,12rem)]");
+  expect(screen.getByRole("heading", { level: 2 }).className).toContain("lg:text-[clamp(4.25rem,8.6vw,10.5rem)]");
+  expect(screen.getByRole("group", { name: "Keychain" })).toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Hero" })).toHaveClass("items-start", "text-left");
+  expect(screen.queryByRole("tablist")).toBeNull(); // the capability cards live in Skills
+  expect(screen.getByRole("list", { name: "At a glance" })).toHaveClass("justify-start");
 });
 
 test("the focus square frames \"FO\" of focus, and the headline still reads as one phrase", () => {

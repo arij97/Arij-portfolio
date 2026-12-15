@@ -457,8 +457,10 @@ html[data-landed] .hero-drop {
 }
 /* Out of focus but fully readable: a hint of blur only, no opacity, so text keeps its full
    contrast (opacity would blend both sides of the pair: WCAG 1.4.3) */
-[data-pull="on"] .approach-step[data-active="false"] {
-  filter: blur(0.6px);
+/* (In the track, the cards' own softness comes from their place on it: approach.tsx) */
+/* The track writes every frame: no CSS lag on top */
+[data-pull="on"] .approach-step {
+  transition: none;
 }
 /* The path fills red down to the step in focus; the square rides its end */
 .approach-fill {
@@ -496,44 +498,11 @@ html[data-landed] .hero-drop {
 
 /* Approach, motion (the reference's ideas in our style, all tied to the scroll or to the step in
    focus; nothing plays by itself; all off with reduced motion):
-   1. The bend: a step tips back and softens as it nears the top or bottom of the screen, with a
-      faint pink / violet edge split; flat and sharp through the middle. Scroll-driven, both ways.
+   1. The track (approach.tsx, track.ts): the steps ride a sideways track moved by the scroll; the
+      neighbours curl away at the sides, softened and faintly split pink / violet.
    2. The roll: a step's big number, and the gauge's number, roll up into place on focus.
    3. The chips come into focus one after another when their step does.
    4. The gauge's pills fill to the step in focus with a short glide. */
-.approach-card {
-  --bend: 12deg;
-}
-@media (max-width: 767px) {
-  .approach-card {
-    --bend: 6deg; /* gentler on phones */
-  }
-}
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    @keyframes approach-bend {
-      0% {
-        transform: perspective(900px) rotateX(calc(var(--bend) * -1)) scaleY(1.04);
-        filter: blur(2.5px) drop-shadow(2px 0 0 rgb(255 0 69 / 0.3)) drop-shadow(-2px 0 0 rgb(75 4 137 / 0.3));
-      }
-      32%,
-      68% {
-        transform: perspective(900px) rotateX(0deg) scaleY(1);
-        filter: blur(0px) drop-shadow(0 0 0 rgb(255 0 69 / 0)) drop-shadow(0 0 0 rgb(75 4 137 / 0));
-      }
-      100% {
-        transform: perspective(900px) rotateX(var(--bend)) scaleY(1.04);
-        filter: blur(2.5px) drop-shadow(-2px 0 0 rgb(255 0 69 / 0.3)) drop-shadow(2px 0 0 rgb(75 4 137 / 0.3));
-      }
-    }
-    .approach-card {
-      transform-origin: 50% 50%;
-      animation: approach-bend linear both;
-      animation-timeline: view();
-      animation-range: cover 0% cover 100%;
-    }
-  }
-}
 @keyframes approach-roll {
   from {
     translate: 0 90%;

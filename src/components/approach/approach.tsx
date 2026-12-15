@@ -3,172 +3,168 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { APPROACH_INTRO, STEPS } from "./approach-data";
+import { STEP_VH, runProgress, settle, trackPose } from "./track";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
+const pad = (v: number) => String(v).padStart(2, "0");
 
 /**
- * Approach: how Arij works, in five steps. A light section (off-white), so muted text is
- * neutral-600 for AA contrast.
- *
- * A path through the process: one line down the left that fills red as you scroll, with the
- * hollow focus square riding it to the step in focus. Each step's number sits in its card next to
- * the title, big and red: filled once walked, outlined ahead. The step in focus gets a thin accent
- * outline; the others stay plain and a touch soft (globals.css .approach-*). The heading stays pinned
- * on the left on desktop.
- * No JS, no IntersectionObserver or reduced motion: every step simply sharp, stations filled.
+ * Approach: how Arij works, in five steps, as a card track (the Warp Cards principle in our style).
+ * The section is pinned while you scroll past it, and the scroll moves the track sideways: the step
+ * in the middle is flat, sharp and outlined pink; its neighbours slide off to the sides and curl
+ * away, stretched, softened and faintly split pink / violet at their edges (track.ts). It holds on
+ * each step for a moment, then glides on. Each step's number rolls in and its chips come into focus
+ * when it reaches the middle; a "Step 02 / 05" gauge under the heading fills as you go.
+ * Nothing moves on its own: the track follows the scroll, both ways.
+ * Reduced motion, or no JS: not pinned; the steps simply stack, all sharp.
  */
 export function Approach() {
-  const items = useRef<(HTMLLIElement | null)[]>([]);
-  const list = useRef<HTMLDivElement>(null);
-  const fill = useRef<HTMLSpanElement>(null);
-  const [pull, setPull] = useState(false);
+  const n = STEPS.length;
+  const [pinned, setPinned] = useState(false);
   const [active, setActive] = useState(0);
+  const run = useRef<HTMLDivElement>(null);
+  const cards = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => {
-    const reduced =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
-    if (reduced || !("IntersectionObserver" in window)) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
-    setPull(true);
-    // A thin band across the middle of the screen: whichever step crosses it is in focus
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const i = items.current.indexOf(entry.target as HTMLLIElement);
-          if (i >= 0) setActive(i);
-        }
-      },
-      { rootMargin: "-45% 0px -50% 0px" },
-    );
-    for (const el of items.current) if (el) io.observe(el);
-    return () => io.disconnect();
+    setPinned(typeof window.matchMedia === "function" && !reduced);
   }, []);
 
-  // The red fill runs down the path to the station in focus
+  // Pinned: every frame while near the screen, place the cards on the track from the scroll
   useEffect(() => {
-    const paint = () => {
-      const wrap = list.current;
-      const station =
-        items.current[active]?.querySelector<HTMLElement>("[data-station]");
-      if (!wrap || !station || !fill.current) return;
-      const a = wrap.getBoundingClientRect();
-      const b = station.getBoundingClientRect();
-      const y = `${b.top - a.top + b.height / 2}px`;
-      fill.current.style.height = y;
-      // The square rides the end of the fill
-      fill.current.parentElement?.style.setProperty("--fill", y);
+    if (!pinned) return;
+    let disp = 0;
+    let cur = -1;
+    let last = performance.now();
+    let frame = 0;
+    const tick = (now: number) => {
+      frame = requestAnimationFrame(tick);
+      const el = run.current;
+      if (!el) return;
+      const box = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      if (box.top > vh * 1.2 || box.bottom < -vh * 0.2) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const raw = runProgress(box.top, el.offsetHeight, vh) * (n - 1);
+      disp += (settle(raw) - disp) * (1 - Math.exp(-dt * 4)); // a softer follow: smoother moves
+      const near = Math.round(raw);
+      if (near !== cur) {
+        cur = near;
+        setActive(near);
+      }
+      cards.current.forEach((card, k) => {
+        if (!card) return;
+        const p = trackPose(k - disp);
+        card.style.transform =
+          `translate(-50%, -50%) translateX(${p.x.toFixed(2)}%) perspective(1100px) ` +
+          `rotateY(${p.turn.toFixed(2)}deg) scale(${p.scale.toFixed(3)}, ${(p.scale * p.stretch).toFixed(3)})`;
+        card.style.filter =
+          p.blur > 0.05
+            ? `blur(${p.blur}px) drop-shadow(${p.split}px 0 0 rgb(255 0 69 / 0.35)) drop-shadow(${-p.split}px 0 0 rgb(75 4 137 / 0.35))`
+            : "none";
+        card.style.zIndex = String(p.z);
+        card.style.opacity = p.shown ? "1" : "0";
+      });
     };
-    paint();
-    window.addEventListener("resize", paint);
-    return () => window.removeEventListener("resize", paint);
-  }, [active, pull]);
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [pinned, n]);
 
   return (
     <section
       id="approach"
       aria-labelledby="approach-heading"
-      data-pull={pull ? "on" : undefined}
-      className="tone-light relative z-20 scroll-mt-20 bg-neutral-50 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
+      data-pull={pinned ? "on" : undefined}
+      className="tone-light relative z-20 scroll-mt-20 bg-neutral-50 text-neutral-950"
     >
-      <div className="grid gap-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] md:gap-16">
-        {/* Pinned on desktop while the steps scroll past */}
-        <div className="grid content-start gap-3 md:sticky md:top-28 md:self-start">
-          <p className={cn(label, "text-neutral-600")}>How I work</p>
-          <h2
-            id="approach-heading"
-            className="scroll-focus font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
-          >
-            Approach
-          </h2>
-          {/* [DRAFT COPY] */}
-          <p className="max-w-[36ch] text-neutral-600">{APPROACH_INTRO}</p>
-          {/* The focus gauge: where you are in the process, five pills filling to the step in
-              focus with a short glide (decorative: the list itself says it). [DRAFT COPY] label */}
-          <div
-            data-testid="approach-gauge"
-            aria-hidden="true"
-            className="mt-4 grid w-fit gap-2"
-          >
-            <p className={cn(label, "text-neutral-600")}>
-              Step{" "}
-              <span className="approach-gauge-n inline-block overflow-hidden align-bottom text-neutral-950">
-                <span key={active} className="approach-roll inline-block tabular-nums">
-                  {String(active + 1).padStart(2, "0")}
-                </span>
-              </span>{" "}
-              / {String(STEPS.length).padStart(2, "0")}
-            </p>
-            <div className="flex gap-1.5">
-              {STEPS.map((step, i) => (
-                <span
-                  key={step.title}
-                  data-lit={i <= active}
-                  className="approach-pill relative h-[18px] w-2.5 overflow-hidden rounded-[3px] bg-black/15"
-                >
-                  <span className="approach-pill-fill absolute inset-0 bg-brand" />
-                </span>
-              ))}
+      {/* Pinned: a tall run; its inner part sticks to the screen while the track moves */}
+      <div
+        ref={run}
+        data-testid="approach-run"
+        data-pinned={pinned}
+        className="relative"
+        style={pinned ? { height: `${100 + (n - 1) * STEP_VH}vh` } : undefined}
+      >
+        <div
+          className={cn(
+            "grid gap-10 px-4 sm:px-10",
+            pinned ? "sticky top-0 h-svh grid-rows-[auto_1fr] overflow-hidden pt-28 pb-10" : "py-24 sm:py-32",
+          )}
+        >
+          <div className="grid gap-3">
+            <p className={cn(label, "text-neutral-600")}>How I work</p>
+            <h2
+              id="approach-heading"
+              className="scroll-focus font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
+            >
+              Approach
+            </h2>
+            {/* [DRAFT COPY] */}
+            <p className="max-w-[36ch] text-neutral-600">{APPROACH_INTRO}</p>
+            {/* The gauge: where you are in the process (decorative: the list itself says it). [DRAFT COPY] label */}
+            <div data-testid="approach-gauge" aria-hidden="true" className="mt-2 grid w-fit gap-2">
+              <p className={cn(label, "text-neutral-600")}>
+                Step{" "}
+                <span className="approach-gauge-n inline-block overflow-hidden align-bottom text-neutral-950">
+                  <span key={active} className="approach-roll inline-block tabular-nums">
+                    {pad(active + 1)}
+                  </span>
+                </span>{" "}
+                / {pad(n)}
+              </p>
+              <div className="flex gap-1.5">
+                {STEPS.map((step, i) => (
+                  <span
+                    key={step.title}
+                    data-lit={i <= active}
+                    className="approach-pill relative h-[18px] w-2.5 overflow-hidden rounded-[3px] bg-black/15"
+                  >
+                    <span className="approach-pill-fill absolute inset-0 bg-brand" />
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div ref={list} className="relative md:py-[6vh]">
-          {/* The path: a thin line, filling red to the step in focus (decorative; outside the
-              list so the list holds only its steps) */}
-          <span
-            data-testid="approach-path"
-            data-step={pull ? active : undefined}
-            aria-hidden="true"
-            className="approach-path pointer-events-none absolute top-0 bottom-0 left-3 w-px bg-black/15 sm:left-4"
+          {/* The track (pinned) or a simple stack (reduced motion, no JS) */}
+          <ol
+            aria-label="How I work"
+            className={pinned ? "relative min-h-0" : "grid gap-6 md:grid-cols-2 lg:grid-cols-3"}
           >
-            <span
-              ref={fill}
-              className="approach-fill absolute inset-x-0 top-0 bg-brand"
-            />
-            {/* The focus square rides the line to the step in focus */}
-            <span
-              data-testid="approach-marker"
-              className="approach-marker absolute -left-[11px] size-[23px] border-[1.5px] border-brand bg-neutral-50"
-            />
-          </span>
-          <ol aria-label="How I work" className="relative grid gap-8 md:gap-12">
             {STEPS.map((step, i) => (
               <li
                 key={step.title}
                 ref={(el) => {
-                  items.current[i] = el;
+                  cards.current[i] = el;
                 }}
-                data-active={pull ? String(i === active) : undefined}
-                data-passed={pull ? String(i <= active) : undefined}
-                className="approach-step relative pl-9 sm:pl-12"
+                data-active={pinned ? String(i === active) : undefined}
+                className={cn(
+                  "approach-step",
+                  pinned && "absolute top-1/2 left-1/2 w-[min(30rem,84vw)] will-change-transform",
+                )}
               >
-                <div className="approach-card relative grid gap-4 border border-transparent p-5 sm:p-7">
-                  {/* The number sits next to the title: big and red (decorative) */}
+                <div className="approach-card relative grid gap-4 border border-black/15 bg-neutral-50 p-6 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)] sm:p-8">
                   <div className="flex items-start gap-4 sm:gap-6">
+                    {/* The number, big and pink; rolls in when the step reaches the middle (decorative) */}
                     <span
                       data-station=""
                       aria-hidden="true"
                       className="approach-station shrink-0 overflow-hidden font-display text-6xl leading-[0.8] font-extrabold text-brand [font-stretch:75%] sm:text-7xl"
                     >
-                      {/* Rolls up into place when the step comes into focus (globals.css) */}
-                      <span className="approach-roll inline-block">{String(i + 1).padStart(2, "0")}</span>
+                      <span className="approach-roll inline-block">{pad(i + 1)}</span>
                     </span>
-                    <h3 className="pt-1 font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
+                    <h3 className="pt-1 font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-4xl">
                       {step.title}
                     </h3>
                   </div>
-                  <p className="max-w-[48ch] text-lg leading-relaxed text-neutral-950">
-                    {step.line}
-                  </p>
-                  <ul
-                    aria-label="Where this shows up"
-                    className="flex flex-wrap gap-2"
-                  >
+                  <p className="max-w-[48ch] text-lg leading-relaxed text-neutral-950">{step.line}</p>
+                  <ul aria-label="Where this shows up" className="flex flex-wrap gap-2">
                     {step.proof.map((p, k) => (
                       <li
                         key={p}
-                        // Comes into focus one after another when the step does (globals.css)
+                        // Comes into focus one after another when its step reaches the middle (globals.css)
                         style={{ "--i": k } as CSSProperties}
                         className={cn(
                           label,

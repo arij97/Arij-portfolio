@@ -3,7 +3,7 @@
 Living state of the project. **Update it at the end of every major task** (see CLAUDE.md).
 Permanent rules live in CLAUDE.md; this file says where things are and what's next.
 
-_Last updated: 2026-12-15 (intro: "Blurry vision ?" + focus square; stacked work sheets; pink + violet palette)._
+_Last updated: 2026-12-15 (hero keychain, Approach card track, Skills wheel back)._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer. Theme of the whole site: **from blur to focus**.
@@ -13,6 +13,7 @@ Next.js 16 app in `~/Documents/Arij-portfolio`, work branch **V1** (never `main`
 - Next.js 16.5 (App Router), React 19.3, TypeScript 5. Read `node_modules/next/dist/docs/` before Next-specific code (AGENTS.md).
 - Tailwind CSS 4 (`@theme inline` tokens in `src/app/globals.css`), shadcn/Base UI for `ui/button` and `ui/dialog`.
 - `simple-icons` (tool logos), `lucide-react`, `@anthropic-ai/sdk` (assistant API route), `vgpu` / `@vgpu/wgsl` (WebGPU, only in unused intro files).
+- `three` (0.181) + `@types/three`: only the hero keychain, loaded with a dynamic import.
 - Tests: Vitest 5 + Testing Library + jsdom (`vitest.config.ts`, `vitest.setup.ts`). Lint: ESLint 10 with Next config (React compiler rules).
 - Dev server config for Claude's browser pane: `.claude/launch.json` (`portfolio-dev`, port 3000).
 
@@ -20,12 +21,12 @@ Next.js 16 app in `~/Documents/Arij-portfolio`, work branch **V1** (never `main`
 | # | Section | Files | Notes |
 |---|---|---|---|
 | 1 | Intro | `intro/intro.tsx`, `intro/focus-pull.ts` (timings), `intro/pull-clock.ts` | ~3 s, not a gate (no scroll lock, pointer passes through, any scroll/click/touch/key ends it). Opens on a plain cover with "BLURRY / VISION ?" huge, pale and blurred; a decorative `FOCUS 00%` readout counts to 100% as it sharpens (a focus reading, not a loader). Then the pink focus square grows out of the middle: the cover is cut away inside it (clip-path), showing the real hero sharp, until it passes the edges. The hero cards settle inside it (HeroCards reads `pullClock`), logo/nav appear, the card caption rises. No name animation (removed at Arij's request). Reduced motion or a `#link` on arrival: no intro. |
-| 2 | Hero | `hero.tsx`, `hero-cards.tsx`, `hero-focus.tsx` | Order: **card fan** (5 capability cards, pinned and turned by scroll like the old wheel, faint "What I do" behind) → headline "From blur to focus." with a movable focus square (drag/arrows, Esc resets; no agents) → hint → Arij's copy → white pills. |
+| 2 | Hero | `hero.tsx`, `hero-focus.tsx`, `keychain/` | Text on the left (headline with the movable focus square, hint, copy, pills); on the right a three.js keychain (`keychain/keychain.tsx`, scene in `keychain-scene.ts`, maths in `swing.ts`, words in `keychain-data.ts`): metal clip and ring, five tags fanned out (ARIJ, Design Engineer, AI-native, the focus square, FR · EN · AR), facts on their backs. Drops in after the intro, a passing mouse nudges the tags, a tag can be dragged, click / Enter turns it over (real buttons follow the tags). Still at rest. Lazy-loaded; reduced motion = no swing, instant flips; no WebGL = no keychain. Phones: below the text. |
 | 3 | Logo strip | `logos/logo-strip.tsx` | "Worked with" marquee, Pause button. |
 | 4 | Selected work | `work/work-section.tsx`, `work/work-list.tsx`, `work/projects.ts` | A stack of project sheets like folders (reference: wildyriftian.com, principles only). Each sheet: a folder tab ("Work 01"…, side by side), title, tags, short Blur → Focus story, "View case" button, large preview. md+: sheets stick and each slides over the last, tabs forming a row (native sticky, no scroll take-over). Tones take turns white / black / pink (tone-fixed). Top sheet sharp, covered ones soft. Click anywhere (mouse) or the button opens the case-study popover, rendered through a portal. Phones and reduced motion: sheets just follow each other. |
 | 5 | Recommendations | `recommendations/` | Fanned deck of 4 quotes; arrows, keys, swipe. |
-| 6 | Approach | `approach/` | Line fills on scroll, square rides it, big numbers in the cards. Motion (Warp Cards principles, our style): steps tip back, soften and show a faint pink/violet edge split near the top/bottom of the screen, flat and sharp in the middle (scroll-driven CSS, gentler on phones); the number rolls up on focus; chips focus in one by one; a decorative "STEP 02 / 05" gauge with five pink pills under the heading. All off with reduced motion. |
-| 7 | Toolkit (`#skills`) | `skills/skills.tsx`, `skills/skills-data.ts` | Only the "Daily toolkit" yard of 4 boxes now. `AREAS` (capabilities) also feeds the hero cards; `constellation.tsx` draws the card faces. |
+| 6 | Approach | `approach/approach.tsx`, `approach/track.ts`, `approach/approach-data.ts` | A pinned card track (Warp Cards principle, our style): the scroll moves five step cards sideways; the one in the middle is flat, sharp and outlined pink, its neighbours curl away at the sides, stretched, softened and faintly split pink/violet. Holds on each step, then glides. The number rolls in and the chips focus in on arrival; a decorative "STEP 02 / 05" gauge under the heading. Reduced motion / no JS: the steps simply stack. |
+| 7 | Skills (`#skills`) | `skills/skills.tsx`, `skills/skills-data.ts` | Restored as before the cards moved: a pinned wheel of the five capability cards on a large arc (turns with the scroll; drag, click, arrow keys), giant faint title, the active area's details, then the Daily toolkit yard. Pink accent; AI tools box violet `#4b0489` with white text; headings focus in on scroll. |
 | 8 | About | `about/` | Portrait with focus lens, stamp. |
 | 9 | Let's talk | `contact/contact.tsx` | Yellow section (`tone-fixed`, `data-accent`), mailto form on a black card. |
 | 10 | Footer | `contact/site-footer.tsx`, `contact/footer-name.tsx` | Big name rising letter by letter; sitting avatar (`public/work/arij-sitting.png`) sits on "HAMMADI". |
@@ -59,8 +60,8 @@ Next.js 16 app in `~/Documents/Arij-portfolio`, work branch **V1** (never `main`
   - constellation card faces (hero fan).
 
 ## Git and delivery
-- Branch V1. Last commit (2026-12-15): pink/violet palette, 3 s focus-pull intro, motion language, stacked work sheets, plus the hero cards and contrast fixes. Not pushed yet (Arij pushes with GitHub Desktop).
-- **Uncommitted right now:** nothing in `src/`. Kept out of git on purpose: `cv/`, `brand/`; also not committed: `CLAUDE.md`, `docs/HANDOFF.md` (Arij to decide).
+- Branch V1. Last commit (2026-12-15): hero keychain (three.js), Skills wheel restored, Approach card track, Contact square removed; earlier the same day: Approach scroll motion, the Blurry vision intro, the palette and motion language. Not pushed yet (Arij pushes with GitHub Desktop).
+- **Uncommitted right now:** nothing. Kept out of git on purpose: `cv/`, `brand/`.
 - Push with GitHub Desktop (repo `Documents/Arij-portfolio`). The command-line account can't push.
 - Kept out of git on purpose: `cv/` (CV HTML, PDF and portrait) and `brand/` (LinkedIn cover).
 - CV: `cv/cv.html`, exported with Chrome headless:
@@ -68,7 +69,7 @@ Next.js 16 app in `~/Documents/Arij-portfolio`, work branch **V1** (never `main`
 - Published artifact of the site: https://claude.ai/artifact/3qXR5p4nAU8uadCVfxNdjM. It's out of date; the static-export pipeline must be rebuilt before republishing.
 
 ## Pending (most important first)
-1. Push V1 with GitHub Desktop. Decide whether `CLAUDE.md` and `docs/HANDOFF.md` belong in git.
+1. Push V1 with GitHub Desktop.
 2. Intro: check it once by hand with the system's reduced-motion setting on (unit-tested, but the browser pane can't emulate it). axe now passes in both themes apart from item 3.
 3. Toolkit boxes: their spoken name "Open {label}" doesn't contain the visible "{n} tools" (axe label-content-name-mismatch, already there before). Tests at `skills/skills.test.tsx` expect "Open {label}".
 4. CV:
@@ -87,5 +88,7 @@ Next.js 16 app in `~/Documents/Arij-portfolio`, work branch **V1** (never `main`
 ## Unused leftovers (ask Arij before deleting)
 - `src/components/intro/corridor/`, `intro/glass-fractal/`, `intro-state.ts`, `intro-fallback.tsx`, `timeline.ts`, `wipe.ts` (the old spiral wipe) and their tests.
 - `src/components/work/work-path.ts` + its test (the old square that rode the project edges); the `.work-square` CSS rules.
+- `src/components/hero-cards.tsx` + test and `src/components/skills/constellation.tsx` (the hero card fan; Skills has its own wheel again). The intro's card-arrival code (`cardArrival`, `arrivePose` in `intro/focus-pull.ts`) and the `.fan-card` CSS only serve it.
+- The old Approach path CSS (`.approach-fill`, `.approach-marker`, `[data-passed]` stations) in `globals.css`: unused since the card track.
 - `public/glass-fractal/`, `public/work/arij-avatar.png`.
 - `docs/superpowers/` (an old intro spec and plan).
