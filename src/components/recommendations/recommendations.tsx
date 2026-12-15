@@ -232,7 +232,7 @@ function Deck() {
                   type="button"
                   aria-label={name}
                   onClick={() => go(dir)}
-                  className="grid size-11 place-items-center rounded-full border border-white/30 text-foreground transition-colors hover:border-brand hover:bg-brand hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="grid size-11 place-items-center rounded-full border border-white/30 text-foreground transition-colors hover:border-brand-soft hover:bg-brand-soft hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <span aria-hidden="true">{arrow}</span>
                 </button>

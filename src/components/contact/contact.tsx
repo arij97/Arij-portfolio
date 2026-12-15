@@ -25,7 +25,7 @@ const formLabel =
   "font-mono text-xs font-medium tracking-[0.18em] text-neutral-300 uppercase";
 const formFocus =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
-/** Black on #f0251d is 5.0:1 (AA). Focus ring in black so it shows on the accent. */
+/** Black on the pale pink section is 15:1. Focus ring in black so it shows on the pink. */
 const focusRing =
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
@@ -186,7 +186,8 @@ export function Contact({
       <section
         id="contact"
         aria-label="Let's talk"
-        className="tone-fixed sheet-rise relative scroll-mt-20 bg-brand px-4 py-24 text-black sm:px-10 sm:py-32"
+        data-accent=""
+        className="tone-fixed sheet-rise relative scroll-mt-20 bg-[#ffd6dc] px-4 py-24 text-black sm:px-10 sm:py-32"
       >
         <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
           {/* Left: as before */}
@@ -239,7 +240,7 @@ export function Contact({
                   className={cn(
                     focusRing,
                     label,
-                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-brand",
+                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-[#ffd6dc]",
                   )}
                 >
                   <span aria-hidden="true">{copied ? "Copied ✓" : "Copy"}</span>
@@ -260,7 +261,7 @@ export function Contact({
                   download
                   className={cn(
                     focusRing,
-                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-brand",
+                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-[#ffd6dc]",
                   )}
                 >
                   Download CV <span aria-hidden="true">↓</span>
@@ -277,7 +278,7 @@ export function Contact({
             aria-label="Start a conversation"
             data-reveal={formFocus}
             // A black card on the red section, so every field and placeholder passes AA
-            className="form-reveal grid content-start gap-8 self-start rounded-sm bg-neutral-950 p-6 text-white sm:p-8 lg:p-10"
+            className="dark form-reveal grid content-start gap-8 self-start rounded-sm bg-neutral-950 p-6 text-white sm:p-8 lg:p-10"
           >
             <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
               <Field id={id("name")} text="Name">
@@ -336,7 +337,7 @@ export function Contact({
                     errors.consent ? `${id("consent")}-error` : undefined
                   }
                   className={cn(
-                    "mt-0.5 size-6 shrink-0 accent-[#f0251d]",
+                    "mt-0.5 size-6 shrink-0 accent-[#cb7087]",
                     formFocus,
                   )}
                 />

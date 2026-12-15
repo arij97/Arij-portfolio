@@ -174,7 +174,7 @@ export function Intro() {
         );
       // Over the accent section, inverting colours would turn the header cyan (low contrast):
       // switch the logo and nav to plain black there (globals.css [data-header-on]).
-      if (under?.classList.contains("bg-brand"))
+      if (under?.hasAttribute("data-accent"))
         document.documentElement.dataset.headerOn = "accent";
       else delete document.documentElement.dataset.headerOn;
     };

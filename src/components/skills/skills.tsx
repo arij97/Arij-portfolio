@@ -159,7 +159,7 @@ const BOXES: readonly Box[] = [
     key: "ai",
     n: 1,
     label: "AI tools",
-    tone: "bg-brand text-black",
+    tone: "bg-[#8fb3d9] text-black",
     place: "sm:absolute sm:bottom-0 sm:left-[31%] sm:h-60 sm:w-[38%]",
   },
   {
@@ -291,7 +291,7 @@ function Toolkit() {
               <span
                 aria-hidden="true"
                 style={{ "--i": i } as CSSProperties}
-                className="yard-pill absolute right-3 bottom-3 bg-white px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-black uppercase transition-colors group-hover/box:bg-brand group-focus-visible/box:bg-brand"
+                className="yard-pill absolute right-3 bottom-3 bg-white px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.12em] text-black uppercase transition-colors group-hover/box:bg-brand-soft group-focus-visible/box:bg-brand-soft"
               >
                 {open === b.key ? "Open" : "Open +"}
               </span>

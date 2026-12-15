@@ -84,7 +84,7 @@ function Stamp() {
     <div
       data-testid="about-stamp"
       aria-hidden="true"
-      className="about-stamp absolute -top-10 -right-4 grid size-28 place-items-center rounded-full bg-brand text-black sm:-right-8 sm:size-36"
+      className="about-stamp absolute -top-10 -right-4 grid size-28 place-items-center rounded-full bg-brand-soft text-black sm:-right-8 sm:size-36"
     >
       <svg viewBox="0 0 100 100" className="about-stamp-text size-full">
         <defs>

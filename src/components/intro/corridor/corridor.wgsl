@@ -51,8 +51,8 @@ fn noise(p: vec2f) -> f32 {
   let haze = (fog - 0.5) * mix(0.18, 0.06, f) * z;
 
   let bg = vec3f(0.02, 0.0, 0.016);
-  let red = vec3f(0.94, 0.06, 0.07);
-  let deep = vec3f(0.22, 0.0, 0.05);
+  let red = vec3f(0.80, 0.44, 0.53); // dusty pink light (#cb7087)
+  let deep = vec3f(0.20, 0.06, 0.13);
   // Halo: the doorway's light blooming just outside its edge
   let halo = exp(-max(q - 1.0, 0.0) * mix(2.0, 4.0, f)) * 0.4;
   var col = bg;

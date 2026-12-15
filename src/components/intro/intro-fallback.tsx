@@ -12,21 +12,21 @@ export function IntroFallback() {
       className="absolute inset-0 overflow-hidden"
       style={{
         background:
-          "radial-gradient(ellipse 30% 25% at 50% 50%, rgb(70 0 18 / 0.8), rgb(5 0 4) 70%), #050004",
+          "radial-gradient(ellipse 30% 25% at 50% 50%, rgb(60 20 40 / 0.8), rgb(5 0 4) 70%), #050004",
       }}
     >
       {/* The doorway (wide and low; taller on phones), rounded, with its glow */}
       <div
         className="absolute rounded-[38%] top-1/2 left-1/2 h-[16svh] w-[11svh] -translate-x-1/2 -translate-y-1/2 sm:h-[12svh] sm:w-[28svh]"
         style={{
-          background: "#f0101a",
-          boxShadow: "0 0 40px 12px rgb(240 16 26 / 0.6), 0 0 160px 60px rgb(140 0 30 / 0.3)",
+          background: "#cb7087",
+          boxShadow: "0 0 40px 12px rgb(203 112 135 / 0.6), 0 0 160px 60px rgb(120 50 80 / 0.3)",
         }}
       />
       {/* Light pooling on the floor */}
       <div
         className="absolute top-1/2 left-1/2 h-1/2 w-[80vw] -translate-x-1/2"
-        style={{ background: "radial-gradient(ellipse 50% 40% at 50% 0%, rgb(200 0 30 / 0.18), transparent)" }}
+        style={{ background: "radial-gradient(ellipse 50% 40% at 50% 0%, rgb(203 112 135 / 0.18), transparent)" }}
       />
       {/* The figure at the threshold */}
       <div className="absolute bottom-[42svh] left-1/2 h-[3.5svh] -translate-x-1/2 text-[#0b0007] opacity-60 blur-[2px] sm:bottom-[44svh] sm:h-[3svh]">

@@ -6,7 +6,7 @@ const label = "font-mono text-xs tracking-[0.2em] uppercase";
 /**
  * Selected work, ranked (most to least important), all five at once, sized by importance (work-grid.tsx).
  * A light section (off-white): muted text is neutral-600 for AA contrast on white,
- * and the accent appears only as the #1 project's square (small #f0251d text fails on white).
+ * and the accent appears only as the #1 project's square (small accent text is kept off white).
  */
 export function WorkSection() {
   return (

@@ -6,6 +6,8 @@
 
 @theme inline {
   --color-brand: var(--accent-brand);
+  --color-brand-soft: var(--accent-soft);
+  --color-brand-blue: var(--accent-blue);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -51,7 +53,11 @@
 }
 
 :root {
-  --accent-brand: #f0251d;
+  /* Pastel palette (colorhunt cb7087 · edbeca · ffd6dc · fff1e4 + a soft blue). On light
+     surfaces the accent is a deeper rose so thin lines and small marks still pass contrast. */
+  --accent-brand: #a64d66; /* 5.2:1 on the off-white page */
+  --accent-soft: #edbeca; /* fills with black text: 12:1 */
+  --accent-blue: #5b7fa8; /* shapes on light: 4:1 */
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -87,7 +93,9 @@
 }
 
 .dark {
-  --accent-brand: #f0251d;
+  --accent-brand: #cb7087; /* dusty pink, 6.2:1 on black */
+  --accent-soft: #edbeca;
+  --accent-blue: #8fb3d9; /* 9.6:1 on black */
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -254,7 +262,7 @@
   height: 34vmax;
   top: 18%;
   left: -30vmax;
-  background: radial-gradient(closest-side, rgb(240 37 29 / 0.22), transparent);
+  background: radial-gradient(closest-side, rgb(203 112 135 / 0.26), transparent);
   animation: hero-sweep-a 18s ease-in-out infinite alternate;
 }
 .hero-drop::after {
@@ -262,7 +270,7 @@
   height: 24vmax;
   top: 48%;
   right: -24vmax;
-  background: radial-gradient(closest-side, rgb(240 37 29 / 0.12), transparent);
+  background: radial-gradient(closest-side, rgb(143 179 217 / 0.22), transparent);
   animation: hero-sweep-b 24s ease-in-out infinite alternate;
 }
 @keyframes hero-sweep-a {
@@ -678,7 +686,7 @@ html {
 }
 .wcard-ring {
   fill: none;
-  stroke: rgb(240 37 29 / 0.3);
+  stroke: color-mix(in oklab, var(--color-brand) 35%, transparent);
   stroke-dasharray: 1.5 3;
   stroke-width: 0.5;
 }
@@ -700,13 +708,13 @@ html {
   will-change: transform, filter;
 }
 .wcard[data-active="true"] {
-  border-color: rgb(240 37 29 / 0.8);
+  border-color: color-mix(in oklab, var(--color-brand) 80%, transparent);
 }
 .wcard[data-active="true"] .wcard-line {
-  stroke: #f0251d;
+  stroke: var(--color-brand);
 }
 .wcard[data-active="true"] .wcard-star {
-  fill: #f0251d;
+  fill: var(--color-brand);
 }
 @keyframes wheel-panel-in {
   from {
@@ -747,7 +755,7 @@ html {
   opacity: 1;
 }
 .shot-glow {
-  background: radial-gradient(40% 45% at 30% 35%, rgb(240 37 29 / 0.16), transparent 70%);
+  background: radial-gradient(40% 45% at 30% 35%, rgb(203 112 135 / 0.2), transparent 70%);
   animation: shot-glow 9s ease-in-out infinite alternate;
 }
 @keyframes shot-glow {
