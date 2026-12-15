@@ -502,7 +502,7 @@ html[data-landed] .hero-drop {
       neighbours curl away at the sides, softened and faintly split pink / violet.
    2. The roll: a step's big number, and the gauge's number, roll up into place on focus.
    3. The chips come into focus one after another when their step does.
-   4. The gauge's pills fill to the step in focus with a short glide. */
+   4. The gauge: a line that fills pink, the focus square riding its end, in step with the track. */
 @keyframes approach-roll {
   from {
     translate: 0 90%;
@@ -516,13 +516,19 @@ html[data-landed] .hero-drop {
     translate: 0 6px;
   }
 }
-.approach-pill-fill {
-  transform: scaleY(0);
-  transform-origin: 50% 100%;
-  transition: transform var(--dur-reveal) var(--ease-focus);
+/* The gauge's line: the fill and the focus square follow --p (0..1, set from the scroll every
+   frame, so they glide with the track); the steps already reached get pink ticks. */
+.approach-line-fill {
+  width: calc(var(--p, 0) * 100%);
 }
-.approach-pill[data-lit="true"] .approach-pill-fill {
-  transform: scaleY(1);
+.approach-line-square {
+  left: calc(var(--p, 0) * 100%);
+}
+.approach-tick {
+  transition: background-color var(--dur-hover) var(--ease-focus);
+}
+.approach-tick[data-reached="true"] {
+  background-color: var(--color-brand);
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-pull="on"] .approach-step[data-active="true"] .approach-roll,
@@ -535,7 +541,7 @@ html[data-landed] .hero-drop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .approach-pill-fill {
+  .approach-tick {
     transition: none;
   }
 }

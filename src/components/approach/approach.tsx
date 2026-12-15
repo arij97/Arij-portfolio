@@ -24,6 +24,7 @@ export function Approach() {
   const [active, setActive] = useState(0);
   const run = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLLIElement | null)[]>([]);
+  const gauge = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
@@ -54,6 +55,8 @@ export function Approach() {
         cur = near;
         setActive(near);
       }
+      // the gauge's square glides along its line with the track
+      gauge.current?.style.setProperty("--p", (disp / (n - 1)).toFixed(4));
       cards.current.forEach((card, k) => {
         if (!card) return;
         const p = trackPose(k - disp);
@@ -104,7 +107,12 @@ export function Approach() {
             {/* [DRAFT COPY] */}
             <p className="max-w-[36ch] text-neutral-600">{APPROACH_INTRO}</p>
             {/* The gauge: where you are in the process (decorative: the list itself says it). [DRAFT COPY] label */}
-            <div data-testid="approach-gauge" aria-hidden="true" className="mt-2 grid w-fit gap-2">
+            <div
+              data-testid="approach-gauge"
+              aria-hidden="true"
+              // Only with the track: in the plain stack there's nothing to follow
+              className={cn("mt-2 grid w-fit gap-2", !pinned && "hidden")}
+            >
               <p className={cn(label, "text-neutral-600")}>
                 Step{" "}
                 <span className="approach-gauge-n inline-block overflow-hidden align-bottom text-neutral-950">
@@ -114,16 +122,19 @@ export function Approach() {
                 </span>{" "}
                 / {pad(n)}
               </p>
-              <div className="flex gap-1.5">
+              {/* The line: fills pink as the track moves, the hollow focus square riding its end;
+                  a small tick at each step. --p (0..1) is set every frame from the scroll. */}
+              <div ref={gauge} data-testid="approach-line" className="approach-line relative my-2 h-px w-[min(16rem,60vw)] bg-black/15">
+                <span className="approach-line-fill absolute inset-y-0 left-0 bg-brand" />
                 {STEPS.map((step, i) => (
                   <span
                     key={step.title}
-                    data-lit={i <= active}
-                    className="approach-pill relative h-[18px] w-2.5 overflow-hidden rounded-[3px] bg-black/15"
-                  >
-                    <span className="approach-pill-fill absolute inset-0 bg-brand" />
-                  </span>
+                    data-reached={i <= active}
+                    className="approach-tick absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/25"
+                    style={{ left: `${(i / (n - 1)) * 100}%` }}
+                  />
                 ))}
+                <span className="approach-line-square absolute top-1/2 size-[15px] -translate-x-1/2 -translate-y-1/2 border-[1.5px] border-brand bg-neutral-50" />
               </div>
             </div>
           </div>

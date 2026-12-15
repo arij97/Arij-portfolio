@@ -85,18 +85,24 @@ describe("the card track", () => {
     expect(chips.map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
   });
 
-  test("a decorative gauge: 'Step 01 / 05' and five pills, lit up to the step in the middle", () => {
+  test("a decorative gauge: 'Step 01 / 05' over a line with the focus square riding it, a tick per step", () => {
     motion(false);
     render(<Approach />);
     const gauge = screen.getByTestId("approach-gauge");
     expect(gauge).toHaveAttribute("aria-hidden", "true");
+    expect(gauge).not.toHaveClass("hidden");
     expect(gauge.querySelector("p")!.textContent!.replace(/\s+/g, " ").trim()).toBe("Step 01 / 05");
-    expect([...gauge.querySelectorAll(".approach-pill")].map((p) => p.getAttribute("data-lit"))).toEqual([
-      "true",
-      "false",
-      "false",
-      "false",
-      "false",
-    ]);
+    const line = screen.getByTestId("approach-line");
+    expect(line.querySelector(".approach-line-fill")).not.toBeNull();
+    expect(line.querySelector(".approach-line-square")!.className).toContain("border-brand");
+    const ticks = [...line.querySelectorAll<HTMLElement>(".approach-tick")];
+    expect(ticks.map((t) => t.style.left)).toEqual(["0%", "25%", "50%", "75%", "100%"]);
+    expect(ticks.map((t) => t.dataset.reached)).toEqual(["true", "false", "false", "false", "false"]);
+  });
+
+  test("reduced motion: no gauge (nothing to follow in the plain stack)", () => {
+    motion(true);
+    render(<Approach />);
+    expect(screen.getByTestId("approach-gauge")).toHaveClass("hidden");
   });
 });
