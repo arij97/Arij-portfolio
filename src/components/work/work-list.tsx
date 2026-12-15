@@ -1,19 +1,30 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { AskAboutProject } from "./ask-about-project";
 import { PROJECTS, type Project } from "./projects";
-import { pathPoint, type Point } from "./work-path";
 import { WorkShot } from "./work-shot";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const pad3 = (v: number) => String(v).padStart(3, "0");
 
 /** Blur → (Explore →) Focus: the problem in grey, the outcome in full ink. */
-function Story({ project }: { project: Project }) {
+function Story({
+  project,
+  short = false,
+  ink = "text-neutral-950",
+  muted = "text-neutral-600",
+}: {
+  project: Project;
+  /** Only Blur and Focus (the sheets); the case study shows Explore too for featured work */
+  short?: boolean;
+  ink?: string;
+  muted?: string;
+}) {
   const rows: [string, string][] =
-    project.weight === "featured"
+    project.weight === "featured" && !short
       ? [
           ["Blur", project.blur],
           ["Explore", project.explore],
@@ -26,7 +37,7 @@ function Story({ project }: { project: Project }) {
   return (
     <dl className="grid gap-3 sm:grid-cols-[6rem_1fr] sm:gap-x-6">
       {rows.map(([term, text]) => {
-        const tone = term === "Focus" ? "text-neutral-950" : "text-neutral-600";
+        const tone = term === "Focus" ? ink : muted;
         return (
           <div key={term} className="contents">
             <dt className={cn(label, tone, "sm:pt-1")}>{term}</dt>
@@ -136,136 +147,191 @@ function CaseStudy({
   );
 }
 
-/** Card width by importance: the featured projects take more room (one column on phones). */
-const WIDTH: Record<Project["weight"], string> = {
-  featured: "md:w-[68%]",
-  medium: "md:w-[56%]",
-  compact: "md:w-[46%]",
-};
+const pad2 = (v: number) => String(v).padStart(2, "0");
+
+/** Mouse over a sheet: the "View case" label follows the pointer (CSS variables). */
+function follow(e: PointerEvent<HTMLElement>) {
+  if (e.pointerType !== "mouse") return;
+  const r = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--mx", `${(e.clientX - r.left + 14).toFixed(0)}px`);
+  e.currentTarget.style.setProperty("--my", `${(e.clientY - r.top + 14).toFixed(0)}px`);
+}
 
 /**
- * Selected work: the projects stacked down the page from most to least important, alternating
- * sides, with the pink focus square from the hero travelling between them as you scroll (inspired
- * by a scroll-drawn path, but only the square moves: no line). It runs down the outer edge of the
- * project you're reading, then curves across the gap to the next one's opposite edge, never over a
- * card. That project is in focus (sharp preview); the others' previews stay soft.
- * Titles are always sharp. Any card opens its case study in a popover.
- * Reduced motion: the square snaps to the project in view instead of gliding.
+ * The sheets' colours, in turn: white, black, pink (pink leads; text on it is black, 5.3:1).
+ * Fixed tones (.tone-fixed), so the stack reads the same in both themes. Muted text: neutral-600
+ * on white is 7.8:1, neutral-400 on black 8.6:1; on pink everything is black.
+ */
+const TONES = [
+  {
+    sheet: "bg-white text-black",
+    line: "border-black/20",
+    ink: "text-black",
+    muted: "text-neutral-600",
+    button: "border-black hover:bg-black hover:text-white focus-visible:outline-black",
+  },
+  {
+    sheet: "bg-black text-white",
+    line: "border-white/25",
+    ink: "text-white",
+    muted: "text-neutral-400",
+    button: "border-white hover:bg-white hover:text-black focus-visible:outline-white",
+  },
+  {
+    sheet: "bg-[#ff0045] text-black",
+    line: "border-black/30",
+    ink: "text-black",
+    muted: "text-black",
+    button: "border-black hover:bg-black hover:text-[#ff0045] focus-visible:outline-black",
+  },
+] as const;
+
+/**
+ * Selected work as a stack of project sheets, most to least important. Each sheet is a folder:
+ * a tab on top ("Work 01", "Work 02"… side by side), then the project: title, tags, a short
+ * Blur → Focus story, "View case" and a large preview. On wider screens the sheets stick as you
+ * scroll and each new one slides up over the last, so its tab joins the row of tabs above: the
+ * stack is the timeline. Native sticky positioning, so the scroll is never taken over.
+ * Colours take turns: white, black, pink. The sheet on top is sharp; covered ones go soft.
+ * A click anywhere on a sheet (mouse), or its "View case" button, opens the case study popover.
+ * Phones: the sheets simply follow one another. Reduced motion: no sticking (globals.css).
  */
 export function WorkList() {
-  const list = useRef<HTMLOListElement>(null);
   const items = useRef<(HTMLLIElement | null)[]>([]);
-  const square = useRef<HTMLDivElement>(null);
-  const corners = useRef<Point[]>([]);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
   const opener = useRef<HTMLButtonElement | null>(null);
   const [active, setActive] = useState(0);
-  const [still, setStill] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
 
+  // The sheet on top of the stack (on phones: the one crossing the middle of the screen)
   useEffect(() => {
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
-    setStill(reduced);
-  }, []);
-
-  // The corners the square lands on (outer top corner of each card), and the square following the
-  // middle of the screen between them.
-  useLayoutEffect(() => {
     let frame = 0;
-    const measure = () => {
-      // Two points per card: the top and bottom of its outer edge (left edge for cards on the
-      // left, right edge for cards on the right). The list is the cards' offset parent.
-      corners.current = items.current.flatMap((li, i) => {
-        const card = li?.firstElementChild as HTMLElement | null;
-        if (!card) return [];
-        const x = card.offsetLeft + (i % 2 === 0 ? 0 : card.offsetWidth);
-        return [
-          { x, y: card.offsetTop },
-          { x, y: card.offsetTop + card.offsetHeight },
-        ];
-      });
-    };
-    const follow = () => {
+    const update = () => {
       frame = 0;
-      measure(); // five cards: cheap, and never stale after fonts, images or the page resizing
-      const ol = list.current;
-      const sq = square.current;
-      // No layout yet (or none at all, as in tests): nothing to follow
-      if (!ol || !sq || !corners.current.some((c) => c.y > 0)) return;
-      const reading = window.innerHeight * 0.45 - ol.getBoundingClientRect().top;
-      const p = pathPoint(corners.current, reading);
-      const card = Math.floor(p.index / 2);
-      // Reduced motion: it sits on the top corner of the project in view
-      const at = still ? corners.current[card * 2]! : p;
-      sq.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`;
-      setActive(card);
+      const tops = items.current.map((li) => li?.getBoundingClientRect().top ?? 0);
+      // No layout (tests): leave the first one in focus
+      if (tops.every((t) => t === 0)) return;
+      const line = window.innerHeight * 0.45;
+      let top = 0;
+      tops.forEach((t, i) => {
+        if (t <= line) top = i;
+      });
+      setActive(top);
     };
     const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(follow);
+      if (!frame) frame = requestAnimationFrame(update);
     };
-    follow();
+    schedule();
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
-    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
-    if (list.current) watch?.observe(list.current);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
-      watch?.disconnect();
     };
-  }, [still]);
+  }, []);
 
+  const show = (i: number) => {
+    opener.current = buttons.current[i] ?? null;
+    setOpen(i);
+  };
   const close = () => {
     setOpen(null);
     opener.current?.focus();
   };
 
   return (
-    <div data-testid="work-path" data-motion={still ? "still" : "moving"} className="relative">
-      {/* The focus square (decorative): rides the projects' edges as you scroll */}
-      <div
-        ref={square}
-        data-testid="work-square"
-        aria-hidden="true"
-        className="work-square pointer-events-none absolute top-0 left-0 z-10 size-8 border-2 border-brand"
-      />
-      <ol ref={list} aria-label="Projects" className="relative grid gap-20 md:gap-28">
-        {PROJECTS.map((p, i) => (
-          <li
-            key={p.title}
-            ref={(el) => {
-              items.current[i] = el;
-            }}
-            data-active={i === active}
-            className={cn("work-item flex", i % 2 === 0 ? "justify-start" : "justify-end")}
-          >
-            <article className={cn("relative grid w-full gap-4 border border-black/25 p-5 text-neutral-950 sm:p-7", WIDTH[p.weight])}>
-              <div className={cn("flex items-baseline justify-between gap-4", label)}>
-                <span>{pad3(i + 1)}</span>
-                <span className="text-right text-neutral-600">{p.tag}</span>
-              </div>
-              <h3 className="font-display text-2xl leading-tight font-extrabold uppercase [font-stretch:75%] sm:text-3xl">
-                {p.title}
-              </h3>
-              <WorkShot project={p} featured={p.weight === "featured"} className="work-item-shot aspect-[16/9] w-full" />
-              {/* The card opens its case study */}
-              <button
-                type="button"
-                aria-label={`Open case study: ${p.title}`}
-                aria-haspopup="dialog"
-                onClick={(e) => {
-                  opener.current = e.currentTarget;
-                  setOpen(i);
-                }}
-                className="absolute inset-0 focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-neutral-950"
-              />
-            </article>
-          </li>
-        ))}
+    <div data-testid="work-path" className="work-stack relative">
+      <ol aria-label="Projects" className="grid gap-16 pt-10 md:gap-[18vh]">
+        {PROJECTS.map((p, i) => {
+          const t = TONES[i % TONES.length]!;
+          return (
+            <li
+              key={p.title}
+              ref={(el) => {
+                items.current[i] = el;
+              }}
+              data-active={i === active}
+              className="work-item work-sheet"
+              style={{ zIndex: i + 1, "--tab-i": i } as CSSProperties}
+            >
+              {/* Mouse users can click anywhere on the sheet; keyboard and screen readers use the
+                  "View case" button inside, which does the same */}
+              <article
+                onClick={() => show(i)}
+                onPointerMove={follow}
+                className={cn(
+                  "work-sheet-body tone-fixed relative grid cursor-pointer content-start gap-8 border p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:gap-10 lg:p-10",
+                  t.sheet,
+                  t.line,
+                )}
+              >
+                {/* The folder tab (decorative: the number is also in the sheet) */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    label,
+                    "work-tab absolute bottom-full -mb-px flex h-10 items-center gap-2 border border-b-0 px-4 whitespace-nowrap",
+                    t.sheet,
+                    t.line,
+                  )}
+                >
+                  <span className="size-2 shrink-0 bg-current" />
+                  Work {pad2(i + 1)}
+                </span>
+
+                {/* Follows the mouse over the sheet (globals.css .work-cursor). [DRAFT COPY] */}
+                <span
+                  aria-hidden="true"
+                  className={cn(label, "work-cursor flex items-center gap-2 rounded-full bg-brand-soft px-3 py-2 whitespace-nowrap text-black")}
+                >
+                  View case <span>↗</span>
+                </span>
+
+                <div className="grid content-start gap-6">
+                  <div className={cn("flex items-baseline justify-between gap-4", label, t.muted)}>
+                    <span className={t.ink}>{pad3(i + 1)}</span>
+                    <span className="text-right">{p.tag}</span>
+                  </div>
+                  <h3 className="font-display text-4xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-5xl lg:text-6xl">
+                    {p.title}
+                  </h3>
+                  <Story project={p} short ink={t.ink} muted={t.muted} />
+                  <button
+                    ref={(el) => {
+                      buttons.current[i] = el;
+                    }}
+                    type="button"
+                    aria-haspopup="dialog"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      show(i);
+                    }}
+                    className={cn(
+                      label,
+                      "inline-flex min-h-11 w-fit items-center gap-2 rounded-full border px-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-4",
+                      t.button,
+                    )}
+                  >
+                    View case<span className="sr-only">: {p.title}</span>
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                </div>
+                <WorkShot
+                  project={p}
+                  featured={p.weight === "featured"}
+                  className="work-item-shot aspect-[16/10] w-full self-center"
+                />
+              </article>
+            </li>
+          );
+        })}
       </ol>
 
-      {open !== null && <CaseStudy project={PROJECTS[open]!} index={open} onClose={close} />}
+      {/* Rendered at the page level: the section's rise effect (filter, scale) would otherwise
+          trap this full-screen popover inside the section */}
+      {open !== null &&
+        createPortal(<CaseStudy project={PROJECTS[open]!} index={open} onClose={close} />, document.body)}
     </div>
   );
 }

@@ -1,11 +1,12 @@
+import { HeroCards } from "./hero-cards";
 import { HeroFocus } from "@/components/hero-focus";
 
 /** Headline type: big, plain, condensed. */
 const HEADLINE =
   "font-display text-[clamp(4.25rem,17vw,15rem)] leading-[0.86] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
-/** Each pill gets one pastel outline (pink, blue, soft pink); no fill */
-const PILL_STROKES = ["var(--accent-brand)", "var(--accent-blue)", "var(--accent-soft)"];
+/** Each pill gets the pink accent outline; white fill */
+const PILL_STROKES = ["var(--accent-brand)"];
 
 const FACTS = [
   "Design Engineer · ClearCompany",
@@ -25,7 +26,7 @@ export function Hero() {
       id="hero"
       tabIndex={-1}
       aria-label="Hero"
-      className="tone-dark relative z-20 outline-none flex min-h-svh flex-col items-center justify-center bg-black px-4 pt-28 pb-24 text-center sm:px-10"
+      className="tone-dark relative z-20 outline-none flex min-h-svh flex-col items-center justify-center bg-black px-4 pb-24 text-center sm:px-10"
     >
       {/* The page's h1: Arij's name, for screen readers and search (always present, unlike the intro) */}
       <h1 className="sr-only">Arij Ben Hammadi</h1>
@@ -37,6 +38,13 @@ export function Hero() {
         aria-hidden="true"
         className="hero-drop pointer-events-none absolute inset-0 overflow-hidden"
       />
+      {/* What Arij does: five big cards in a fan, at the very top; they turn as you scroll, then the
+          headline and her own words follow (hero-cards.tsx) */}
+      <HeroCards />
+
+      {/* As this part leaves the screen it softens and sinks back while Selected work rises over
+          it (globals.css .hero-exit, .sheet-rise): focus handed on, not cut */}
+      <div className="hero-exit relative flex w-full flex-col items-center">
       <HeroFocus className={HEADLINE} hintId="hero-hint">
         {/* The space keeps "blur to" apart for screen readers */}
         From blur{" "}
@@ -48,7 +56,7 @@ export function Hero() {
       {/* What the square does, said plainly. [DRAFT COPY] */}
       <p id="hero-hint" className="relative mt-5 font-mono text-[11px] tracking-[0.1em] text-muted-foreground uppercase sm:text-[13px] sm:tracking-[0.16em]">
         <span aria-hidden="true" className="mr-2 inline-block size-2 bg-brand align-middle" />
-        Move the red square to blur or focus
+        Move the square to blur or focus
       </p>
 
       {/* Arij's own copy: bigger and easy to read */}
@@ -72,6 +80,8 @@ export function Hero() {
           </li>
         ))}
       </ul>
+      </div>
+
     </section>
   );
 }

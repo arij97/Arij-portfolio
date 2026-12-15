@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { trailAlpha } from "./pixel-math";
 
-const ACCENT = "255, 107, 157"; // hot pink #ff6b9d
+const ACCENT = "255, 0, 69"; // accent red #ff0045
 const LIFE = 650; // ms for a shadow to fade out
 const SPACING = 5; // px between shadow stamps, so fast moves stay smooth
 const MAX_SPOTS = 140;

@@ -8,6 +8,7 @@
   --color-brand: var(--accent-brand);
   --color-brand-soft: var(--accent-soft);
   --color-brand-blue: var(--accent-blue);
+  --color-brand-deep: var(--accent-deep);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -53,12 +54,15 @@
 }
 
 :root {
-  /* Bright pinks + a blue (colorhunt-inspired, vivid). On light surfaces the accent is a deep
-     raspberry so thin lines and small marks still pass contrast. */
-  --accent-brand: #c2185b; /* 5.6:1 on the off-white page */
-  --accent-soft: #ff9ebb; /* fills with black text: 10:1 */
-  --accent-blue: #2f6fc9; /* 4.8:1 on light */
-  --background: oklch(0.985 0 0);
+  /* Black and white, with pink #ff0045 leading and deep violet #4b0489 as a quiet second.
+     Pink on white is 3.9:1: enough for lines, borders, focus rings and large display type (3:1),
+     never small text. Pink fills always carry black text (5.3:1).
+     --accent-deep: violet fills, always with white text (12.5:1), and glows. */
+  --accent-brand: #ff0045; /* pink: lines, marks and large type */
+  --accent-soft: #ff0045; /* pink fills, always with black text: 5.3:1 */
+  --accent-deep: #4b0489; /* violet fills, always with white text: 12.5:1 */
+  --accent-blue: #ff0045; /* legacy name: same as the accent */
+  --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -93,10 +97,13 @@
 }
 
 .dark {
-  --accent-brand: #ff6b9d; /* hot pink, 7.8:1 on black */
-  --accent-soft: #ff9ebb;
-  --accent-blue: #6fb1ff; /* 9.4:1 on black */
-  --background: oklch(0.145 0 0);
+  /* Dark theme: pink is 5.3:1 on black, so it can carry text too. Violet is 1.7:1 on black:
+     never text or lines here, only fills with white text, and glows. */
+  --accent-brand: #ff0045; /* pink: lines and text on black, 5.3:1 */
+  --accent-soft: #ff0045; /* pink fills, always with black text: 5.3:1 */
+  --accent-deep: #4b0489; /* violet fills, always with white text: 12.5:1 */
+  --accent-blue: #ff0045; /* legacy name: same as the accent */
+  --background: oklch(0 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
@@ -167,9 +174,9 @@
 /* Work cards: blur → focus as they scroll into view (set by FocusCard). */
 [data-focus] {
   transition:
-    filter 0.8s ease-out,
-    opacity 0.8s ease-out,
-    translate 0.8s ease-out;
+    filter var(--dur-reveal, 0.6s) var(--ease-focus, ease-out),
+    opacity var(--dur-reveal, 0.6s) var(--ease-focus, ease-out),
+    translate var(--dur-reveal, 0.6s) var(--ease-focus, ease-out);
 }
 [data-focus="out"] {
   filter: blur(4px);
@@ -262,7 +269,7 @@
   height: 34vmax;
   top: 18%;
   left: -30vmax;
-  background: radial-gradient(closest-side, rgb(255 107 157 / 0.4), transparent);
+  background: radial-gradient(closest-side, rgb(255 0 69 / 0.34), transparent);
   animation: hero-sweep-a 18s ease-in-out infinite alternate;
 }
 .hero-drop::after {
@@ -270,7 +277,7 @@
   height: 24vmax;
   top: 48%;
   right: -24vmax;
-  background: radial-gradient(closest-side, rgb(111 177 255 / 0.32), transparent);
+  background: radial-gradient(closest-side, rgb(75 4 137 / 0.22), transparent);
   animation: hero-sweep-b 24s ease-in-out infinite alternate;
 }
 @keyframes hero-sweep-a {
@@ -568,7 +575,8 @@ html[data-landed] .hero-drop {
 
 /* Let's talk: statement words sharpen in one after another (shares the rec-word fade) */
 
-/* Header over the accent section: plain black instead of inverted (cyan would fail contrast) */
+/* Header over the pink accent section: plain black instead of inverted (inverting would give a
+   low-contrast cyan); black on #ff0045 is 5.3:1 */
 html[data-header-on="accent"] .site-header-item {
   mix-blend-mode: normal;
   color: #000;
@@ -582,7 +590,7 @@ html[data-header-on="accent"] .site-header-item button {
 }
 
 /* About me (src/components/about) */
-/* Portrait focus lens: soft black and white outside the red square, sharp colour inside */
+/* Portrait focus lens: soft black and white outside the focus square, sharp colour inside */
 .about-photo[data-lens="on"] .about-photo-base {
   filter: grayscale(1) blur(1.5px);
 }
@@ -659,7 +667,7 @@ html {
   scroll-padding-top: 6rem;
 }
 
-/* Skills wheel (src/components/skills): card faces and the panel coming into focus */
+/* Capability cards (src/components/hero-cards.tsx): card faces and the panel coming into focus */
 .wcard-grid {
   stroke: color-mix(in oklab, var(--color-white) 6%, transparent);
   stroke-width: 0.4;
@@ -686,6 +694,23 @@ html {
 .wcard {
   transition: border-color 0.4s;
   will-change: transform, filter;
+}
+/* Hero card fan: cards slide, tilt and come into focus when you choose one */
+.fan-card {
+  transition:
+    transform 0.6s cubic-bezier(0.22, 0.8, 0.24, 1),
+    filter 0.5s ease,
+    opacity 0.4s ease,
+    border-color 0.4s;
+}
+/* Pinned, the scroll drives the cards every frame: no CSS lag on top */
+[data-pinned="true"] .fan-card {
+  transition: border-color 0.4s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fan-card {
+    transition: none;
+  }
 }
 .wcard[data-active="true"] {
   border-color: color-mix(in oklab, var(--color-brand) 80%, transparent);
@@ -735,7 +760,7 @@ html {
   opacity: 1;
 }
 .shot-glow {
-  background: radial-gradient(40% 45% at 30% 35%, rgb(255 107 157 / 0.26), transparent 70%);
+  background: radial-gradient(40% 45% at 30% 35%, rgb(255 0 69 / 0.18), transparent 70%);
   animation: shot-glow 9s ease-in-out infinite alternate;
 }
 @keyframes shot-glow {
@@ -800,8 +825,8 @@ html {
    back (the intro, the black screenshot frames, the form card on red). */
 html[data-theme="light"] .tone-dark,
 html[data-theme="dark"] .tone-light {
-  --color-white: oklch(0.145 0 0);
-  --color-black: oklch(0.985 0 0);
+  --color-white: oklch(0 0 0);
+  --color-black: oklch(1 0 0);
   --color-neutral-50: oklch(0.145 0 0);
   --color-neutral-100: oklch(0.205 0 0);
   --color-neutral-200: oklch(0.269 0 0);
@@ -816,7 +841,7 @@ html[data-theme="dark"] .tone-light {
 }
 /* Light-designed sections sit on the same black as the rest in the dark theme */
 html[data-theme="dark"] .tone-light {
-  --color-neutral-100: oklch(0.145 0 0);
+  --color-neutral-100: oklch(0 0 0);
 }
 /* Matching tone (and .tone-fixed): the original colours, even inside a swapped wrapper */
 html[data-theme="dark"] .tone-dark,
@@ -1026,50 +1051,9 @@ html.theme-switching * {
   }
 }
 
-/* Hero agents (src/components/hero-focus.tsx): labelled cursors take turns dragging the focus
-   square onto a word. When an agent drags it, the square and the sharp copy glide with it. */
-.hero-selection {
-  border-color: color-mix(in oklab, var(--color-brand-blue) 70%, transparent);
-}
-.hero-selection > span {
-  border-color: var(--color-brand-blue);
-}
-.hero-agent {
-  transition: transform 1s cubic-bezier(0.45, 0, 0.25, 1);
-}
-.hero-agent[data-grab] svg {
-  scale: 0.85;
-}
-.hero-agents {
-  transition: opacity 0.5s ease;
-}
-.hero-agents[data-state="waiting"] {
-  opacity: 0.25;
-}
-.hero-focus.is-gliding .hero-square {
-  transition:
-    transform 1.1s cubic-bezier(0.45, 0, 0.25, 1),
-    width 1.1s cubic-bezier(0.45, 0, 0.25, 1),
-    height 1.1s cubic-bezier(0.45, 0, 0.25, 1);
-}
-.hero-focus.is-gliding .hero-lens {
-  transition:
-    clip-path 1.1s cubic-bezier(0.45, 0, 0.25, 1),
-    opacity 0.3s ease;
-}
-.hero-focus.is-gliding .hero-agent[data-grab] {
-  transition-duration: 1.1s;
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-agent,
-  .hero-focus.is-gliding .hero-square,
-  .hero-focus.is-gliding .hero-lens {
-    transition: none;
-  }
-}
-
-/* Intro (src/components/intro/intro.tsx): misted glass over the real hero. The wiped trail is cut
-   out with the SVG mask #intro-wipe; a fine grain sits on top of a soft tint. */
+/* Intro (src/components/intro/intro.tsx): the focus pull. Misted glass over the real hero, a fine
+   grain on a soft tint. JS moves a left-to-right lens edge through the masks (focus-pull.ts
+   lensMask); these are the first-paint values, so the page is soft before any script runs. */
 .intro-fog {
   --mist: rgb(246 243 240 / 0.42);
   -webkit-backdrop-filter: blur(22px) saturate(1.05);
@@ -1077,22 +1061,168 @@ html.theme-switching * {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
     var(--mist);
-  -webkit-mask: url(#intro-wipe);
-  mask: url(#intro-wipe);
+  -webkit-mask-image: linear-gradient(90deg, transparent -30%, #000 0%);
+  mask-image: linear-gradient(90deg, transparent -30%, #000 0%);
 }
 html[data-theme="dark"] .intro-fog {
   --mist: rgb(14 10 14 / 0.5);
 }
-/* The line, counter and Skip read clearly over the mist */
+/* The name starts blurred and faint, the lens edge not yet on it */
+.intro-name {
+  filter: blur(8px);
+  -webkit-mask-image: linear-gradient(90deg, #000 -30%, rgb(0 0 0 / 0.3) 0%);
+  mask-image: linear-gradient(90deg, #000 -30%, rgb(0 0 0 / 0.3) 0%);
+  will-change: filter, opacity, transform;
+}
+/* The name reads clearly over the mist */
 .intro-line {
   text-shadow:
     0 0 10px var(--background),
     0 0 28px var(--background),
     0 0 60px var(--background);
 }
+/* Until the pull's first frame, the fan, its ghost word and caption wait out of sight under the
+   mist, so they don't jump from settled to scattered when the script starts. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-pull-live]) body:has([data-intro-pull]) [data-testid="hero-cards-run"] :is([role="tablist"], [role="tabpanel"], [data-testid="hero-cards-ghost"]) {
+    opacity: 0;
+  }
+}
+/* Reduced motion: no intro at all, not even for the first paint */
 @media (prefers-reduced-motion: reduce) {
-  /* Reduced motion: the line is simply sharp */
-  .intro-line {
-    filter: none !important;
+  [data-intro-pull] {
+    display: none;
+  }
+}
+
+/* ── Motion language: blur → focus, one system across the page ─────────────────
+   Every new motion uses these: one easing, three speeds, one stagger, one blur, one rise.
+   (Reference principles: choreographed reveals, soft section hand-offs, tactile hover, depth.)
+   Nothing hijacks the scroll; everything below is off with reduced motion. */
+:root {
+  --ease-focus: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur-hover: 0.25s;
+  --dur-reveal: 0.6s;
+  --dur-section: 1.2s;
+  --stagger: 70ms;
+  --blur-soft: 8px;
+  --rise: 24px;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Hero → Selected work: the hero's words soften and sink back as they leave, while the work
+       sheet rises over them (.sheet-rise): focus is handed on, not cut. Scroll-driven, so it
+       follows the scroll both ways. */
+    @keyframes focus-exit {
+      to {
+        filter: blur(var(--blur-soft));
+        opacity: 0.35;
+        scale: 0.97;
+      }
+    }
+    .hero-exit {
+      animation: focus-exit linear both;
+      animation-timeline: view();
+      animation-range: exit 25% exit 100%;
+    }
+    /* Section headings come into focus as they scroll in (and go soft again scrolling back) */
+    @keyframes scroll-focus {
+      from {
+        filter: blur(var(--blur-soft));
+        opacity: 0.25;
+        translate: 0 var(--rise);
+      }
+    }
+    .scroll-focus {
+      animation: scroll-focus linear both;
+      animation-timeline: view();
+      animation-range: entry 10% cover 30%;
+    }
+  }
+}
+
+/* Hero cards feel physical: the card in the middle tilts toward the pointer with a soft light
+   sheen (hero-cards.tsx sets --sx, --sy, --sheen); a side card lifts a little under the pointer. */
+.fan-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(55% 45% at var(--sx, 50%) var(--sy, 0%), rgb(255 255 255 / 0.32), transparent 70%);
+  opacity: var(--sheen, 0);
+  transition: opacity var(--dur-hover) var(--ease-focus);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .fan-card {
+    transition-property: transform, filter, opacity, border-color, translate;
+  }
+  [data-pinned="true"] .fan-card {
+    transition: border-color 0.4s, translate var(--dur-hover) var(--ease-focus);
+  }
+  .fan-card[data-active="false"]:hover {
+    translate: 0 -10px;
+  }
+}
+
+/* Selected work: a stack of project sheets (work-list.tsx). Each sheet has a folder tab; on wider
+   screens the sheets stick and each new one slides up over the last, its tab joining the row above.
+   Tabs sit side by side (--tab-i). The sheet on top is sharp; covered ones go soft. */
+.work-stack {
+  --tab-h: 2.5rem;
+  --sheet-top: calc(5.5rem + var(--tab-h));
+}
+.work-tab {
+  left: 0;
+}
+.work-sheet-body {
+  box-shadow: 0 -18px 40px -28px rgb(0 0 0 / 0.45);
+}
+@media (min-width: 768px) {
+  .work-tab {
+    left: calc(var(--tab-i, 0) * 19%);
+    width: 18%;
+  }
+}
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .work-sheet {
+    position: sticky;
+    top: var(--sheet-top);
+  }
+  .work-sheet-body {
+    min-height: calc(100svh - var(--sheet-top) - 1.5rem);
+    align-content: center;
+  }
+}
+/* "View case" follows the mouse over a sheet (mouse only) */
+.work-cursor {
+  display: none;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .work-item-shot {
+    transition:
+      filter 0.45s ease,
+      scale var(--dur-reveal) var(--ease-focus);
+  }
+  .work-sheet-body:hover .work-item-shot {
+    scale: 1.02;
+  }
+  .work-cursor {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 5;
+    pointer-events: none;
+    translate: var(--mx, 0) var(--my, 0);
+    opacity: 0;
+    scale: 0.8;
+    transition:
+      opacity var(--dur-hover) var(--ease-focus),
+      scale var(--dur-hover) var(--ease-focus);
+  }
+  .work-sheet-body:hover .work-cursor {
+    opacity: 1;
+    scale: 1;
   }
 }

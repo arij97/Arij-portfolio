@@ -30,7 +30,7 @@ test("no avatar in this section any more", () => {
   expect(screen.queryByTestId("work-avatar")).toBeNull();
 });
 
-describe("projects down the page, with the focus square travelling between them", () => {
+describe("a stack of project sheets, like folders", () => {
   test("each project is a level-3 heading in ranked order, with one screenshot slot", () => {
     render(<WorkSection />);
     expect(within(list()).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
@@ -39,20 +39,27 @@ describe("projects down the page, with the focus square travelling between them"
     expect(within(list()).getAllByTestId("work-preview")).toHaveLength(PROJECTS.length);
   });
 
-  test("the list holds only the projects; the square is decorative and sits outside it", () => {
+  test("each sheet has a decorative folder tab, numbered, side by side; the list holds only projects", () => {
     render(<WorkSection />);
     expect(cards().every((c) => c.tagName === "LI")).toBe(true);
-    const square = screen.getByTestId("work-square");
-    expect(square).toHaveAttribute("aria-hidden", "true");
-    expect(list().contains(square)).toBe(false);
+    const tabs = [...document.querySelectorAll(".work-tab")];
+    expect(tabs.map((t) => t.textContent)).toEqual(PROJECTS.map((_, i) => `Work 0${i + 1}`));
+    tabs.forEach((t) => expect(t).toHaveAttribute("aria-hidden", "true"));
+    expect(cards().map((c) => c.style.getPropertyValue("--tab-i"))).toEqual(["0", "1", "2", "3", "4"]);
   });
 
-  test("they alternate sides, and the featured ones take more room", () => {
+  test("later sheets stack on top of earlier ones", () => {
     render(<WorkSection />);
-    expect(cards().map((c) => c.className.includes("justify-end"))).toEqual([false, true, false, true, false]);
-    const width = (i: number) => (cards()[i]!.firstElementChild as HTMLElement).className;
-    expect(width(0)).toContain("md:w-[68%]");
-    expect(width(4)).toContain("md:w-[46%]");
+    expect(cards().map((c) => Number(c.style.zIndex))).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  test("colours take turns: white, black, pink (black text on pink), the same in both themes", () => {
+    render(<WorkSection />);
+    const sheet = (i: number) => cards()[i]!.firstElementChild as HTMLElement;
+    expect(sheet(0)).toHaveClass("bg-white", "text-black", "tone-fixed");
+    expect(sheet(1)).toHaveClass("bg-black", "text-white");
+    expect(sheet(2)).toHaveClass("bg-[#ff0045]", "text-black");
+    expect(sheet(3)).toHaveClass("bg-white");
   });
 
   test("the first project starts in focus", () => {
@@ -60,10 +67,21 @@ describe("projects down the page, with the focus square travelling between them"
     expect(cards().map((c) => c.dataset.active)).toEqual(["true", "false", "false", "false", "false"]);
   });
 
-  test("reduced motion: the square snaps instead of gliding", () => {
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+  test("each sheet tells its short Blur → Focus story", () => {
     render(<WorkSection />);
-    expect(screen.getByTestId("work-path")).toHaveAttribute("data-motion", "still");
+    const first = within(cards()[0]!);
+    expect(first.getByText(PROJECTS[0]!.blur)).toBeInTheDocument();
+    expect(first.getByText(PROJECTS[0]!.focus)).toBeInTheDocument();
+    expect(first.queryByText(PROJECTS[0]!.explore)).toBeNull(); // Explore lives in the case study
+  });
+
+  test("a decorative View case label for the mouse; the real control has its visible text in its name", () => {
+    render(<WorkSection />);
+    const labels = document.querySelectorAll(".work-cursor");
+    expect(labels).toHaveLength(PROJECTS.length);
+    labels.forEach((l) => expect(l).toHaveAttribute("aria-hidden", "true"));
+    const button = screen.getByRole("button", { name: `View case: ${PROJECTS[0]!.title}` });
+    expect(button.className).toContain("min-h-11");
   });
 });
 
@@ -71,7 +89,7 @@ describe("the case study popover", () => {
   const open = async (i: number) => {
     const user = userEvent.setup();
     render(<WorkSection />);
-    const button = screen.getByRole("button", { name: `Open case study: ${PROJECTS[i]!.title}` });
+    const button = screen.getByRole("button", { name: `View case: ${PROJECTS[i]!.title}` });
     await user.click(button);
     return { user, button };
   };

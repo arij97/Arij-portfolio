@@ -1,169 +1,100 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SiteLogo } from "@/components/site-logo";
 import { SiteNav } from "@/components/site-nav";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import {
-  CENTER,
-  ENTER_DURATION,
-  INTRO_DURATION,
-  PATH,
-  REDUCED_HOLD,
-  brushWidth,
-  fitComp,
-  formatPercent,
-  heroLands,
-  lineBlur,
-  loaderPercent,
-  logoVisible,
-  outroFrame,
-  wipeShown,
-} from "./wipe";
-
-const small = "font-mono text-xs tracking-[0.3em] uppercase";
+import { PULL_DURATION, lensMask, pullFrame } from "./focus-pull";
+import { pullClock } from "./pull-clock";
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**
- * intro   — the page sits behind misted glass; a clear trail wipes a spiral, the counter runs
- * leaving — 100% (or Skip / Esc): the clear patch grows over the whole screen
- * gone    — the intro is removed for good; scrolling back up stops at the hero
+ * pull — the focus pull plays over the real hero (about three seconds)
+ * gone — the intro is removed for good
  */
-type Phase = "intro" | "leaving" | "gone";
+type Phase = "pull" | "gone";
+
+/** Any of these ends the intro at once: the visitor wants the page, not the show. */
+const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
 
 /**
- * Top of the home page: "Your vision is blurry?" The real hero sits behind misted glass (a blurred,
- * tinted, grainy layer over it). A clear trail, led by the pink focus square from the hero, wipes a
- * spiral through the mist while the counter runs to 100%; then the clear patch grows over the whole
- * screen and you're in, sharp. The mist is cut with an SVG mask (the trail is a stroked path,
- * dashed to show only what's wiped). It's a gate, not a scroll: the page can't scroll meanwhile.
- * Reduced motion: no wipe; the line shows for a moment, then the mist simply goes.
+ * Top of the home page: from blur to focus, in about three seconds (timings in focus-pull.ts).
+ * The first paint is already soft: the real hero sits behind misted glass and Arij's name is
+ * blurred in the middle. A focus lens sweeps left to right, first over the name, then over the
+ * mist, while the hero cards settle into their fan (hero-cards.tsx reads the shared pullClock).
+ * The name lifts away, the logo and nav appear, and the middle card's caption rises.
+ * Not a gate: there's no counter and no scroll lock, the overlay ignores the pointer, and any
+ * scroll, click, touch or key (Esc included) jumps straight to the end. Decorative: screen
+ * readers get the hero's own h1. Reduced motion, or arriving on a #link: no intro at all.
  */
 export function Intro() {
-  const [phase, setPhase] = useState<Phase>("intro");
-  const [percent, setPercent] = useState(0);
+  const [phase, setPhase] = useState<Phase>("pull");
   const [logoReached, setLogoReached] = useState(false);
   const showLogo = logoReached || phase === "gone";
   const fog = useRef<HTMLDivElement>(null);
-  const trail = useRef<SVGGElement>(null);
-  const stroke = useRef<SVGPathElement>(null);
-  const square = useRef<HTMLDivElement>(null);
-  const copy = useRef<HTMLDivElement>(null);
-  const line = useRef<HTMLParagraphElement>(null);
+  const name = useRef<HTMLDivElement>(null);
   const band = useRef<HTMLDivElement>(null);
-  const shown = useRef(0);
 
-  /** Draws the wiped trail (shown 0..1) and the clear patch's growth (expand ≥ 1). */
-  const draw = useCallback((wiped: number, expand: number) => {
-    const g = trail.current;
-    const path = stroke.current;
-    if (!g || !path) return;
-    const f = fitComp(window.innerWidth, window.innerHeight);
-    const length = typeof path.getTotalLength === "function" ? path.getTotalLength() : 2600;
-    const drawn = wiped * length;
-    g.setAttribute(
-      "transform",
-      `translate(${f.ox} ${f.oy}) scale(${f.s}) translate(${CENTER.x} ${CENTER.y}) scale(${expand}) translate(${-CENTER.x} ${-CENTER.y})`,
-    );
-    path.style.strokeWidth = drawn > 0.5 ? String(brushWidth(wiped)) : "0";
-    path.style.strokeDasharray = `${drawn} ${length + 1}`;
-    // The focus square rides the head of the trail
-    const sq = square.current;
-    if (sq && typeof path.getPointAtLength === "function") {
-      const p = path.getPointAtLength(drawn);
-      sq.style.transform = `translate(${f.ox + p.x * f.s}px, ${f.oy + p.y * f.s}px) translate(-50%, -50%)`;
-      if (wiped > 0) sq.style.opacity = "1";
+  // The pull: every frame writes the lens, blur and lift through refs.
+  useEffect(() => {
+    if (phase !== "pull") return;
+    if (prefersReducedMotion() || window.location.hash) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
+      setPhase("gone");
+      return;
     }
-  }, []);
-
-  /** 100%, Skip and Esc all lead here. */
-  const go = useCallback(() => {
-    if (phase !== "intro") return;
-    setPhase(prefersReducedMotion() ? "gone" : "leaving");
-  }, [phase]);
-
-  // The wipe, and the counter with it; at 100% it goes straight in.
-  useEffect(() => {
-    if (phase !== "intro") return;
-    const reduced = prefersReducedMotion();
+    const root = document.documentElement;
     const start = performance.now();
+    pullClock.start(start);
+    root.dataset.pullLive = "";
     let frame = 0;
-    const tick = () => {
-      const t = (performance.now() - start) / 1000;
-      shown.current = wipeShown(t);
-      draw(shown.current, 1);
-      line.current?.style.setProperty("--line-blur", `${lineBlur(shown.current)}px`);
-      setPercent(loaderPercent(t));
-      frame = requestAnimationFrame(tick);
-    };
-    if (!reduced) frame = requestAnimationFrame(tick);
-    const done = window.setTimeout(() => {
-      setPercent(100);
-      go();
-    }, (reduced ? REDUCED_HOLD : INTRO_DURATION) * 1000);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(done);
-    };
-  }, [phase, go, draw]);
-
-  // Handoff: the square and copy go, the clear patch grows over the screen.
-  useEffect(() => {
-    if (phase !== "leaving") return;
-    const start = performance.now();
-    let frame = 0;
-    const tick = () => {
-      const elapsed = (performance.now() - start) / 1000;
-      const o = outroFrame(elapsed);
-      // Skipped part-way: the trail finishes as the patch grows
-      draw(Math.max(shown.current, Math.min(1, elapsed / (ENTER_DURATION * 0.3))), o.expand);
-      if (square.current) square.current.style.opacity = String(o.square);
-      if (copy.current) copy.current.style.opacity = String(o.copy);
-      if (fog.current) fog.current.style.opacity = String(o.mist);
-      if (heroLands(elapsed)) document.documentElement.dataset.landed = "";
-      setLogoReached(logoVisible(elapsed));
+    let logo = false;
+    const end = () => setPhase("gone");
+    const tick = (now: number) => {
+      const f = pullFrame(Math.max(0, (now - start) / 1000));
+      const n = name.current;
+      if (n) {
+        const mask = lensMask(f.nameLens, "#000", "rgb(0 0 0 / 0.3)");
+        n.style.maskImage = mask;
+        n.style.webkitMaskImage = mask;
+        n.style.filter = f.nameBlur > 0 ? `blur(${f.nameBlur}px)` : "none";
+        n.style.opacity = String(1 - f.nameOut);
+        n.style.transform = `translateY(${(-f.nameOut * 2.5).toFixed(3)}rem)`;
+      }
+      const m = fog.current;
+      if (m) {
+        const mask = lensMask(f.mistLens, "transparent", "#000");
+        m.style.maskImage = mask;
+        m.style.webkitMaskImage = mask;
+      }
+      if (f.landed) root.dataset.landed = "";
+      if (f.logo && !logo) {
+        logo = true;
+        setLogoReached(true);
+      }
+      if (f.done) return end();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    const done = window.setTimeout(() => setPhase("gone"), ENTER_DURATION * 1000);
+    // Nothing can stay stuck: the intro ends on time even if frames stall
+    const timeout = window.setTimeout(end, (PULL_DURATION + 0.4) * 1000);
+    SKIP_EVENTS.forEach((type) => window.addEventListener(type, end, { passive: true }));
     return () => {
       cancelAnimationFrame(frame);
-      window.clearTimeout(done);
+      window.clearTimeout(timeout);
+      SKIP_EVENTS.forEach((type) => window.removeEventListener(type, end));
+      pullClock.stop();
+      delete root.dataset.pullLive;
     };
-  }, [phase, draw]);
+  }, [phase]);
 
-  // Gone: land at the top, hand focus to the hero.
+  // Gone: the hero's own arrival plays (or has played), the header shows.
   useEffect(() => {
     if (phase !== "gone") return;
-    // Lets the hero play its own arrival (its accent shadow settles in)
     document.documentElement.dataset.landed = "";
-    window.scrollTo?.(0, 0);
-    document.getElementById("hero")?.focus({ preventScroll: true });
   }, [phase]);
-
-  // No scrolling while the intro shows, and always start at the top: on reload the browser
-  // would otherwise put back the old scroll position.
-  useEffect(() => {
-    if (phase === "gone") return;
-    const root = document.documentElement;
-    if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-    window.scrollTo?.(0, 0);
-    root.style.overflow = "hidden";
-    return () => {
-      root.style.overflow = "";
-    };
-  }, [phase]);
-
-  // Esc skips straight in while the intro shows.
-  useEffect(() => {
-    if (phase !== "intro") return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && go();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [phase, go]);
 
   // Header band takes the colour of the section under it, so content dissolves into it.
   useEffect(() => {
@@ -232,83 +163,31 @@ export function Intro() {
       <SiteNav visible={showLogo} />
 
       {phase !== "gone" && (
-        <section aria-label="Introduction" className="fixed inset-0 z-40 overflow-hidden text-foreground">
-          {/* The mask that cuts the wiped trail out of the mist (white = mist, black = clear) */}
-          <svg aria-hidden="true" width="0" height="0" className="absolute">
-            <defs>
-              <filter id="intro-soft" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="10" />
-              </filter>
-              <mask id="intro-wipe" maskUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000">
-                <rect x="-20000" y="-20000" width="40000" height="40000" fill="white" />
-                <g ref={trail}>
-                  <path
-                    ref={stroke}
-                    d={PATH}
-                    fill="none"
-                    stroke="black"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={0}
-                    filter="url(#intro-soft)"
-                  />
-                </g>
-              </mask>
-            </defs>
-          </svg>
+        // Decorative and see-through to the pointer: the page under it works from the start
+        <div
+          data-intro-pull=""
+          data-testid="intro"
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 overflow-hidden text-foreground"
+        >
+          {/* Misted glass over the real hero; the lens clears it left to right */}
+          <div ref={fog} data-testid="intro-scene" className="intro-fog absolute inset-0" />
 
-          {/* Misted glass over the real hero (decorative) */}
-          <div ref={fog} data-testid="intro-scene" aria-hidden="true" className="intro-fog absolute inset-0" />
-
-          {/* The pink focus square leads the trail (decorative) */}
+          {/* Arij's name, blurred at first; the lens sharpens it, then it lifts away */}
           <div
-            ref={square}
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-0 size-6 border-2 border-brand opacity-0"
-          />
-
-          <div ref={copy}>
-            {/* [DRAFT COPY] */}
-            {/* Two lines, in the middle; blurry at first, sharpening as the wipe passes */}
-            <p
-              ref={line}
-              className="intro-line absolute inset-x-4 top-1/2 -translate-y-1/2 text-center font-display text-6xl leading-[0.88] font-extrabold uppercase [font-stretch:75%] sm:text-8xl"
-              style={{ filter: "blur(var(--line-blur, 8px))" }}
-            >
-              <span className="block">Your vision</span> <span className="block">is blurry?</span>
+            ref={name}
+            data-testid="intro-name"
+            className="intro-name absolute inset-x-4 top-1/2 -translate-y-1/2 text-center"
+          >
+            <p className="intro-line font-display text-6xl leading-[0.88] font-extrabold uppercase [font-stretch:75%] sm:text-8xl">
+              <span className="block">Arij</span> <span className="block">Ben Hammadi</span>
             </p>
-            <div className="absolute inset-x-4 bottom-8 flex justify-center">
-              <div
-                role="progressbar"
-                aria-label="Loading"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={percent}
-                className="intro-line flex min-h-11 items-center font-mono text-lg tracking-[-0.03em] tabular-nums sm:text-2xl"
-              >
-                <span aria-hidden>[</span>
-                <span aria-hidden className="inline-block w-[3.35em] text-center">
-                  {formatPercent(percent)}
-                </span>
-                <span aria-hidden>]</span>
-              </div>
-            </div>
+            {/* [DRAFT COPY] */}
+            <p className="intro-line mt-5 font-mono text-xs tracking-[0.3em] uppercase sm:text-sm">
+              Design Engineer
+            </p>
           </div>
-
-          {phase === "intro" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={cn(
-                small,
-                "intro-line absolute right-4 bottom-24 tracking-[0.2em] text-foreground hover:bg-foreground/10 sm:bottom-8",
-              )}
-              onClick={go}
-            >
-              Skip intro
-            </Button>
-          )}
-        </section>
+        </div>
       )}
     </>
   );

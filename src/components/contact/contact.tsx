@@ -25,7 +25,7 @@ const formLabel =
   "font-mono text-xs font-medium tracking-[0.18em] text-neutral-300 uppercase";
 const formFocus =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
-/** Black on the pink section is 11.8:1. Focus ring in black so it shows on the pink. */
+/** Black on the pink section is 5.3:1. Focus ring in black so it shows on the pink. */
 const focusRing =
   "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
@@ -73,14 +73,15 @@ export function buildMailto(fields: {
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Errors = Partial<Record<"email" | "message" | "consent", string>>;
 
-/** Error on the black card: accent text (5.0:1) with a square marker, so it isn't colour alone */
+/** Error on the black card: red text (5.3:1, in both themes) with a square marker,
+ *  so it isn't colour alone */
 function FieldError({ id, children }: { id: string; children: string }) {
   return (
     <p
       id={id}
-      className="flex items-center gap-2 text-sm font-medium text-brand"
+      className="flex items-center gap-2 text-sm font-medium text-[#ff0045]"
     >
-      <span aria-hidden="true" className="size-2 shrink-0 bg-brand" />
+      <span aria-hidden="true" className="size-2 shrink-0 bg-[#ff0045]" />
       {children}
     </p>
   );
@@ -120,7 +121,7 @@ const input = cn(
 /**
  * Let's talk: the close. On the accent, it rises like a sheet as you scroll (globals.css
  * .sheet-rise). Text motion (text-motion.tsx): the statement's words slide up from a mask and a
- * black focus square snaps around "focus."; the small labels decode; the email types itself out;
+ * a focus square (in the text colour) snaps around "focus."; the small labels decode; the email types itself out;
  * the link underlines draw in; the form's fields fade up one after another. Email (with copy), LinkedIn,
  * Behance; Download CV and availability appear once Arij provides them. On the right, a form that
  * opens the visitor's own email app with everything filled in; nothing is sent anywhere else.
@@ -187,7 +188,7 @@ export function Contact({
         id="contact"
         aria-label="Let's talk"
         data-accent=""
-        className="tone-fixed sheet-rise relative scroll-mt-20 bg-[#ffb3c9] px-4 py-24 text-black sm:px-10 sm:py-32"
+        className="tone-fixed sheet-rise relative scroll-mt-20 bg-[#ff0045] px-4 py-24 text-black sm:px-10 sm:py-32"
       >
         <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
           {/* Left: as before */}
@@ -240,7 +241,7 @@ export function Contact({
                   className={cn(
                     focusRing,
                     label,
-                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-[#ffb3c9]",
+                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-[#ff0045]",
                   )}
                 >
                   <span aria-hidden="true">{copied ? "Copied ✓" : "Copy"}</span>
@@ -261,7 +262,7 @@ export function Contact({
                   download
                   className={cn(
                     focusRing,
-                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-[#ffb3c9]",
+                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-[#ff0045]",
                   )}
                 >
                   Download CV <span aria-hidden="true">↓</span>
@@ -277,7 +278,7 @@ export function Contact({
             onSubmit={submit}
             aria-label="Start a conversation"
             data-reveal={formFocus}
-            // A black card on the red section, so every field and placeholder passes AA
+            // A black card on the pink section, so every field and placeholder passes AA
             className="dark form-reveal grid content-start gap-8 self-start rounded-sm bg-neutral-950 p-6 text-white sm:p-8 lg:p-10"
           >
             <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
@@ -337,7 +338,7 @@ export function Contact({
                     errors.consent ? `${id("consent")}-error` : undefined
                   }
                   className={cn(
-                    "mt-0.5 size-6 shrink-0 accent-[#ff6b9d]",
+                    "mt-0.5 size-6 shrink-0 accent-black",
                     formFocus,
                   )}
                 />
@@ -360,7 +361,7 @@ export function Contact({
               Start the conversation
               <span
                 aria-hidden="true"
-                className="grid h-10 w-12 place-items-center rounded-full bg-brand text-lg text-black transition-transform group-hover/go:translate-x-0.5"
+                className="grid h-10 w-12 place-items-center rounded-full bg-[#ff0045] text-lg text-black transition-transform group-hover/go:translate-x-0.5"
               >
                 →
               </span>

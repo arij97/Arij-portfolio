@@ -77,7 +77,7 @@ export function Approach() {
           <p className={cn(label, "text-neutral-600")}>How I work</p>
           <h2
             id="approach-heading"
-            className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
+            className="scroll-focus font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
           >
             Approach
           </h2>

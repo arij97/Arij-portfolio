@@ -13,13 +13,14 @@ export function WorkSection() {
     <section
       id="work"
       aria-labelledby="work-heading"
-      className="tone-light relative z-20 scroll-mt-20 bg-neutral-50 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
+      // Rises over the hero like the later sheets (globals.css .sheet-rise)
+      className="tone-light sheet-rise relative z-20 scroll-mt-20 bg-neutral-50 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
     >
       <div className="mb-12 grid gap-3">
         <p className={cn(label, "text-neutral-600")}>Work</p>
         <h2
           id="work-heading"
-          className="font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
+          className="scroll-focus font-display text-5xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-7xl"
         >
           Selected work
         </h2>

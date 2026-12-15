@@ -11,7 +11,7 @@ describe("Let's talk", () => {
   test("the #contact section the nav links to, on pink with black text, rising like a sheet", () => {
     render(<Contact />);
     expect(section()).toHaveAttribute("id", "contact");
-    expect(section()).toHaveClass("bg-[#ffb3c9]", "text-black", "sheet-rise");
+    expect(section()).toHaveClass("bg-[#ff0045]", "text-black", "sheet-rise");
     // Marked as the accent surface, so the header switches to plain black over it
     expect(section()).toHaveAttribute("data-accent");
   });

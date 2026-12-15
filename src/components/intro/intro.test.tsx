@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Intro } from "./intro";
-import { ENTER_DURATION, INTRO_DURATION, REDUCED_HOLD } from "./wipe";
+import { PULL_DURATION } from "./focus-pull";
+import { pullClock } from "./pull-clock";
 
 let reducedMotion = false;
 
@@ -13,18 +14,16 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
-  document.documentElement.style.overflow = "";
   delete document.documentElement.dataset.landed;
+  window.history.replaceState(null, "", "/");
 });
 
 const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000 + 20));
-const intro = () => screen.queryByRole("region", { name: "Introduction" });
-/** The wipe runs to 100%, then the handoff plays: each stage starts after the last renders. */
-const landAll = () => {
-  wait(INTRO_DURATION);
-  wait(ENTER_DURATION);
-};
-const loader = () => screen.queryByRole("progressbar", { name: "Loading" });
+const intro = () => screen.queryByTestId("intro");
+/** Long enough for the pull to end on its own, even if no frame ever ran */
+const landAll = () => wait(PULL_DURATION + 0.5);
+const nameText = () =>
+  screen.queryByText((_, el) => el?.tagName === "P" && el.textContent === "Arij Ben Hammadi");
 
 /** The hero the visitor lands on (rendered by the page, outside Intro). */
 function WithHero() {
@@ -36,119 +35,77 @@ function WithHero() {
   );
 }
 
-test("asks the question over misted glass; the page's h1 lives in the hero", () => {
+test("Arij's name over misted glass, all decorative: the page's h1 lives in the hero", () => {
   render(<Intro />);
-  expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Your vision is blurry?")).toBeInTheDocument();
+  expect(nameText()).toBeInTheDocument();
+  expect(intro()).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
-  expect(screen.getByTestId("intro-scene")).toHaveAttribute("aria-hidden", "true");
-});
-
-test("the mist is cut by a mask, and nothing behind it is a picture", () => {
-  render(<Intro />);
-  expect(document.getElementById("intro-wipe")?.tagName.toLowerCase()).toBe("mask");
   expect(document.querySelector("img")).toBeNull();
 });
 
-test("once in, a Skip to content link leads keyboard users past the nav (WCAG 2.4.1)", () => {
+test("no preloader: no counter, no progress bar, no Skip button", () => {
+  render(<Intro />);
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByText(/%/)).toBeNull();
+  expect(screen.queryByRole("button", { name: /skip/i, hidden: true })).toBeNull();
+});
+
+test("not a gate: the page scrolls and takes clicks from the start", () => {
   render(<WithHero />);
+  expect(document.documentElement.style.overflow).toBe("");
+  expect(intro()!.className).toContain("pointer-events-none");
+});
+
+test("ends on its own in about two seconds: removed, hero landed, logo and Skip to content shown", () => {
+  render(<WithHero />);
+  expect(screen.queryByRole("link", { name: "Arij Ben Hammadi, home" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Skip to content" })).toBeNull();
   landAll();
+  expect(intro()).toBeNull();
+  expect(document.documentElement).toHaveAttribute("data-landed");
+  expect(screen.getByRole("link", { name: "Arij Ben Hammadi, home" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#hero");
 });
 
-describe("counter", () => {
-  test("starts at 00% as a labelled progress bar", () => {
-    render(<Intro />);
-    expect(loader()).toHaveAttribute("aria-valuenow", "0");
-    expect(loader()).toHaveAttribute("aria-valuemin", "0");
-    expect(loader()).toHaveAttribute("aria-valuemax", "100");
-    expect(screen.getByText("00%")).toBeInTheDocument();
-  });
-
-  test("reaches 100%, then goes in on its own (no Enter button)", () => {
-    render(<WithHero />);
-    wait(INTRO_DURATION);
-    expect(loader()).toHaveAttribute("aria-valuenow", "100");
-    expect(screen.queryByRole("button", { name: /enter/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Skip intro" })).toBeNull(); // handoff started
-  });
+test("doesn't take focus or scroll the page when it ends", () => {
+  render(<WithHero />);
+  landAll();
+  expect(screen.getByRole("region", { name: "Hero" })).not.toHaveFocus();
 });
 
-describe("landing", () => {
-  test("at 100% it goes straight in: intro removed, hero focused", () => {
+test("shares its clock with the hero cards while it plays, and stops it after", () => {
+  render(<WithHero />);
+  expect(pullClock.elapsed(performance.now())).not.toBeNull();
+  landAll();
+  expect(pullClock.elapsed(performance.now())).toBeNull();
+});
+
+describe("any input jumps to the end", () => {
+  test.each([
+    ["a key (Esc)", () => fireEvent.keyDown(window, { key: "Escape" })],
+    ["a scroll wheel", () => fireEvent.wheel(window)],
+    ["a click or tap", () => fireEvent.pointerDown(window)],
+    ["a touch", () => fireEvent.touchStart(window)],
+  ])("%s", (_, input) => {
     render(<WithHero />);
-    wait(INTRO_DURATION);
-    expect(intro()).toBeInTheDocument(); // handoff playing
-    wait(ENTER_DURATION);
+    act(() => {
+      input();
+    });
     expect(intro()).toBeNull();
-    expect(screen.getByRole("region", { name: "Hero" })).toHaveFocus();
-    // The hero's own arrival animation can start now
     expect(document.documentElement).toHaveAttribute("data-landed");
   });
-
-  test("scrolling is blocked during the intro and comes back after", () => {
-    render(<WithHero />);
-    expect(document.documentElement.style.overflow).toBe("hidden");
-    landAll();
-    expect(document.documentElement.style.overflow).toBe("");
-  });
-
-  test("once gone, scrolling back up never brings it back", () => {
-    render(<WithHero />);
-    landAll();
-    act(() => {
-      window.dispatchEvent(new Event("scroll"));
-    });
-    expect(intro()).toBeNull();
-    expect(screen.queryByTestId("intro-scene")).toBeNull();
-  });
-
-  test("the logo shows once you're in", () => {
-    render(<WithHero />);
-    expect(screen.queryByRole("link", { name: "Arij Ben Hammadi, home" })).toBeNull();
-    landAll();
-    expect(screen.getByRole("link", { name: "Arij Ben Hammadi, home" })).toBeInTheDocument();
-  });
-
-  test("reduced motion: no wipe; the line shows for a moment, then the mist simply goes", () => {
-    reducedMotion = true;
-    render(<WithHero />);
-    wait(0.5);
-    expect(screen.getByText((_, el) => el?.tagName === "P" && el.textContent === "Your vision is blurry?")).toBeInTheDocument();
-    wait(REDUCED_HOLD);
-    expect(intro()).toBeNull();
-    expect(screen.getByRole("region", { name: "Hero" })).toHaveFocus();
-  });
 });
 
-describe("skipping", () => {
-  test("Skip intro is focusable and goes straight in", () => {
-    render(<WithHero />);
-    const skipButton = screen.getByRole("button", { name: "Skip intro" });
-    act(() => skipButton.focus());
-    expect(skipButton).toHaveFocus();
-    act(() => {
-      fireEvent.click(skipButton);
-    });
-    wait(ENTER_DURATION);
-    expect(intro()).toBeNull();
-  });
+test("reduced motion: no intro at all", () => {
+  reducedMotion = true;
+  render(<WithHero />);
+  expect(intro()).toBeNull();
+  expect(nameText()).toBeNull();
+  expect(screen.getByRole("link", { name: "Arij Ben Hammadi, home" })).toBeInTheDocument();
+});
 
-  test("Esc skips too", () => {
-    render(<WithHero />);
-    act(() => {
-      fireEvent.keyDown(window, { key: "Escape" });
-    });
-    wait(ENTER_DURATION);
-    expect(intro()).toBeNull();
-  });
-
-  test("clicking the mist doesn't skip (only the button does)", () => {
-    render(<WithHero />);
-    act(() => {
-      fireEvent.click(screen.getByTestId("intro-scene"));
-    });
-    wait(0.5);
-    expect(intro()).toBeInTheDocument();
-  });
+test("arriving on a #link (e.g. #work): no intro, the page goes straight there", () => {
+  window.history.replaceState(null, "", "/#work");
+  render(<WithHero />);
+  expect(intro()).toBeNull();
 });

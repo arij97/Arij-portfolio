@@ -59,7 +59,7 @@ describe("the movable focus square", () => {
   test("a visible line under the headline says what it does, and is read with the control", () => {
     render(<Hero />);
     expect(screen.queryByRole("tooltip", { hidden: true })).toBeNull();
-    const hint = screen.getByText("Move the red square to blur or focus");
+    const hint = screen.getByText("Move the square to blur or focus");
     expect(square()).toHaveAttribute("aria-describedby", hint.closest("p")!.id);
   });
 
@@ -95,48 +95,11 @@ describe("the movable focus square", () => {
   });
 });
 
-describe("agents move the focus square", () => {
-  afterEach(() => vi.unstubAllGlobals());
-  const motionOk = () =>
-    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-
-  test("four labelled agent cursors, decorative", () => {
-    motionOk();
-    render(<Hero />);
-    const agents = screen.getByTestId("hero-agents");
-    expect(agents).toHaveAttribute("aria-hidden", "true");
-    for (const name of ["Arij", "Claude", "Cursor", "Codex"]) expect(within(agents).getByText(name)).toBeInTheDocument();
-  });
-
-  test("a selection frame around the headline, decorative", () => {
-    motionOk();
-    render(<Hero />);
-    expect(screen.getByTestId("hero-selection")).toHaveAttribute("aria-hidden", "true");
-  });
-
-  test("they can be paused (they move on their own)", () => {
-    motionOk();
-    render(<Hero />);
-    const pause = screen.getByRole("button", { name: "Pause agents" });
-    expect(pause).toHaveAttribute("aria-pressed", "false");
-    fireEvent.click(pause);
-    expect(pause).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByTestId("hero-agents")).toHaveAttribute("data-state", "paused");
-  });
-
-  test("when a visitor takes the square, the agents step back and wait", () => {
-    motionOk();
-    render(<Hero />);
-    fireEvent.keyDown(screen.getByRole("button", { name: /Focus square/ }), { key: "ArrowRight" });
-    expect(screen.getByTestId("hero-agents")).toHaveAttribute("data-state", "waiting");
-  });
-
-  test("reduced motion: no agents, no pause button", () => {
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
-    render(<Hero />);
-    expect(screen.queryByTestId("hero-agents")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Pause agents" })).toBeNull();
-  });
+test("nothing moves the square on its own: no agents, no pause button, no selection frame", () => {
+  render(<Hero />);
+  expect(screen.queryByTestId("hero-agents")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Pause agents" })).toBeNull();
+  expect(screen.queryByTestId("hero-selection")).toBeNull();
 });
 
 describe("accent shadow drop, on the right", () => {
