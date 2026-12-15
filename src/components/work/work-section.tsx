@@ -1,10 +1,10 @@
 import { cn } from "@/lib/utils";
-import { WorkGrid } from "./work-grid";
+import { WorkList } from "./work-list";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 
 /**
- * Selected work, ranked (most to least important), all five at once, sized by importance (work-grid.tsx).
+ * Selected work, ranked (most to least important), : Arij on one side, the list of work on the other (work-list.tsx).
  * A light section (off-white): muted text is neutral-600 for AA contrast on white,
  * and the accent appears only as the #1 project's square (small accent text is kept off white).
  */
@@ -15,7 +15,7 @@ export function WorkSection() {
       aria-labelledby="work-heading"
       className="tone-light relative z-20 scroll-mt-20 bg-neutral-50 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
     >
-      <div className="mb-14 grid gap-3">
+      <div className="mb-12 grid gap-3">
         <p className={cn(label, "text-neutral-600")}>Work</p>
         <h2
           id="work-heading"
@@ -29,7 +29,7 @@ export function WorkSection() {
         </p>
       </div>
 
-      <WorkGrid />
+      <WorkList />
     </section>
   );
 }

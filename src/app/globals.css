@@ -767,26 +767,6 @@ html {
   }
 }
 
-/* Selected work grid (src/components/work/work-grid.tsx): the tile under the mouse, or holding
-   keyboard focus, stays sharp with its screenshot framed in red; the others soften a little.
-   Only on devices that hover, and only with motion allowed; never stuck blurred. */
-.work-tile-shot {
-  outline: 2px solid transparent;
-  outline-offset: 8px;
-  transition: outline-color 0.4s ease-out;
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .work-grid:has(.work-tile:hover, .work-tile:focus-within) .work-tile {
-    transition-delay: 0ms !important;
-  }
-  .work-grid:has(.work-tile:hover, .work-tile:focus-within) .work-tile:not(:hover, :focus-within) {
-    filter: blur(0.6px);
-  }
-  .work-tile:hover .work-tile-shot,
-  .work-tile:focus-within .work-tile-shot {
-    outline-color: var(--color-brand);
-  }
-}
 
 /* Intro figure walking (src/components/intro/corridor/figure.tsx) */
 .is-walking .walk-leg-a,
@@ -994,5 +974,96 @@ html.theme-switching * {
   .type-caret {
     animation: none;
     display: none;
+  }
+}
+
+/* Selected work (src/components/work/work-list.tsx): Arij fixed on one side, the list on the
+   other. She walks in place, stops to look, and bounces for "Ask". */
+.work-avatar img {
+  transform-origin: 50% 100%;
+}
+.work-avatar[data-pose="walk"] img {
+  animation: av-walk 1.1s ease-in-out infinite;
+}
+.work-avatar[data-pose="bounce"] img {
+  animation: av-bounce 0.5s cubic-bezier(0.3, 1.4, 0.6, 1) infinite;
+}
+.work-avatar[data-pose="idle"] img {
+  animation: av-idle 3.2s ease-in-out infinite;
+}
+@keyframes av-walk {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: -1deg;
+  }
+  50% {
+    translate: 0 -6px;
+    rotate: 1deg;
+  }
+}
+@keyframes av-bounce {
+  0%,
+  100% {
+    translate: 0 0;
+    scale: 1 1;
+  }
+  45% {
+    translate: 0 -16px;
+    scale: 0.98 1.03;
+  }
+}
+@keyframes av-idle {
+  0%,
+  100% {
+    scale: 1 1;
+  }
+  50% {
+    scale: 1 1.008;
+  }
+}
+/* Dark theme: a soft light behind her so her black trousers don't sink into the page */
+html[data-theme="dark"] .work-avatar {
+  background: radial-gradient(closest-side at 50% 70%, rgb(255 255 255 / 0.09), transparent);
+}
+/* Rows come into focus one after another */
+.work-row {
+  transition:
+    opacity 0.6s ease calc(var(--i) * 90ms),
+    filter 0.6s ease calc(var(--i) * 90ms),
+    translate 0.6s ease calc(var(--i) * 90ms);
+}
+.work-list[data-focus="out"] .work-row {
+  opacity: 0;
+  filter: blur(4px);
+  translate: 1.5rem 0;
+}
+/* The row under the pointer, or open: the thumbnail framed in the accent, + turns */
+.work-row-shot {
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  transition: outline-color 0.3s ease;
+}
+.work-row:hover .work-row-shot,
+.work-row:focus-within .work-row-shot,
+.work-row[data-open] .work-row-shot {
+  outline-color: var(--color-brand);
+}
+.work-row-plus {
+  transition:
+    rotate 0.4s ease,
+    border-color 0.3s ease;
+}
+.work-row[data-open] .work-row-plus {
+  rotate: 45deg;
+  border-color: var(--color-brand);
+}
+@media (prefers-reduced-motion: reduce) {
+  .work-avatar img {
+    animation: none;
+  }
+  .work-row,
+  .work-row-plus {
+    transition: none;
   }
 }
