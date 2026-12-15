@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { ASK_EVENT } from "@/components/assistant/ask";
 import { PROJECTS } from "./projects";
@@ -8,7 +8,6 @@ afterEach(() => vi.unstubAllGlobals());
 
 const list = () => screen.getByRole("list", { name: "Projects" });
 const cards = () => [...list().children] as HTMLElement[];
-const short = (title: string) => title.split(" · ")[0];
 
 test("projects run from most to least important, as agreed", () => {
   expect(PROJECTS.map((p) => p.title)).toEqual([
@@ -26,18 +25,13 @@ test("the section is the #work anchor the navbar links to, with its own heading"
   expect(screen.getByRole("region", { name: "Selected work" })).toHaveAttribute("id", "work");
 });
 
-describe("Arij fixed on one side", () => {
-  test("her avatar stays fixed on the left; it's decorative", () => {
-    render(<WorkSection />);
-    const avatar = screen.getByTestId("work-avatar");
-    expect(avatar).toHaveAttribute("aria-hidden", "true");
-    expect(avatar.querySelector("img")).toHaveAttribute("alt", "");
-    expect(avatar.className).toContain("sticky");
-  });
+test("no avatar in this section any more", () => {
+  render(<WorkSection />);
+  expect(screen.queryByTestId("work-avatar")).toBeNull();
 });
 
-describe("the stop-motion slider", () => {
-  test("a row of project cards, each a level-3 heading in ranked order, with one screenshot slot", () => {
+describe("projects down the page, with the focus square travelling between them", () => {
+  test("each project is a level-3 heading in ranked order, with one screenshot slot", () => {
     render(<WorkSection />);
     expect(within(list()).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(
       PROJECTS.map((p) => p.title),
@@ -45,34 +39,31 @@ describe("the stop-motion slider", () => {
     expect(within(list()).getAllByTestId("work-preview")).toHaveLength(PROJECTS.length);
   });
 
-  test("the first project starts in the focus square, bigger, with its label", () => {
+  test("the list holds only the projects; the square is decorative and sits outside it", () => {
+    render(<WorkSection />);
+    expect(cards().every((c) => c.tagName === "LI")).toBe(true);
+    const square = screen.getByTestId("work-square");
+    expect(square).toHaveAttribute("aria-hidden", "true");
+    expect(list().contains(square)).toBe(false);
+  });
+
+  test("they alternate sides, and the featured ones take more room", () => {
+    render(<WorkSection />);
+    expect(cards().map((c) => c.className.includes("justify-end"))).toEqual([false, true, false, true, false]);
+    const width = (i: number) => (cards()[i]!.firstElementChild as HTMLElement).className;
+    expect(width(0)).toContain("md:w-[68%]");
+    expect(width(4)).toContain("md:w-[46%]");
+  });
+
+  test("the first project starts in focus", () => {
     render(<WorkSection />);
     expect(cards().map((c) => c.dataset.active)).toEqual(["true", "false", "false", "false", "false"]);
-    expect(screen.getByTestId("slider-label")).toHaveTextContent(`${short(PROJECTS[0]!.title)} → 001`);
-    expect(screen.getByTestId("slider-square")).toHaveAttribute("aria-hidden", "true");
   });
 
-  test("Next / Previous and the arrow keys move the row; the label follows", async () => {
-    const user = userEvent.setup();
-    render(<WorkSection />);
-    await user.click(screen.getByRole("button", { name: "Next project" }));
-    expect(cards()[1]).toHaveAttribute("data-active", "true");
-    expect(screen.getByTestId("slider-label")).toHaveTextContent(`${short(PROJECTS[1]!.title)} → 002`);
-    fireEvent.keyDown(screen.getByTestId("work-slider"), { key: "ArrowRight" });
-    expect(cards()[2]).toHaveAttribute("data-active", "true");
-    await user.click(screen.getByRole("button", { name: "Previous project" }));
-    expect(cards()[1]).toHaveAttribute("data-active", "true");
-  });
-
-  test("the label is announced politely when the project in focus changes", () => {
-    render(<WorkSection />);
-    expect(screen.getByTestId("slider-live")).toHaveAttribute("aria-live", "polite");
-  });
-
-  test("reduced motion: no wobble or jitter", () => {
+  test("reduced motion: the square snaps instead of gliding", () => {
     vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
     render(<WorkSection />);
-    expect(screen.getByTestId("work-slider")).toHaveAttribute("data-motion", "still");
+    expect(screen.getByTestId("work-path")).toHaveAttribute("data-motion", "still");
   });
 });
 

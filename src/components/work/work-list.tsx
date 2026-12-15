@@ -1,26 +1,14 @@
 "use client";
 
-import Image from "next/image";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 import { AskAboutProject } from "./ask-about-project";
 import { PROJECTS, type Project } from "./projects";
-import { settleIndex, sketchSquare } from "./slider-math";
+import { pathPoint, type Point } from "./work-path";
 import { WorkShot } from "./work-shot";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const pad3 = (v: number) => String(v).padStart(3, "0");
-const short = (title: string) => title.split(" · ")[0];
-
-type Pose = "walk" | "idle" | "bounce";
 
 /** Blur → (Explore →) Focus: the problem in grey, the outcome in full ink. */
 function Story({ project }: { project: Project }) {
@@ -59,12 +47,10 @@ function CaseStudy({
   project,
   index,
   onClose,
-  onAsk,
 }: {
   project: Project;
   index: number;
   onClose: () => void;
-  onAsk: (on: boolean) => void;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -141,8 +127,6 @@ function CaseStudy({
         </section>
         <div
           className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-black/15 pt-4"
-          onPointerEnter={() => onAsk(true)}
-          onPointerLeave={() => onAsk(false)}
         >
           <span className={cn(label, "text-neutral-600")}>Case study soon</span>
           <AskAboutProject title={project.title} />
@@ -152,31 +136,31 @@ function CaseStudy({
   );
 }
 
+/** Card width by importance: the featured projects take more room (one column on phones). */
+const WIDTH: Record<Project["weight"], string> = {
+  featured: "md:w-[68%]",
+  medium: "md:w-[56%]",
+  compact: "md:w-[46%]",
+};
+
 /**
- * Selected work: Arij's avatar fixed on the left, and on the right a stop-motion slider of the
- * five projects (inspired by low-fps web animation: what you control runs every frame, what reacts
- * to it runs in steps). Drag or swipe the row, or use the buttons and arrow keys; it settles with
- * one project in the pink focus square, which grows bigger; the label cuts in. Cards are plain
- * outlined squares with sharp edges that never wobble.
- * Any card opens its case study in a popover. Reduced motion: no wobble or jitter.
+ * Selected work: the projects stacked down the page from most to least important, alternating
+ * sides, with the pink focus square from the hero travelling between them as you scroll (inspired
+ * by a scroll-drawn path, but only the square moves: no line). It runs down the outer edge of the
+ * project you're reading, then curves across the gap to the next one's opposite edge, never over a
+ * card. That project is in focus (sharp preview); the others' previews stay soft.
+ * Titles are always sharp. Any card opens its case study in a popover.
+ * Reduced motion: the square snaps to the project in view instead of gliding.
  */
 export function WorkList() {
-  const viewport = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLOListElement>(null);
   const items = useRef<(HTMLLIElement | null)[]>([]);
+  const square = useRef<HTMLDivElement>(null);
+  const corners = useRef<Point[]>([]);
   const opener = useRef<HTMLButtonElement | null>(null);
-  const drag = useRef<{ x: number; last: number; t: number; v: number } | null>(null);
-  const moved = useRef(false);
-
   const [active, setActive] = useState(0);
-  const [dragPx, setDragPx] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const [x, setX] = useState(0);
-  const [square, setSquare] = useState({ w: 0, h: 0 });
   const [still, setStill] = useState(false);
   const [open, setOpen] = useState<number | null>(null);
-  const [looking, setLooking] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const n = PROJECTS.length;
 
   useEffect(() => {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -184,202 +168,104 @@ export function WorkList() {
     setStill(reduced);
   }, []);
 
-  // Centre the active card (and follow a drag)
-  const place = useCallback(() => {
-    const vp = viewport.current;
-    const card = items.current[active];
-    if (!vp || !card) return;
-    setX(vp.clientWidth / 2 - (card.offsetLeft + card.offsetWidth / 2) + dragPx);
-    setSquare({ w: card.offsetWidth * 1.16 + 28, h: card.offsetHeight * 1.16 + 28 });
-  }, [active, dragPx]);
+  // The corners the square lands on (outer top corner of each card), and the square following the
+  // middle of the screen between them.
   useLayoutEffect(() => {
-    place();
-    window.addEventListener("resize", place);
-    return () => window.removeEventListener("resize", place);
-  }, [place]);
-
-  const go = (i: number) => setActive(Math.max(0, Math.min(n - 1, i)));
-
-  const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    drag.current = { x: e.clientX, last: e.clientX, t: performance.now(), v: 0 };
-    moved.current = false;
-  };
-  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    const d = drag.current;
-    if (!d) return;
-    const dx = e.clientX - d.x;
-    if (Math.abs(dx) > 6) {
-      moved.current = true;
-      setDragging(true);
-    }
-    const now = performance.now();
-    d.v = (e.clientX - d.last) / Math.max(1, now - d.t);
-    d.last = e.clientX;
-    d.t = now;
-    if (moved.current) setDragPx(dx);
-  };
-  const onPointerUp = () => {
-    const d = drag.current;
-    drag.current = null;
-    if (!d) return;
-    const card = items.current[active];
-    const cardPx = (card?.offsetWidth ?? 260) + 24;
-    if (moved.current) go(settleIndex(active, dragPx, d.v, cardPx, n));
-    setDragPx(0);
-    setDragging(false);
-  };
-  const onClickCapture = (e: React.MouseEvent) => {
-    // A drag isn't a click
-    if (moved.current) {
-      e.preventDefault();
-      e.stopPropagation();
-      moved.current = false;
-    }
-  };
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (open !== null) return;
-    if (e.key === "ArrowRight") go(active + 1);
-    else if (e.key === "ArrowLeft") go(active - 1);
-    else return;
-    e.preventDefault();
-  };
+    let frame = 0;
+    const measure = () => {
+      // Two points per card: the top and bottom of its outer edge (left edge for cards on the
+      // left, right edge for cards on the right). The list is the cards' offset parent.
+      corners.current = items.current.flatMap((li, i) => {
+        const card = li?.firstElementChild as HTMLElement | null;
+        if (!card) return [];
+        const x = card.offsetLeft + (i % 2 === 0 ? 0 : card.offsetWidth);
+        return [
+          { x, y: card.offsetTop },
+          { x, y: card.offsetTop + card.offsetHeight },
+        ];
+      });
+    };
+    const follow = () => {
+      frame = 0;
+      measure(); // five cards: cheap, and never stale after fonts, images or the page resizing
+      const ol = list.current;
+      const sq = square.current;
+      // No layout yet (or none at all, as in tests): nothing to follow
+      if (!ol || !sq || !corners.current.some((c) => c.y > 0)) return;
+      const reading = window.innerHeight * 0.45 - ol.getBoundingClientRect().top;
+      const p = pathPoint(corners.current, reading);
+      const card = Math.floor(p.index / 2);
+      // Reduced motion: it sits on the top corner of the project in view
+      const at = still ? corners.current[card * 2]! : p;
+      sq.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`;
+      setActive(card);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(follow);
+    };
+    follow();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    const watch = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+    if (list.current) watch?.observe(list.current);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      watch?.disconnect();
+    };
+  }, [still]);
 
   const close = () => {
     setOpen(null);
-    setAsking(false);
     opener.current?.focus();
   };
 
-  const pose: Pose = still ? "idle" : asking ? "bounce" : looking ? "idle" : "walk";
-  const current = PROJECTS[active]!;
-
   return (
-    <div className="grid gap-8 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.6fr)] lg:gap-12">
-      {/* Arij, fixed on this side (decorative) */}
+    <div data-testid="work-path" data-motion={still ? "still" : "moving"} className="relative">
+      {/* The focus square (decorative): rides the projects' edges as you scroll */}
       <div
-        data-testid="work-avatar"
+        ref={square}
+        data-testid="work-square"
         aria-hidden="true"
-        data-pose={pose}
-        className="work-avatar pointer-events-none flex h-56 items-end justify-center self-start sm:h-72 lg:sticky lg:top-24 lg:h-[min(40rem,calc(100svh-8rem))]"
-      >
-        <Image
-          src="/work/arij-avatar.png"
-          alt=""
-          width={401}
-          height={1200}
-          className="h-full w-auto drop-shadow-[0_18px_24px_rgb(0_0_0/0.16)]"
-        />
-      </div>
-
-      <div
-        data-testid="work-slider"
-        data-motion={still ? "still" : "moving"}
-        onKeyDown={onKeyDown}
-        onPointerEnter={(e) => e.pointerType !== "touch" && setLooking(true)}
-        onPointerLeave={() => setLooking(false)}
-        className="work-slider relative grid gap-4"
-      >
-        <div
-          ref={viewport}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
-          onClickCapture={onClickCapture}
-          className="relative h-[24rem] touch-pan-y overflow-hidden select-none sm:h-[30rem]"
-        >
-          {/* The focus square: hand-drawn, around the card in the middle (decorative) */}
-          <svg
-            data-testid="slider-square"
-            aria-hidden="true"
-            viewBox="-4 -4 108 108"
-            preserveAspectRatio="none"
-            className="pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-x-1/2 -translate-y-1/2 overflow-visible"
-            style={{ width: square.w || 300, height: square.h || 360 }}
+        className="work-square pointer-events-none absolute top-0 left-0 z-10 size-8 border-2 border-brand"
+      />
+      <ol ref={list} aria-label="Projects" className="relative grid gap-20 md:gap-28">
+        {PROJECTS.map((p, i) => (
+          <li
+            key={p.title}
+            ref={(el) => {
+              items.current[i] = el;
+            }}
+            data-active={i === active}
+            className={cn("work-item flex", i % 2 === 0 ? "justify-start" : "justify-end")}
           >
-            <path d={sketchSquare(1, 0)} fill="none" vectorEffect="non-scaling-stroke" className="stroke-brand" strokeWidth={2.5} strokeLinejoin="round" />
-          </svg>
-
-          <ul
-            aria-label="Projects"
-            className={cn("slider-track absolute top-1/2 left-0 flex items-center gap-6", dragging && "is-dragging")}
-            style={{ transform: `translate(${x}px, -50%)` }}
-          >
-            {PROJECTS.map((p, i) => {
-              return (
-                <li
-                  key={p.title}
-                  ref={(el) => {
-                    items.current[i] = el;
-                  }}
-                  data-active={i === active}
-                  className="slider-card shrink-0"
-                >
-                  <article
-                    className="relative grid w-[12.5rem] gap-3 border border-black/25 p-4 text-neutral-950 sm:w-[15rem] sm:p-5"
-                  >
-                    <p className="font-mono text-[11px] tracking-[0.18em] uppercase">{pad3(i + 1)}</p>
-                    <h3 className="font-display text-2xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-3xl">
-                      {p.title}
-                    </h3>
-                    <p className="font-mono text-[11px] tracking-[0.12em] uppercase">{p.tag}</p>
-                    <WorkShot project={p} featured={p.weight === "featured"} className="aspect-[4/3] w-full" />
-                    {/* The card opens its case study (and comes to the middle) */}
-                    <button
-                      type="button"
-                      aria-label={`Open case study: ${p.title}`}
-                      aria-haspopup="dialog"
-                      onClick={(e) => {
-                        opener.current = e.currentTarget;
-                        go(i);
-                        setOpen(i);
-                      }}
-                      onFocus={() => go(i)}
-                      className="absolute inset-0 focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-neutral-950"
-                    />
-                  </article>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* The label for the card in focus: cuts in, no fade (visual) */}
-        <div className="flex items-center justify-between gap-4">
-          <p data-testid="slider-label" aria-hidden="true" className={cn(label, "text-neutral-950")}>
-            <span key={active}>
-              {short(current.title)} → {pad3(active + 1)}
-            </span>
-          </p>
-          <p data-testid="slider-live" aria-live="polite" className="sr-only">
-            {`Project ${active + 1} of ${n}: ${current.title}`}
-          </p>
-          <div className="flex gap-2">
-            {(
-              [
-                [-1, "Previous project", "←"],
-                [1, "Next project", "→"],
-              ] as const
-            ).map(([dir, name, arrow]) => (
+            <article className={cn("relative grid w-full gap-4 border border-black/25 p-5 text-neutral-950 sm:p-7", WIDTH[p.weight])}>
+              <div className={cn("flex items-baseline justify-between gap-4", label)}>
+                <span>{pad3(i + 1)}</span>
+                <span className="text-right text-neutral-600">{p.tag}</span>
+              </div>
+              <h3 className="font-display text-2xl leading-tight font-extrabold uppercase [font-stretch:75%] sm:text-3xl">
+                {p.title}
+              </h3>
+              <WorkShot project={p} featured={p.weight === "featured"} className="work-item-shot aspect-[16/9] w-full" />
+              {/* The card opens its case study */}
               <button
-                key={name}
                 type="button"
-                aria-label={name}
-                onClick={() => go(active + dir)}
-                disabled={active + dir < 0 || active + dir >= n}
-                className="grid size-11 place-items-center rounded-full border border-black/25 text-neutral-950 hover:border-brand disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
-              >
-                <span aria-hidden="true">{arrow}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+                aria-label={`Open case study: ${p.title}`}
+                aria-haspopup="dialog"
+                onClick={(e) => {
+                  opener.current = e.currentTarget;
+                  setOpen(i);
+                }}
+                className="absolute inset-0 focus-visible:outline-3 focus-visible:-outline-offset-4 focus-visible:outline-neutral-950"
+              />
+            </article>
+          </li>
+        ))}
+      </ol>
 
-      {open !== null && (
-        <CaseStudy project={PROJECTS[open]!} index={open} onClose={close} onAsk={setAsking} />
-      )}
+      {open !== null && <CaseStudy project={PROJECTS[open]!} index={open} onClose={close} />}
     </div>
   );
 }

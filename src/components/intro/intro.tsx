@@ -1,26 +1,26 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SiteLogo } from "@/components/site-logo";
 import { SiteNav } from "@/components/site-nav";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { IntroFallback } from "./intro-fallback";
-import { useIntroMode } from "./intro-state";
 import {
+  CENTER,
   ENTER_DURATION,
   INTRO_DURATION,
-  SHAPE_ORIGIN,
-  enterProgress,
+  PATH,
+  REDUCED_HOLD,
+  brushWidth,
+  fitComp,
+  formatPercent,
   heroLands,
+  lineBlur,
   loaderPercent,
   logoVisible,
-  flyFrame,
-} from "./timeline";
-
-// The WebGPU scene only runs in the browser.
-const Corridor = dynamic(() => import("./corridor"), { ssr: false });
+  outroFrame,
+  wipeShown,
+} from "./wipe";
 
 const small = "font-mono text-xs tracking-[0.3em] uppercase";
 
@@ -28,102 +28,112 @@ const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**
- * intro   — the scene plays and the loader fills
- * leaving — loader at 100% (or Skip / Esc): the view flies through the glowing doorway; its red light
- *           fills the screen, then fades onto the black hero as its red shadows settle in
+ * intro   — the page sits behind misted glass; a clear trail wipes a spiral, the counter runs
+ * leaving — 100% (or Skip / Esc): the clear patch grows over the whole screen
  * gone    — the intro is removed for good; scrolling back up stops at the hero
  */
 type Phase = "intro" | "leaving" | "gone";
 
 /**
- * Top of the home page: a gate, not a scroll. The page can't scroll while it shows.
- * The tagline fades in with CSS from first paint, so it's on time even if the 3D scene loads slowly.
+ * Top of the home page: "Your vision is blurry?" The real hero sits behind misted glass (a blurred,
+ * tinted, grainy layer over it). A clear trail, led by the pink focus square from the hero, wipes a
+ * spiral through the mist while the counter runs to 100%; then the clear patch grows over the whole
+ * screen and you're in, sharp. The mist is cut with an SVG mask (the trail is a stroked path,
+ * dashed to show only what's wiped). It's a gate, not a scroll: the page can't scroll meanwhile.
+ * Reduced motion: no wipe; the line shows for a moment, then the mist simply goes.
  */
 export function Intro() {
-  const { mode, skip, fail } = useIntroMode();
   const [phase, setPhase] = useState<Phase>("intro");
   const [percent, setPercent] = useState(0);
-  // The loader runs on every load, with or without WebGPU. At 100% it lights up, then goes in.
-  const [loaded, setLoaded] = useState(false);
   const [logoReached, setLogoReached] = useState(false);
   const showLogo = logoReached || phase === "gone";
-  const layer = useRef<HTMLDivElement>(null);
+  const fog = useRef<HTMLDivElement>(null);
+  const trail = useRef<SVGGElement>(null);
+  const stroke = useRef<SVGPathElement>(null);
+  const square = useRef<HTMLDivElement>(null);
   const copy = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLParagraphElement>(null);
   const band = useRef<HTMLDivElement>(null);
+  const shown = useRef(0);
 
-  /** The view flies through the glowing doorway into the page, at handoff progress h (0..1). */
-  const applyHandoff = useCallback((h: number) => {
-    const el = layer.current;
-    if (!el) return;
-    const f = flyFrame(h);
-    el.style.transform = `scale(${f.scale})`;
-    el.style.opacity = String(f.opacity);
-    el.style.filter = f.blur > 0 ? `blur(${f.blur}px)` : "none";
-    // Loader and Skip clear out in the first half
-    if (copy.current) copy.current.style.opacity = String(f.copy);
-    // The hero's red shadows settle in as you pass through the light
-    if (heroLands(h)) document.documentElement.dataset.landed = "";
-    setLogoReached(logoVisible(h));
+  /** Draws the wiped trail (shown 0..1) and the clear patch's growth (expand ≥ 1). */
+  const draw = useCallback((wiped: number, expand: number) => {
+    const g = trail.current;
+    const path = stroke.current;
+    if (!g || !path) return;
+    const f = fitComp(window.innerWidth, window.innerHeight);
+    const length = typeof path.getTotalLength === "function" ? path.getTotalLength() : 2600;
+    const drawn = wiped * length;
+    g.setAttribute(
+      "transform",
+      `translate(${f.ox} ${f.oy}) scale(${f.s}) translate(${CENTER.x} ${CENTER.y}) scale(${expand}) translate(${-CENTER.x} ${-CENTER.y})`,
+    );
+    path.style.strokeWidth = drawn > 0.5 ? String(brushWidth(wiped)) : "0";
+    path.style.strokeDasharray = `${drawn} ${length + 1}`;
+    // The focus square rides the head of the trail
+    const sq = square.current;
+    if (sq && typeof path.getPointAtLength === "function") {
+      const p = path.getPointAtLength(drawn);
+      sq.style.transform = `translate(${f.ox + p.x * f.s}px, ${f.oy + p.y * f.s}px) translate(-50%, -50%)`;
+      if (wiped > 0) sq.style.opacity = "1";
+    }
   }, []);
 
-  /** The loader reaching 100%, Skip and Esc all lead here. */
+  /** 100%, Skip and Esc all lead here. */
   const go = useCallback(() => {
     if (phase !== "intro") return;
-    skip(); // remembered for this visit
-    if (prefersReducedMotion()) {
-      setPhase("gone");
-      return;
-    }
-    setPhase("leaving");
-  }, [phase, skip]);
+    setPhase(prefersReducedMotion() ? "gone" : "leaving");
+  }, [phase]);
 
-  // Loader: fills over the intro, then lights up.
+  // The wipe, and the counter with it; at 100% it goes straight in.
   useEffect(() => {
-    if (mode === null) return;
+    if (phase !== "intro") return;
     const reduced = prefersReducedMotion();
     const start = performance.now();
     let frame = 0;
     const tick = () => {
-      setPercent(loaderPercent((performance.now() - start) / 1000));
+      const t = (performance.now() - start) / 1000;
+      shown.current = wipeShown(t);
+      draw(shown.current, 1);
+      line.current?.style.setProperty("--line-blur", `${lineBlur(shown.current)}px`);
+      setPercent(loaderPercent(t));
       frame = requestAnimationFrame(tick);
     };
     if (!reduced) frame = requestAnimationFrame(tick);
-    const done = window.setTimeout(
-      () => setLoaded(true),
-      reduced ? 0 : INTRO_DURATION * 1000,
-    );
+    const done = window.setTimeout(() => {
+      setPercent(100);
+      go();
+    }, (reduced ? REDUCED_HOLD : INTRO_DURATION) * 1000);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(done);
     };
-  }, [mode]);
+  }, [phase, go, draw]);
 
-  // Lit: hold the glow for a beat, then go straight in (no button to press).
-  useEffect(() => {
-    if (!loaded) return;
-    const id = window.setTimeout(go, 0);
-    return () => window.clearTimeout(id);
-  }, [loaded, go]);
-
-  // Handoff: animated with requestAnimationFrame, finished by a timer.
+  // Handoff: the square and copy go, the clear patch grows over the screen.
   useEffect(() => {
     if (phase !== "leaving") return;
     const start = performance.now();
     let frame = 0;
     const tick = () => {
-      applyHandoff(enterProgress((performance.now() - start) / 1000));
+      const elapsed = (performance.now() - start) / 1000;
+      const o = outroFrame(elapsed);
+      // Skipped part-way: the trail finishes as the patch grows
+      draw(Math.max(shown.current, Math.min(1, elapsed / (ENTER_DURATION * 0.3))), o.expand);
+      if (square.current) square.current.style.opacity = String(o.square);
+      if (copy.current) copy.current.style.opacity = String(o.copy);
+      if (fog.current) fog.current.style.opacity = String(o.mist);
+      if (heroLands(elapsed)) document.documentElement.dataset.landed = "";
+      setLogoReached(logoVisible(elapsed));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    const done = window.setTimeout(
-      () => setPhase("gone"),
-      ENTER_DURATION * 1000,
-    );
+    const done = window.setTimeout(() => setPhase("gone"), ENTER_DURATION * 1000);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(done);
     };
-  }, [phase, applyHandoff]);
+  }, [phase, draw]);
 
   // Gone: land at the top, hand focus to the hero.
   useEffect(() => {
@@ -135,7 +145,7 @@ export function Intro() {
   }, [phase]);
 
   // No scrolling while the intro shows, and always start at the top: on reload the browser
-  // would otherwise put back the old scroll position, part-way down behind the intro.
+  // would otherwise put back the old scroll position.
   useEffect(() => {
     if (phase === "gone") return;
     const root = document.documentElement;
@@ -222,66 +232,76 @@ export function Intro() {
       <SiteNav visible={showLogo} />
 
       {phase !== "gone" && (
-        <section
-          aria-label="Introduction"
-          className="tone-fixed dark relative min-h-svh bg-black text-foreground"
-        >
-          {/* Corridor scene (vgpu shader + walking figure). Fixed so it stays on screen while the
-              view flies through the doorway, revealing the black hero behind it. */}
+        <section aria-label="Introduction" className="fixed inset-0 z-40 overflow-hidden text-foreground">
+          {/* The mask that cuts the wiped trail out of the mist (white = mist, black = clear) */}
+          <svg aria-hidden="true" width="0" height="0" className="absolute">
+            <defs>
+              <filter id="intro-soft" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="10" />
+              </filter>
+              <mask id="intro-wipe" maskUnits="userSpaceOnUse" x="-20000" y="-20000" width="40000" height="40000">
+                <rect x="-20000" y="-20000" width="40000" height="40000" fill="white" />
+                <g ref={trail}>
+                  <path
+                    ref={stroke}
+                    d={PATH}
+                    fill="none"
+                    stroke="black"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={0}
+                    filter="url(#intro-soft)"
+                  />
+                </g>
+              </mask>
+            </defs>
+          </svg>
+
+          {/* Misted glass over the real hero (decorative) */}
+          <div ref={fog} data-testid="intro-scene" aria-hidden="true" className="intro-fog absolute inset-0" />
+
+          {/* The pink focus square leads the trail (decorative) */}
           <div
-            ref={layer}
-            className="fixed inset-0 bg-[#050004] will-change-transform"
-            style={{
-              transformOrigin: `${SHAPE_ORIGIN.x * 100}% ${SHAPE_ORIGIN.y * 100}%`,
-            }}
-          >
-            {mode === "fallback" ? (
-              <IntroFallback />
-            ) : (
-              <Corridor progress={loaded ? 1 : percent / 100} onError={fail} />
-            )}
-          </div>
+            ref={square}
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 left-0 size-6 border-2 border-brand opacity-0"
+          />
 
           <div ref={copy}>
-            {/* Bottom-centre, under the doorway and clear of it; Skip sits bottom-right
-                (phones: Skip moves up above, so they never overlap) */}
-            <div className="absolute inset-x-4 bottom-6 flex flex-col items-center gap-1 text-center">
+            {/* [DRAFT COPY] */}
+            {/* Two lines, in the middle; blurry at first, sharpening as the wipe passes */}
+            <p
+              ref={line}
+              className="intro-line absolute inset-x-4 top-1/2 -translate-y-1/2 text-center font-display text-6xl leading-[0.88] font-extrabold uppercase [font-stretch:75%] sm:text-8xl"
+              style={{ filter: "blur(var(--line-blur, 8px))" }}
+            >
+              <span className="block">Your vision</span> <span className="block">is blurry?</span>
+            </p>
+            <div className="absolute inset-x-4 bottom-8 flex justify-center">
               <div
                 role="progressbar"
                 aria-label="Loading"
                 aria-valuemin={0}
                 aria-valuemax={100}
-                aria-valuenow={loaded ? 100 : percent}
-                className={cn(
-                  small,
-                  "flex min-h-11 items-center gap-3",
-                  "text-neutral-300",
-                )}
+                aria-valuenow={percent}
+                className="intro-line flex min-h-11 items-center font-mono text-lg tracking-[-0.03em] tabular-nums sm:text-2xl"
               >
-                <span aria-hidden>Loading</span>
-                <span
-                  aria-hidden
-                  className="relative h-px w-24 bg-white/20 sm:w-32"
-                >
-                  <span
-                    className="absolute inset-y-0 left-0 bg-white"
-                    style={{ width: `${loaded ? 100 : percent}%` }}
-                  />
+                <span aria-hidden>[</span>
+                <span aria-hidden className="inline-block w-[3.35em] text-center">
+                  {formatPercent(percent)}
                 </span>
-                <span aria-hidden className="w-[4ch] text-right tabular-nums">
-                  {loaded ? 100 : percent}%
-                </span>
+                <span aria-hidden>]</span>
               </div>
             </div>
           </div>
 
-          {phase === "intro" && !loaded && (
+          {phase === "intro" && (
             <Button
               variant="ghost"
               size="sm"
               className={cn(
                 small,
-                "absolute right-4 bottom-28 tracking-[0.2em] text-neutral-300 sm:bottom-6 hover:bg-white/10 hover:text-white",
+                "intro-line absolute right-4 bottom-24 tracking-[0.2em] text-foreground hover:bg-foreground/10 sm:bottom-8",
               )}
               onClick={go}
             >

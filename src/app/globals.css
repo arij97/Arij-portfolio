@@ -939,6 +939,24 @@ html.theme-switching * {
   translate: 0 1rem;
 }
 /* Footer name: letters rise from a mask, out of a soft blur */
+/* Arij sitting on the footer name: her legs rest on the tops of the letters (right side) */
+.footer-sitter {
+  position: absolute;
+  top: 0.27em;
+  right: 7%;
+  height: 1.45em;
+  pointer-events: none;
+  background: radial-gradient(closest-side at 50% 62%, rgb(255 255 255 / 0.1), transparent);
+  transition:
+    translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.75s,
+    filter 0.7s ease 0.75s,
+    opacity 0.7s ease 0.75s;
+}
+[data-reveal="out"] .footer-sitter {
+  translate: 0 -0.25em;
+  filter: blur(8px);
+  opacity: 0;
+}
 .footer-mask {
   display: inline-block;
   overflow: hidden;
@@ -968,7 +986,8 @@ html.theme-switching * {
   .mask-word[data-last] .mask-inner,
   .draw-line,
   .form-reveal > *,
-  .footer-letter {
+  .footer-letter,
+  .footer-sitter {
     transition: none;
   }
   .type-caret {
@@ -977,72 +996,15 @@ html.theme-switching * {
   }
 }
 
-/* Selected work (src/components/work/work-list.tsx): Arij fixed on one side, the list on the
-   other. She walks in place, stops to look, and bounces for "Ask". */
-.work-avatar img {
-  transform-origin: 50% 100%;
+/* Selected work: the focus square glides between project corners; the project it's on is sharp */
+.work-square {
+  transition: transform 0.25s cubic-bezier(0.22, 0.8, 0.24, 1);
 }
-.work-avatar[data-pose="walk"] img {
-  animation: av-walk 1.1s ease-in-out infinite;
+.work-item-shot {
+  transition: filter 0.45s ease;
 }
-.work-avatar[data-pose="bounce"] img {
-  animation: av-bounce 0.5s cubic-bezier(0.3, 1.4, 0.6, 1) infinite;
-}
-.work-avatar[data-pose="idle"] img {
-  animation: av-idle 3.2s ease-in-out infinite;
-}
-@keyframes av-walk {
-  0%,
-  100% {
-    translate: 0 0;
-    rotate: -1deg;
-  }
-  50% {
-    translate: 0 -6px;
-    rotate: 1deg;
-  }
-}
-@keyframes av-bounce {
-  0%,
-  100% {
-    translate: 0 0;
-    scale: 1 1;
-  }
-  45% {
-    translate: 0 -16px;
-    scale: 0.98 1.03;
-  }
-}
-@keyframes av-idle {
-  0%,
-  100% {
-    scale: 1 1;
-  }
-  50% {
-    scale: 1 1.008;
-  }
-}
-/* Dark theme: a soft light behind her so her black trousers don't sink into the page */
-html[data-theme="dark"] .work-avatar {
-  background: radial-gradient(closest-side at 50% 70%, rgb(255 255 255 / 0.09), transparent);
-}
-/* Stop-motion slider: the row follows the drag every frame; it glides when it settles */
-.slider-track {
-  transition: transform 0.55s cubic-bezier(0.22, 0.8, 0.24, 1);
-}
-.slider-track.is-dragging {
-  transition: none;
-}
-/* The card in the focus square grows bigger */
-.slider-card {
-  transition: scale 0.45s cubic-bezier(0.22, 0.8, 0.24, 1);
-}
-.slider-card[data-active="true"] {
-  scale: 1.16;
-  z-index: 10;
-}
-.slider-card[data-active="false"] {
-  opacity: 0.85;
+.work-item[data-active="false"] .work-item-shot {
+  filter: blur(6px);
 }
 .case-study-panel {
   animation: case-in 0.35s cubic-bezier(0.22, 0.8, 0.24, 1) both;
@@ -1055,11 +1017,8 @@ html[data-theme="dark"] .work-avatar {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .work-avatar img {
-    animation: none;
-  }
-  .slider-track,
-  .slider-card {
+  .work-square,
+  .work-item-shot {
     transition: none;
   }
   .case-study-panel {
@@ -1106,5 +1065,34 @@ html[data-theme="dark"] .work-avatar {
   .hero-focus.is-gliding .hero-square,
   .hero-focus.is-gliding .hero-lens {
     transition: none;
+  }
+}
+
+/* Intro (src/components/intro/intro.tsx): misted glass over the real hero. The wiped trail is cut
+   out with the SVG mask #intro-wipe; a fine grain sits on top of a soft tint. */
+.intro-fog {
+  --mist: rgb(246 243 240 / 0.42);
+  -webkit-backdrop-filter: blur(22px) saturate(1.05);
+  backdrop-filter: blur(22px) saturate(1.05);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--mist);
+  -webkit-mask: url(#intro-wipe);
+  mask: url(#intro-wipe);
+}
+html[data-theme="dark"] .intro-fog {
+  --mist: rgb(14 10 14 / 0.5);
+}
+/* The line, counter and Skip read clearly over the mist */
+.intro-line {
+  text-shadow:
+    0 0 10px var(--background),
+    0 0 28px var(--background),
+    0 0 60px var(--background);
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Reduced motion: the line is simply sharp */
+  .intro-line {
+    filter: none !important;
   }
 }
