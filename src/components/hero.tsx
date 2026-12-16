@@ -5,19 +5,10 @@ import { Keychain } from "@/components/keychain/keychain";
 const HEADLINE =
   "font-display text-[clamp(4.25rem,13vw,12rem)] lg:text-[clamp(4.25rem,8.6vw,10.5rem)] leading-[0.86] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
-/** Each pill gets the pink accent outline; white fill */
-const PILL_STROKES = ["var(--accent-brand)"];
-
-const FACTS = [
-  "Design Engineer · ClearCompany",
-  "Design systems · AI · Accessibility",
-  "FR · EN · AR",
-];
-
 /**
  * Hero, right after the intro hands off: the text on the left, the keychain on the right (three.js,
  * keychain/keychain.tsx; below the text on phones). The headline, big, with a
- * movable focus square that starts on "FO" (HeroFocus), the hint, Arij's own copy and the facts,
+ * movable focus square that starts on "FO" (HeroFocus), the hint and Arij's own copy,
  * all left-aligned. (The capability cards live in Skills.) On phones the text takes the full width.
  */
 export function Hero() {
@@ -64,19 +55,6 @@ export function Hero() {
             first pixel to the final build, I make things happen.
           </p>
         </div>
-
-        {/* Facts as square pills: solid edges and full-strength text, so they stand out and read well */}
-        <ul aria-label="At a glance" className="relative mt-10 flex flex-wrap justify-start gap-2 sm:gap-3">
-          {FACTS.map((f, i) => (
-            <li
-              key={f}
-              style={{ borderColor: PILL_STROKES[i % PILL_STROKES.length] }}
-              className="border-[1.5px] bg-[#ffffff] px-3 py-2 font-mono text-xs tracking-[0.14em] text-[#0a0a0a] uppercase sm:px-4 sm:text-[13px]"
-            >
-              {f}
-            </li>
-          ))}
-        </ul>
       </div>
 
       {/* The keychain: on the right on wide screens, below the text on phones */}

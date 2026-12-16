@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SiteLogo } from "@/components/site-logo";
 import { SiteNav } from "@/components/site-nav";
 import { cn } from "@/lib/utils";
 import { PULL_DURATION, lensHole, pullFrame } from "./focus-pull";
@@ -41,7 +40,6 @@ export function Intro() {
   const readout = useRef<HTMLParagraphElement>(null);
   const percent = useRef<HTMLSpanElement>(null);
   const lens = useRef<HTMLDivElement>(null);
-  const band = useRef<HTMLDivElement>(null);
 
   // The intro: every frame writes the blur, the readout and the square through refs.
   useEffect(() => {
@@ -104,60 +102,8 @@ export function Intro() {
     document.documentElement.dataset.landed = "";
   }, [phase]);
 
-  // Header band takes the colour of the section under it, so content dissolves into it.
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const under = (
-        document.elementsFromPoint?.(window.innerWidth / 2, 72) ?? []
-      ).find(
-        (el) =>
-          el.tagName === "SECTION" &&
-          getComputedStyle(el).backgroundColor !== "rgba(0, 0, 0, 0)",
-      );
-      if (under)
-        band.current?.style.setProperty(
-          "--header-bg",
-          getComputedStyle(under).backgroundColor,
-        );
-      // Over the accent section, inverting colours would turn the header cyan (low contrast):
-      // switch the logo and nav to plain black there (globals.css [data-header-on]).
-      if (under?.hasAttribute("data-accent"))
-        document.documentElement.dataset.headerOn = "accent";
-      else delete document.documentElement.dataset.headerOn;
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
-    // Switching theme changes the section colours under the header too
-    const themeWatch =
-      typeof MutationObserver === "undefined" ? null : new MutationObserver(schedule);
-    themeWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      themeWatch?.disconnect();
-    };
-  }, [phase]);
-
   return (
     <>
-      {/* Header: logo + nav. Subtle: a band in the colour of the section underneath, fading
-          downward, so content dissolves under it. The logo and links invert on their own. */}
-      <div
-        ref={band}
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none fixed inset-x-0 top-0 z-[29] h-24 transition-opacity duration-300 motion-reduce:transition-none",
-          "bg-[linear-gradient(to_bottom,var(--header-bg,#000)_50%,transparent)]",
-          showLogo ? "opacity-100" : "opacity-0",
-        )}
-      />
       {/* Skip link, first in tab order once the intro is gone (WCAG 2.4.1) */}
       {phase === "gone" && (
         <a
@@ -167,7 +113,6 @@ export function Intro() {
           Skip to content
         </a>
       )}
-      <SiteLogo visible={showLogo} />
       <SiteNav visible={showLogo} />
 
       {phase !== "gone" && (

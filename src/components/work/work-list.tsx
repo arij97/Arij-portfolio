@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { createPortal } from "react-dom";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { AskAboutProject } from "./ask-about-project";
 import { PROJECTS, type Project } from "./projects";
@@ -193,7 +194,8 @@ const TONES = [
  * scroll and each new one slides up over the last, so its tab joins the row of tabs above: the
  * stack is the timeline. Native sticky positioning, so the scroll is never taken over.
  * Colours take turns: white, black, pink. The sheet on top is sharp; covered ones go soft.
- * A click anywhere on a sheet (mouse), or its "View case" button, opens the case study popover.
+ * A click anywhere on a sheet (mouse), or its "View case" button, opens the case study: its own page
+ * when it has one (Cortex: the screenshot zooms up into it), otherwise the case study popover.
  * Phones: the sheets simply follow one another. Reduced motion: no sticking (globals.css).
  */
 export function WorkList() {
@@ -202,6 +204,7 @@ export function WorkList() {
   const opener = useRef<HTMLButtonElement | null>(null);
   const [active, setActive] = useState(0);
   const [open, setOpen] = useState<number | null>(null);
+  const router = useRouter();
 
   // The sheet on top of the stack (on phones: the one crossing the middle of the screen)
   useEffect(() => {
@@ -231,7 +234,66 @@ export function WorkList() {
     };
   }, []);
 
+  // Projects with their own page: have it ready, so the zoom lands on it at once
+  useEffect(() => {
+    for (const p of PROJECTS) if (p.page) router.prefetch(p.page);
+  }, [router]);
+
+  /**
+   * A project with its own page: its screenshot grows from the sheet until it fills the screen,
+   * the page opens underneath, and the screenshot fades off it. Reduced motion: just the page.
+   */
+  const zoomInto = (i: number, page: string) => {
+    const p = PROJECTS[i]!;
+    const from = items.current[i]?.querySelector<HTMLElement>('[data-testid="work-preview"]');
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    if (reduced || !from || !p.shot || typeof document.body.animate !== "function") {
+      router.push(page);
+      return;
+    }
+    const r = from.getBoundingClientRect();
+    const zoom = document.createElement("img");
+    zoom.src = p.shot.src;
+    zoom.alt = "";
+    zoom.setAttribute("aria-hidden", "true");
+    Object.assign(zoom.style, {
+      position: "fixed",
+      left: `${r.left}px`,
+      top: `${r.top}px`,
+      width: `${r.width}px`,
+      height: `${r.height}px`,
+      objectFit: "cover",
+      zIndex: "60",
+      pointerEvents: "none",
+      borderRadius: "10px",
+    } satisfies Partial<CSSStyleDeclaration>);
+    document.body.appendChild(zoom);
+    const done = () => zoom.remove();
+    const grow = zoom.animate(
+      [
+        { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, borderRadius: "10px" },
+        { left: "0px", top: "0px", width: `${window.innerWidth}px`, height: `${window.innerHeight}px`, borderRadius: "0px" },
+      ],
+      { duration: 650, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" },
+    );
+    grow.onfinish = () => {
+      router.push(page);
+      // the page arrives under it; then it fades away
+      window.setTimeout(() => {
+        const fade = zoom.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease-out", fill: "forwards" });
+        fade.onfinish = done;
+        fade.oncancel = done;
+      }, 350);
+    };
+    grow.oncancel = done;
+  };
+
   const show = (i: number) => {
+    const page = PROJECTS[i]?.page;
+    if (page) {
+      zoomInto(i, page);
+      return;
+    }
     opener.current = buttons.current[i] ?? null;
     setOpen(i);
   };
@@ -251,8 +313,9 @@ export function WorkList() {
               ref={(el) => {
                 items.current[i] = el;
               }}
+              id={`work-${i + 1}`}
               data-active={i === active}
-              className="work-item work-sheet"
+              className="work-item work-sheet scroll-mt-24"
               style={{ zIndex: i + 1, "--tab-i": i } as CSSProperties}
             >
               {/* Mouse users can click anywhere on the sheet; keyboard and screen readers use the

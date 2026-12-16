@@ -627,19 +627,6 @@ html[data-landed] .hero-drop {
 
 /* Let's talk: statement words sharpen in one after another (shares the rec-word fade) */
 
-/* Header over the pink accent section: plain black instead of inverted (inverting would give a
-   low-contrast cyan); black on #ff0045 is 5.3:1 */
-html[data-header-on="accent"] .site-header-item {
-  mix-blend-mode: normal;
-  color: #000;
-}
-html[data-header-on="accent"] .site-header-item svg {
-  fill: #000;
-}
-html[data-header-on="accent"] .site-header-item a,
-html[data-header-on="accent"] .site-header-item button {
-  color: #000;
-}
 
 /* About me (src/components/about) */
 /* Portrait focus lens: soft black and white outside the focus square, sharp colour inside */
@@ -1257,5 +1244,32 @@ html.theme-switching * {
   .work-sheet-body:hover .work-cursor {
     opacity: 1;
     scale: 1;
+  }
+}
+
+/* The header bar (src/components/site-nav.tsx): Work and Menu grow the bar down into its panel */
+.nav-panel {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.4s var(--ease-focus);
+}
+.nav-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-panel {
+    transition: none;
+  }
+}
+
+/* A case-study page settling in as the zoom's screenshot fades off it (src/components/case) */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes case-arrive {
+    from {
+      opacity: 0;
+      translate: 0 14px;
+    }
+  }
+  .case-arrive {
+    animation: case-arrive var(--dur-reveal) var(--ease-focus) both;
   }
 }

@@ -4,6 +4,11 @@ import { ASK_EVENT } from "@/components/assistant/ask";
 import { PROJECTS } from "./projects";
 import { WorkSection } from "./work-section";
 
+/** The app router, stood in: View case on a project with its own page navigates there */
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push, prefetch: vi.fn() }) }));
+beforeEach(() => push.mockClear());
+
 afterEach(() => vi.unstubAllGlobals());
 
 const list = () => screen.getByRole("list", { name: "Projects" });
@@ -116,15 +121,15 @@ describe("the case study popover", () => {
     const heard: string[] = [];
     const listen = (e: Event) => heard.push((e as CustomEvent<string>).detail);
     window.addEventListener(ASK_EVENT, listen);
-    const { user } = await open(1);
+    const { user } = await open(2);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Case study soon")).toBeInTheDocument();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    const ask = within(dialog).getByRole("button", { name: `Ask about this project: ${PROJECTS[1]!.title}` });
+    const ask = within(dialog).getByRole("button", { name: `Ask about this project: ${PROJECTS[2]!.title}` });
     expect(ask.className).toContain("min-h-11");
     await user.click(ask);
     window.removeEventListener(ASK_EVENT, listen);
-    expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[1]!.title}.`]);
+    expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[2]!.title}.`]);
   });
 
   test("Close or Escape shuts it and returns focus to the card", async () => {
@@ -136,5 +141,32 @@ describe("the case study popover", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(button).toHaveFocus();
+  });
+});
+
+describe("Cortex has its own case-study page", () => {
+  test("its sheet shows the real screenshot, not the placeholder", () => {
+    render(<WorkSection />);
+    const cortex = within(screen.getByRole("list", { name: "Projects" })).getAllByRole("listitem")[1]!;
+    const img = within(cortex).getByRole("img", { name: /Neuro Lens/ });
+    // next/image may serve it through its optimiser, with the path encoded
+    expect(decodeURIComponent(img.getAttribute("src")!)).toContain("/work/cortex/lens.jpg");
+  });
+
+  test("View case opens /work/cortex (reduced motion here: straight there, no zoom), not the popup", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+    const user = userEvent.setup();
+    render(<WorkSection />);
+    await user.click(screen.getByRole("button", { name: "View case: KORA · Cortex" }));
+    expect(push).toHaveBeenCalledWith("/work/cortex");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  test("the other projects still open the popup", async () => {
+    const user = userEvent.setup();
+    render(<WorkSection />);
+    await user.click(screen.getByRole("button", { name: `View case: ${PROJECTS[0]!.title}` }));
+    expect(screen.getByRole("dialog", { name: PROJECTS[0]!.title })).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
   });
 });

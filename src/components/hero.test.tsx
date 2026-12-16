@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Hero } from "./hero";
 
 // jsdom has no PointerEvent; this keeps pointerType on the event.
@@ -28,14 +28,9 @@ test("intro uses Arij's own copy", () => {
   ).toBeInTheDocument();
 });
 
-test("facts line is a list", () => {
+test("no facts pills under the copy", () => {
   render(<Hero />);
-  const facts = screen.getByRole("list", { name: "At a glance" });
-  expect(within(facts).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
-    "Design Engineer · ClearCompany",
-    "Design systems · AI · Accessibility",
-    "FR · EN · AR",
-  ]);
+  expect(screen.queryByRole("list", { name: "At a glance" })).toBeNull();
 });
 
 describe("the movable focus square", () => {
@@ -125,7 +120,6 @@ test("text on the left (headline up to 12rem, a little smaller beside the keycha
   expect(screen.getByRole("group", { name: "Keychain" })).toBeInTheDocument();
   expect(screen.getByRole("region", { name: "Hero" })).toHaveClass("items-start", "text-left");
   expect(screen.queryByRole("tablist")).toBeNull(); // the capability cards live in Skills
-  expect(screen.getByRole("list", { name: "At a glance" })).toHaveClass("justify-start");
 });
 
 test("the focus square frames \"FO\" of focus, and the headline still reads as one phrase", () => {

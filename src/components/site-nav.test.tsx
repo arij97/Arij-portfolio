@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { PROJECTS } from "./work/projects";
 import { NAV_ITEMS, SiteNav } from "./site-nav";
 
 const EXPECTED = [
@@ -11,77 +12,128 @@ const EXPECTED = [
   ["Let's talk", "#contact"],
 ] as const;
 
+const panel = () => document.getElementById("nav-panel")!;
+
 test("six items, in order, with anchors and no numbers", () => {
   expect(NAV_ITEMS.map((i) => [i.label, i.href])).toEqual(EXPECTED);
   expect(NAV_ITEMS.some((i) => "index" in i)).toBe(false);
 });
 
-test("no 01–06 numbers on screen", () => {
+test("one dark bar: the home mark, Work, the section links, the theme toggle and Let's talk", () => {
   render(<SiteNav visible />);
-  expect(screen.queryByText(/^0\d$/)).toBeNull();
-});
-
-test("desktop links render in order with their anchors", () => {
-  render(<SiteNav visible />);
+  const bar = screen.getByTestId("nav-bar");
+  expect(bar.className).toContain("bg-[#111111]");
+  expect(within(bar).getByRole("link", { name: "Arij Ben Hammadi, home" })).toHaveAttribute("href", "/");
   const nav = screen.getByRole("navigation", { name: "Main" });
-  const links = within(nav).getAllByRole("link");
-  expect(links.map((a) => a.getAttribute("href"))).toEqual(EXPECTED.map((e) => e[1]));
-  expect(links[1]).toHaveAccessibleName("The path");
+  expect(within(nav).getByRole("button", { name: "Work" })).toBeInTheDocument();
+  expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+    "#path",
+    "#about",
+    "#approach",
+    "#build",
+  ]);
+  expect(screen.getByRole("button", { name: /Switch to (light|dark) theme/ })).toBeInTheDocument();
 });
 
-test("hidden nav is inert, so its links can't be tabbed to", () => {
+test("Let's talk is the one pink button, with black text", () => {
+  render(<SiteNav visible />);
+  const talk = screen.getAllByRole("link", { name: "Let's talk" })[0]!;
+  expect(talk).toHaveAttribute("href", "#contact");
+  expect(talk.className).toContain("bg-[#ff0045]");
+  expect(talk.className).toContain("text-black");
+});
+
+test("hidden until the intro hands over: inert and out of the accessibility tree", () => {
   const { container } = render(<SiteNav visible={false} />);
   expect(container.firstElementChild).toHaveAttribute("inert");
+  expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
 });
 
-test("phone menu opens with all six links and closes with Esc", async () => {
-  const user = userEvent.setup();
-  render(<SiteNav visible />);
-  await user.click(screen.getByRole("button", { name: "Menu" }));
-  const dialog = await screen.findByRole("dialog", { name: "Menu" });
-  expect(within(dialog).getAllByRole("link")).toHaveLength(6);
-  await user.keyboard("{Escape}");
-  expect(screen.queryByRole("dialog")).toBeNull();
+describe("Work opens the bar into a panel of the projects", () => {
+  test("closed at first: the panel takes no focus", () => {
+    render(<SiteNav visible />);
+    expect(screen.getByRole("button", { name: "Work" })).toHaveAttribute("aria-expanded", "false");
+    expect(panel()).toHaveAttribute("data-open", "false");
+    expect(panel()).toHaveAttribute("inert");
+  });
+
+  test("clicking Work shows the five projects, each jumping to its sheet, then All work", async () => {
+    const user = userEvent.setup();
+    render(<SiteNav visible />);
+    await user.click(screen.getByRole("button", { name: "Work" }));
+    expect(screen.getByRole("button", { name: "Work" })).toHaveAttribute("aria-expanded", "true");
+    expect(panel()).toHaveAttribute("data-open", "true");
+    const tiles = within(screen.getByRole("navigation", { name: "Work" })).getAllByRole("link");
+    expect(tiles.map((a) => a.getAttribute("href"))).toEqual([
+      ...PROJECTS.map((_, i) => `#work-${i + 1}`),
+      "#work",
+    ]);
+    expect(tiles[0]).toHaveTextContent(PROJECTS[0]!.title);
+  });
+
+  test("Esc closes it and puts focus back on Work", async () => {
+    const user = userEvent.setup();
+    render(<SiteNav visible />);
+    const work = screen.getByRole("button", { name: "Work" });
+    await user.click(work);
+    await user.keyboard("{Escape}");
+    expect(work).toHaveAttribute("aria-expanded", "false");
+    expect(work).toHaveFocus();
+  });
+
+  test("choosing a project closes it", async () => {
+    const user = userEvent.setup();
+    render(<SiteNav visible />);
+    await user.click(screen.getByRole("button", { name: "Work" }));
+    await user.click(within(screen.getByRole("navigation", { name: "Work" })).getAllByRole("link")[1]!);
+    expect(panel()).toHaveAttribute("data-open", "false");
+  });
+
+  test("a click outside the bar closes it", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <SiteNav visible />
+        <p>outside</p>
+      </>,
+    );
+    await user.click(screen.getByRole("button", { name: "Work" }));
+    await user.click(screen.getByText("outside"));
+    expect(panel()).toHaveAttribute("data-open", "false");
+  });
 });
 
-test("choosing a link in the phone menu closes it", async () => {
-  const user = userEvent.setup();
-  render(<SiteNav visible />);
-  await user.click(screen.getByRole("button", { name: "Menu" }));
-  const dialog = await screen.findByRole("dialog", { name: "Menu" });
-  await user.click(within(dialog).getByRole("link", { name: "Approach" }));
-  expect(screen.queryByRole("dialog")).toBeNull();
+describe("on phones, Menu opens the bar into every link", () => {
+  test("Menu shows all six links; choosing one closes it", async () => {
+    const user = userEvent.setup();
+    render(<SiteNav visible />);
+    await user.click(screen.getByRole("button", { name: "Menu" }));
+    const menu = screen.getByRole("navigation", { name: "Menu" });
+    expect(within(menu).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(EXPECTED.map((e) => e[1]));
+    await user.click(within(menu).getByRole("link", { name: "Approach" }));
+    expect(panel()).toHaveAttribute("data-open", "false");
+  });
 });
 
 describe("readable and easy to hit", () => {
-  test("desktop links are full-strength text, not muted grey, at 13px or more", () => {
-    render(<SiteNav visible />);
-    for (const link of within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link")) {
-      expect(link.className).not.toContain("text-muted-foreground");
-      expect(link.className).toMatch(/text-\[(1[3-9]|[2-9]\d)px\]/);
-    }
-  });
-
-  test("every link and the Menu button have a 44px touch target", () => {
+  test("bar links are white on near-black, at least 14px, with 44px targets", () => {
     render(<SiteNav visible />);
     const targets = [
       ...within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link"),
+      screen.getByRole("button", { name: "Work" }),
       screen.getByRole("button", { name: "Menu" }),
     ];
-    for (const el of targets) expect(el.className).toContain("min-h-11");
+    for (const el of targets) {
+      expect(el.className).toContain("min-h-11");
+      expect(el.className).toContain("text-sm");
+      expect(el.className).toContain("text-white");
+    }
   });
 
   test("link text is read once, straight from the visible label", () => {
     render(<SiteNav visible />);
-    const link = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link")[0];
+    const link = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link")[0]!;
     expect(link).not.toHaveAttribute("aria-label");
-    expect(link).toHaveAccessibleName("Work");
+    expect(link).toHaveAccessibleName("The path");
   });
-});
-
-test("a light / dark toggle sits in the header, reachable on desktop and phones", () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  render(<SiteNav visible />);
-  expect(screen.getByRole("button", { name: /Switch to (light|dark) theme/ })).toBeInTheDocument();
-  vi.unstubAllGlobals();
 });

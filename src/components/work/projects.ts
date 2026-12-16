@@ -17,6 +17,8 @@ export type Project = {
    * Until it's set, the card shows an animated placeholder.
    */
   shot?: { src: string; alt: string };
+  /** The project's own case-study page, when it has one: View case zooms into it */
+  page?: string;
 };
 
 export const PROJECTS: readonly Project[] = [
@@ -38,6 +40,11 @@ export const PROJECTS: readonly Project[] = [
     blur: "Turning a product idea into buildable work means hopping between PRDs, stories, tickets, handoffs and wireframes, and losing context at every step.",
     explore: "Brought PM and UX practice together with neuroscience principles (attention, cognitive load, memory) and accessibility, to define what each artifact needs to carry.",
     focus: "Cortex takes a PRD all the way to Gherkin stories, Jira tickets, dev handoffs, assets and low-fidelity wireframes, accessible and grounded in neuroscience from the start.",
+    shot: {
+      src: "/work/cortex/lens.jpg",
+      alt: "Cortex's Neuro Lens scoring a sample screen: a cog-fit of 64, with attention, contrast, hierarchy and memory bars and ranked findings",
+    },
+    page: "/work/cortex",
   },
   {
     title: "EY Canada · GenAI Data Modernization",
