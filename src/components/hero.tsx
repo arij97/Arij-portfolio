@@ -1,13 +1,12 @@
 import { HeroFocus } from "@/components/hero-focus";
-import { Keychain } from "@/components/keychain/keychain";
 
 /** Headline type: big, plain, condensed; sized to hold the left side and leave the right open. */
 const HEADLINE =
   "font-display text-[clamp(4.25rem,13vw,12rem)] lg:text-[clamp(4.25rem,8.6vw,10.5rem)] leading-[0.86] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
 /**
- * Hero, right after the intro hands off: the text on the left, the keychain on the right (three.js,
- * keychain/keychain.tsx; below the text on phones). The headline, big, with a
+ * Hero, right after the intro hands off: the text on the left, the right side left open. The
+ * headline, big, with a
  * movable focus square that starts on "FO" (HeroFocus), the hint and Arij's own copy,
  * all left-aligned. (The capability cards live in Skills.) On phones the text takes the full width.
  */
@@ -56,9 +55,6 @@ export function Hero() {
           </p>
         </div>
       </div>
-
-      {/* The keychain: on the right on wide screens, below the text on phones */}
-      <Keychain className="mt-10 h-[min(78svh,640px)] w-full lg:absolute lg:top-0 lg:right-[3%] lg:bottom-0 lg:mt-0 lg:h-auto lg:w-[40%]" />
     </section>
   );
 }
