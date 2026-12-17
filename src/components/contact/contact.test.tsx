@@ -1,29 +1,36 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import { CLOSING, EMAIL } from "./contact-data";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { CLOSING, EMAIL, TALK } from "./contact-data";
 import { Contact } from "./contact";
 import { SiteFooter } from "./site-footer";
 
-afterEach(() => vi.unstubAllGlobals());
+// jsdom has no canvas: the neuron background simply draws nothing
+beforeEach(() => vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null));
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+const motion = (reduced: boolean) =>
+  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") && reduced, addEventListener() {}, removeEventListener() {} }));
 
 const section = () => screen.getByRole("region", { name: "Let's talk" });
 
 describe("Let's talk", () => {
-  test("the #contact section the nav links to, on pink with black text, rising like a sheet", () => {
+  test("the #contact section the nav links to, on black, rising like a sheet, with a decorative neuron background", () => {
     render(<Contact />);
     expect(section()).toHaveAttribute("id", "contact");
-    expect(section()).toHaveClass("bg-[#ff0045]", "text-black", "sheet-rise");
-    // Marked as the accent surface, so the header switches to plain black over it
-    expect(section()).toHaveAttribute("data-accent");
+    expect(section()).toHaveClass("bg-black", "text-white", "sheet-rise", "tone-fixed");
+    expect(screen.getByTestId("contact-neurons")).toHaveAttribute("aria-hidden", "true");
   });
 
-  test("the closing statement is the heading, read as one sentence; words slide up from a mask", () => {
+  test("the card's front: 'Let's talk.' as the heading, read as one phrase, and the closing line", () => {
     render(<Contact />);
-    const h = within(section()).getByRole("heading", { level: 2, name: CLOSING });
+    const h = within(section()).getByRole("heading", { level: 2, name: TALK });
     const words = h.querySelectorAll(".mask-word");
-    expect(words.length).toBe(CLOSING.split(" ").length);
+    expect(words.length).toBe(TALK.split(" ").length);
     expect(words[0]!.parentElement).toHaveAttribute("aria-hidden", "true");
-    // "focus." lands last and gets the focus square
-    expect(words[words.length - 1]).toHaveAttribute("data-last");
+    expect(words[words.length - 1]).toHaveAttribute("data-last"); // gets the focus square
+    expect(within(section()).getByText(CLOSING)).toBeInTheDocument();
+    expect(section().querySelector(".contact-front")).toHaveClass("bg-[#ff0045]", "text-black");
   });
 
   test("email opens a new message, and is read whole even while it types itself out", () => {
@@ -83,6 +90,42 @@ describe("Let's talk", () => {
     expect(screen.queryByRole("link", { name: /CV/ })).toBeNull();
   });
 
+  test("the button flips the card to its back, takes focus there, and Back flips it again", async () => {
+    render(<Contact />);
+    const open = screen.getByRole("button", { name: /Start a conversation/ });
+    const front = section().querySelector(".contact-front")!;
+    const back = section().querySelector(".contact-back")!;
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    expect(back).toHaveAttribute("inert");
+    expect(front).not.toHaveAttribute("inert");
+    fireEvent.click(open);
+    expect(section().querySelector("[data-flip]")).toHaveAttribute("data-side", "back");
+    expect(front).toHaveAttribute("inert");
+    expect(back).not.toHaveAttribute("inert");
+    await waitFor(() => expect(within(back as HTMLElement).getByRole("heading", { level: 3 })).toHaveFocus());
+    fireEvent.click(screen.getByRole("button", { name: /Back/ }));
+    expect(section().querySelector("[data-flip]")).toHaveAttribute("data-side", "front");
+    await waitFor(() => expect(open).toHaveFocus());
+  });
+
+  test("with motion, a pause button stops the background; with reduced motion there's nothing to pause", () => {
+    motion(false);
+    const { unmount } = render(<Contact />);
+    const pause = screen.getByRole("button", { name: /Pause motion/ });
+    expect(pause).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pause);
+    expect(screen.getByRole("button", { name: /Play motion/ })).toHaveAttribute("aria-pressed", "true");
+    unmount();
+    motion(true);
+    render(<Contact />);
+    expect(screen.queryByRole("button", { name: /motion/ })).toBeNull();
+  });
+
+  test("the corner labels never give a location", () => {
+    render(<Contact />);
+    expect(section().querySelector(".contact-front")!.textContent).not.toMatch(/°|Tunis|N\s*\d/);
+  });
+
   test("never shows the phone number", () => {
     render(<Contact />);
     expect(document.body.textContent).not.toMatch(/216|22-601|601-376/);
@@ -94,7 +137,7 @@ describe("Let's talk form (added on the right): opens the visitor's own email ap
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const submit = () => fireEvent.click(screen.getByRole("button", { name: /Start the conversation/ }));
 
-  test("labelled fields, a consent checkbox and the button, on a black card so it passes AA", () => {
+  test("labelled fields, a consent checkbox and the button, on the card's black back so it passes AA", () => {
     render(<Contact />);
     // A black card on the red: placeholders and underlines on red would fail AA (3.2:1 and 2.6:1)
     expect(screen.getByRole("form", { name: "Start a conversation" })).toHaveClass("bg-neutral-950", "text-white");

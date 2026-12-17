@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useEffect,
   useId,
   useRef,
   useState,
@@ -10,11 +11,14 @@ import {
 import { Decode, MaskWords, TypeOnce } from "@/components/text-motion";
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
+import { ContactNeurons } from "./contact-neurons";
 import {
   AVAILABILITY,
   BEHANCE,
   CLOSING,
   CV_URL,
+  FRONT_TAGS,
+  TALK,
   EMAIL,
   LINKEDIN,
 } from "./contact-data";
@@ -25,9 +29,12 @@ const formLabel =
   "font-mono text-xs font-medium tracking-[0.18em] text-neutral-300 uppercase";
 const formFocus =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
-/** Black on the pink section is 5.3:1. Focus ring in black so it shows on the pink. */
+/** On the card's black back: a white focus ring */
 const focusRing =
-  "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
+  "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
+/** On the pink front: black text is 5.3:1; a black focus ring */
+const frontFocus =
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
 function ExternalLink({ href, children }: { href: string; children: string }) {
   return (
@@ -42,7 +49,10 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
     >
       {children}
       {/* The underline draws in from the left (decorative) */}
-      <span aria-hidden="true" className="draw-line absolute inset-x-0 bottom-0 h-0.5 bg-black/80" />
+      <span
+        aria-hidden="true"
+        className="draw-line absolute inset-x-0 bottom-0 h-0.5 bg-current"
+      />
       <span
         aria-hidden="true"
         className="transition-transform group-hover/out:translate-x-1 group-hover/out:-translate-y-1"
@@ -119,12 +129,13 @@ const input = cn(
 );
 
 /**
- * Let's talk: the close. On the accent, it rises like a sheet as you scroll (globals.css
- * .sheet-rise). Text motion (text-motion.tsx): the statement's words slide up from a mask and a
- * a focus square (in the text colour) snaps around "focus."; the small labels decode; the email types itself out;
- * the link underlines draw in; the form's fields fade up one after another. Email (with copy), LinkedIn,
- * Behance; Download CV and availability appear once Arij provides them. On the right, a form that
- * opens the visitor's own email app with everything filled in; nothing is sent anywhere else.
+ * Let's talk: the close, on black. Grey neurons drift slowly behind (contact-neurons.tsx, with a
+ * pause button); in the middle, one pink card (after wildyriftian.com's framed panel: a dotted grid,
+ * mono corner labels, a big headline). "Start a conversation" flips it over in 3D; the back holds
+ * the email (with copy), LinkedIn, Behance, and a form that opens the visitor's own email app
+ * (nothing is sent anywhere else). "Back" flips it again. Focus moves to the side showing; the
+ * hidden side is inert. Reduced motion: a fade instead of the flip, and still neurons. No JS: both
+ * sides simply show, one above the other.
  */
 export function Contact({
   onOpenMail,
@@ -133,13 +144,57 @@ export function Contact({
 }) {
   const head = useRef<HTMLDivElement>(null);
   const form = useRef<HTMLFormElement>(null);
+  const backHeading = useRef<HTMLHeadingElement>(null);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const faces = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLDivElement>(null);
   const headFocus = useComesIntoFocus(head);
   const headIn = headFocus === "in";
   const formFocus = useComesIntoFocus(form);
+  const [ready, setReady] = useState(false); // JS is on: the card can flip
+  const [motion, setMotion] = useState(false); // motion allowed: the neurons drift
+  const [side, setSide] = useState<"front" | "back">("front");
+  const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const uid = useId();
   const id = (name: string) => `${uid}-${name}`;
+  const backIn = ready && side === "back"; // the email types itself out once the back shows (no JS: shown in full)
+
+  useEffect(() => {
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
+    setReady(true);
+    setMotion(typeof window.matchMedia === "function" && !reduced);
+  }, []);
+
+  // The card is as tall as the side showing (the back, with the form, is taller): it grows or
+  // shrinks as it flips
+  useEffect(() => {
+    if (!ready) return;
+    const wrap = faces.current;
+    const shown = side === "back" ? back.current : head.current;
+    if (!wrap || !shown) return;
+    const fit = () => {
+      wrap.style.height = `${shown.offsetHeight}px`;
+    };
+    fit();
+    const ro =
+      typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
+    ro?.observe(shown);
+    return () => ro?.disconnect();
+  }, [ready, side]);
+
+  /** Flip the card, then take focus to the side now showing */
+  const flip = (to: "front" | "back") => {
+    setSide(to);
+    requestAnimationFrame(() =>
+      (to === "back" ? backHeading.current : openButton.current)?.focus({
+        preventScroll: true,
+      }),
+    );
+  };
 
   const copy = async () => {
     try {
@@ -187,186 +242,298 @@ export function Contact({
       <section
         id="contact"
         aria-label="Let's talk"
-        data-accent=""
-        className="tone-fixed sheet-rise relative scroll-mt-20 bg-[#ff0045] px-4 py-24 text-black sm:px-10 sm:py-32"
+        className="tone-fixed sheet-rise relative grid min-h-svh scroll-mt-20 place-items-center overflow-hidden bg-black px-4 py-24 text-white sm:px-10 sm:py-32"
       >
-        <div className="grid gap-16 lg:grid-cols-2 lg:gap-20">
-          {/* Left: as before */}
-          <div ref={head} data-reveal={headFocus} className="grid content-start gap-14">
-            <div className="grid gap-6">
-              <div className="flex flex-wrap items-center gap-4">
-                <p className={label}>
+        <ContactNeurons paused={paused} />
+
+        <div className="relative z-[1] grid w-full max-w-4xl justify-items-center gap-6">
+          <div
+            data-flip={ready ? "on" : undefined}
+            data-side={side}
+            className="contact-flip relative z-[1] w-full max-w-4xl"
+          >
+            <div ref={faces} className="contact-faces grid gap-6">
+              {/* Front: the pink card */}
+              <div
+                ref={head}
+                data-reveal={headFocus}
+                inert={ready && side === "back"}
+                className="contact-face contact-front contact-grid relative grid min-h-[26rem] place-items-center rounded-[20px] bg-[#ff0045] p-6 text-black sm:min-h-[30rem] sm:p-12"
+              >
+                {/* Corner labels (the first is read; the rest are decoration) [DRAFT COPY] */}
+                <p
+                  className={cn(
+                    label,
+                    "absolute top-6 left-6 sm:top-8 sm:left-8",
+                  )}
+                >
                   <Decode text="Let’s talk" run={headIn} />
                 </p>
-                {AVAILABILITY && (
-                  <p
+                <p
+                  aria-hidden="true"
+                  className={cn(
+                    label,
+                    "absolute top-6 right-6 sm:top-8 sm:right-8",
+                  )}
+                >
+                  {FRONT_TAGS.topRight}
+                </p>
+                <p
+                  aria-hidden="true"
+                  className={cn(
+                    label,
+                    "absolute bottom-6 left-6 sm:bottom-8 sm:left-8",
+                  )}
+                >
+                  {AVAILABILITY ?? FRONT_TAGS.bottomLeft}
+                </p>
+                <p
+                  aria-hidden="true"
+                  className={cn(
+                    label,
+                    "absolute right-6 bottom-6 sm:right-8 sm:bottom-8",
+                  )}
+                >
+                  01 / 02
+                </p>
+
+                <div className="grid justify-items-center gap-6 py-10 text-center">
+                  <h2 className="font-display text-[clamp(3.5rem,11vw,9rem)] leading-[0.85] font-extrabold uppercase [font-stretch:75%]">
+                    <MaskWords text={TALK} />
+                  </h2>
+                  {/* [DRAFT COPY] */}
+                  <p className="max-w-[30ch] text-lg font-medium sm:text-xl">
+                    {CLOSING}
+                  </p>
+                  <button
+                    ref={openButton}
+                    type="button"
+                    aria-expanded={ready ? side === "back" : undefined}
+                    onClick={() => flip("back")}
+                    hidden={!ready}
                     className={cn(
-                      label,
-                      "flex items-center gap-2 border border-black/40 px-3 py-1.5",
+                      frontFocus,
+                      "group/open mt-2 inline-flex min-h-12 items-center gap-4 rounded-full bg-black py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] text-white uppercase",
                     )}
                   >
+                    Start a conversation
                     <span
                       aria-hidden="true"
-                      className="size-2 animate-pulse rounded-full bg-black motion-reduce:animate-none"
-                    />
-                    {AVAILABILITY}
-                  </p>
-                )}
+                      className="grid h-10 w-12 place-items-center rounded-full bg-white text-lg text-black transition-transform group-hover/open:translate-x-0.5"
+                    >
+                      →
+                    </span>
+                  </button>
+                </div>
               </div>
-              {/* [DRAFT COPY] */}
-              <h2 className="max-w-[14ch] font-display text-[clamp(3rem,7vw,7rem)] leading-[0.88] font-extrabold uppercase [font-stretch:75%]">
-                <MaskWords text={CLOSING} />
-              </h2>
-            </div>
 
-            <div className="grid gap-3">
-              <p className={label}>
-                <Decode text="Email" run={headIn} />
-              </p>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <a
-                  href={`mailto:${EMAIL}`}
-                  className={cn(
-                    focusRing,
-                    "min-h-11 text-xl font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline sm:text-2xl",
+              {/* Back: the ways to reach Arij, and the form */}
+              <div
+                ref={back}
+                inert={ready && side === "front"}
+                className="contact-face contact-back relative grid gap-10 rounded-[20px] border border-white/15 bg-neutral-950 p-6 text-white sm:p-10"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  {/* [DRAFT COPY] */}
+                  <h3
+                    ref={backHeading}
+                    tabIndex={-1}
+                    className="font-display text-4xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] focus:outline-none sm:text-5xl"
+                  >
+                    Bring it into <span className="text-brand">focus</span>
+                  </h3>
+                  {ready && (
+                    <button
+                      type="button"
+                      onClick={() => flip("front")}
+                      className={cn(
+                        label,
+                        focusRing,
+                        "inline-flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-4 transition-colors hover:border-white",
+                      )}
+                    >
+                      <span aria-hidden="true">←</span> Back
+                    </button>
                   )}
-                >
-                  <span className="sr-only">{EMAIL}</span>
-                  <TypeOnce text={EMAIL} run={headIn} />
-                </a>
-                <button
-                  type="button"
-                  aria-label="Copy email address"
-                  onClick={copy}
-                  className={cn(
-                    focusRing,
-                    label,
-                    "inline-flex min-h-11 items-center gap-2 border border-black px-3 transition-colors hover:bg-black hover:text-[#ff0045]",
-                  )}
-                >
-                  <span aria-hidden="true">{copied ? "Copied ✓" : "Copy"}</span>
-                </button>
-                {/* Announced once when copied */}
-                <span role="status" className="sr-only">
-                  {copied ? "Copied" : ""}
-                </span>
+                </div>
+
+                <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
+                  <div className="grid content-start gap-10">
+                    <div className="grid gap-3">
+                      <p className={cn(label, "text-neutral-300")}>
+                        <Decode text="Email" run={backIn} />
+                      </p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <a
+                          href={`mailto:${EMAIL}`}
+                          className={cn(
+                            focusRing,
+                            "min-h-11 text-xl font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline sm:text-2xl",
+                          )}
+                        >
+                          <span className="sr-only">{EMAIL}</span>
+                          <TypeOnce text={EMAIL} run={backIn} />
+                        </a>
+                        <button
+                          type="button"
+                          aria-label="Copy email address"
+                          onClick={copy}
+                          className={cn(
+                            focusRing,
+                            label,
+                            "inline-flex min-h-11 items-center gap-2 border border-white/60 px-3 transition-colors hover:bg-white hover:text-black",
+                          )}
+                        >
+                          <span aria-hidden="true">
+                            {copied ? "Copied ✓" : "Copy"}
+                          </span>
+                        </button>
+                        {/* Announced once when copied */}
+                        <span role="status" className="sr-only">
+                          {copied ? "Copied" : ""}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
+                      <ExternalLink href={LINKEDIN}>LinkedIn</ExternalLink>
+                      <ExternalLink href={BEHANCE}>Behance</ExternalLink>
+                      {CV_URL && (
+                        <a
+                          href={CV_URL}
+                          download
+                          className={cn(
+                            focusRing,
+                            "inline-flex min-h-11 items-center gap-2 bg-[#ff0045] px-5 text-lg font-medium text-black",
+                          )}
+                        >
+                          Download CV <span aria-hidden="true">↓</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+
+                  <form
+                    ref={form}
+                    noValidate
+                    onSubmit={submit}
+                    aria-label="Start a conversation"
+                    data-reveal={formFocus}
+                    // On the card's black back, so every field and placeholder passes AA
+                    className="dark form-reveal grid content-start gap-8 bg-neutral-950 text-white"
+                  >
+                    <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
+                      <Field id={id("name")} text="Name">
+                        <input
+                          id={id("name")}
+                          name="name"
+                          autoComplete="name"
+                          placeholder="Your name"
+                          className={input}
+                        />
+                      </Field>
+                      <Field id={id("email")} text="Email" error={errors.email}>
+                        <input
+                          id={id("email")}
+                          name="email"
+                          type="email"
+                          autoComplete="email"
+                          placeholder="Your email"
+                          aria-invalid={!!errors.email}
+                          aria-describedby={
+                            errors.email ? `${id("email")}-error` : undefined
+                          }
+                          className={input}
+                        />
+                      </Field>
+                    </div>
+                    <Field id={id("link")} text="Link">
+                      <input
+                        id={id("link")}
+                        name="link"
+                        type="url"
+                        placeholder="Figma, your current site, or a project"
+                        className={input}
+                      />
+                    </Field>
+                    <Field
+                      id={id("message")}
+                      text="Message"
+                      error={errors.message}
+                    >
+                      <textarea
+                        id={id("message")}
+                        name="message"
+                        rows={3}
+                        placeholder="What are you trying to bring into focus?"
+                        aria-invalid={!!errors.message}
+                        aria-describedby={
+                          errors.message ? `${id("message")}-error` : undefined
+                        }
+                        className={cn(input, "resize-y")}
+                      />
+                    </Field>
+                    <div className="grid gap-2">
+                      <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-neutral-300">
+                        <input
+                          name="consent"
+                          type="checkbox"
+                          aria-invalid={!!errors.consent}
+                          aria-describedby={
+                            errors.consent
+                              ? `${id("consent")}-error`
+                              : undefined
+                          }
+                          className={cn(
+                            "mt-0.5 size-6 shrink-0 accent-black",
+                            formFocus,
+                          )}
+                        />
+                        I understand this opens my own email app to send the
+                        message to Arij.
+                      </label>
+                      {errors.consent && (
+                        <FieldError id={`${id("consent")}-error`}>
+                          {errors.consent}
+                        </FieldError>
+                      )}
+                    </div>
+                    <button
+                      type="submit"
+                      className={cn(
+                        "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full border border-white/50 py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] text-white uppercase transition-colors hover:border-white",
+                        formFocus,
+                      )}
+                    >
+                      Start the conversation
+                      <span
+                        aria-hidden="true"
+                        className="grid h-10 w-12 place-items-center rounded-full bg-[#ff0045] text-lg text-black transition-transform group-hover/go:translate-x-0.5"
+                      >
+                        →
+                      </span>
+                    </button>
+                  </form>
+                </div>
               </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-              <ExternalLink href={LINKEDIN}>LinkedIn</ExternalLink>
-              <ExternalLink href={BEHANCE}>Behance</ExternalLink>
-              {CV_URL && (
-                <a
-                  href={CV_URL}
-                  download
-                  className={cn(
-                    focusRing,
-                    "inline-flex min-h-11 items-center gap-2 bg-black px-5 text-lg font-medium text-[#ff0045]",
-                  )}
-                >
-                  Download CV <span aria-hidden="true">↓</span>
-                </a>
-              )}
             </div>
           </div>
-
-          {/* Right: the form, opening the visitor's own email app */}
-          <form
-            ref={form}
-            noValidate
-            onSubmit={submit}
-            aria-label="Start a conversation"
-            data-reveal={formFocus}
-            // A black card on the pink section, so every field and placeholder passes AA
-            className="dark form-reveal grid content-start gap-8 self-start rounded-sm bg-neutral-950 p-6 text-white sm:p-8 lg:p-10"
-          >
-            <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
-              <Field id={id("name")} text="Name">
-                <input
-                  id={id("name")}
-                  name="name"
-                  autoComplete="name"
-                  placeholder="Your name"
-                  className={input}
-                />
-              </Field>
-              <Field id={id("email")} text="Email" error={errors.email}>
-                <input
-                  id={id("email")}
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  placeholder="Your email"
-                  aria-invalid={!!errors.email}
-                  aria-describedby={
-                    errors.email ? `${id("email")}-error` : undefined
-                  }
-                  className={input}
-                />
-              </Field>
-            </div>
-            <Field id={id("link")} text="Link">
-              <input
-                id={id("link")}
-                name="link"
-                type="url"
-                placeholder="Figma, your current site, or a project"
-                className={input}
-              />
-            </Field>
-            <Field id={id("message")} text="Message" error={errors.message}>
-              <textarea
-                id={id("message")}
-                name="message"
-                rows={3}
-                placeholder="What are you trying to bring into focus?"
-                aria-invalid={!!errors.message}
-                aria-describedby={
-                  errors.message ? `${id("message")}-error` : undefined
-                }
-                className={cn(input, "resize-y")}
-              />
-            </Field>
-            <div className="grid gap-2">
-              <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-neutral-300">
-                <input
-                  name="consent"
-                  type="checkbox"
-                  aria-invalid={!!errors.consent}
-                  aria-describedby={
-                    errors.consent ? `${id("consent")}-error` : undefined
-                  }
-                  className={cn(
-                    "mt-0.5 size-6 shrink-0 accent-black",
-                    formFocus,
-                  )}
-                />
-                I understand this opens my own email app to send the message to
-                Arij.
-              </label>
-              {errors.consent && (
-                <FieldError id={`${id("consent")}-error`}>
-                  {errors.consent}
-                </FieldError>
-              )}
-            </div>
+          {/* Nothing moves on its own without a way to stop it */}
+          {motion && (
             <button
-              type="submit"
+              type="button"
+              aria-pressed={paused}
+              onClick={() => setPaused((p) => !p)}
               className={cn(
-                "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full border border-white/50 py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] text-white uppercase transition-colors hover:border-white",
-                formFocus,
+                label,
+                focusRing,
+                "relative z-[1] inline-flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-4 text-white/80 transition-colors hover:border-white hover:text-white",
               )}
             >
-              Start the conversation
-              <span
-                aria-hidden="true"
-                className="grid h-10 w-12 place-items-center rounded-full bg-[#ff0045] text-lg text-black transition-transform group-hover/go:translate-x-0.5"
-              >
-                →
-              </span>
+              <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
+              {paused ? "Play motion" : "Pause motion"}
             </button>
-          </form>
+          )}
         </div>
       </section>
     </div>

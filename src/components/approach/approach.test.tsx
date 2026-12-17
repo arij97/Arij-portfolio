@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { STEPS } from "./approach-data";
 import { Approach } from "./approach";
 
@@ -44,7 +44,7 @@ test("AI-native workflow is named in the intro and the prototyping step", () => 
   expect(within(steps()[3]!).getByText("Claude, Cursor")).toBeInTheDocument();
 });
 
-describe("the card track", () => {
+describe("the wheel of cards", () => {
   test("with motion it's pinned: a tall run the track sticks inside while the scroll moves it", () => {
     motion(false);
     render(<Approach />);
@@ -85,24 +85,52 @@ describe("the card track", () => {
     expect(chips.map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
   });
 
-  test("a decorative gauge: 'Step 01 / 05' over a line with the focus square riding it, a tick per step", () => {
-    motion(false);
+  test("tabs name the five steps; the current one is pressed; choosing one turns the wheel to it", () => {
     render(<Approach />);
-    const gauge = screen.getByTestId("approach-gauge");
-    expect(gauge).toHaveAttribute("aria-hidden", "true");
-    expect(gauge).not.toHaveClass("hidden");
-    expect(gauge.querySelector("p")!.textContent!.replace(/\s+/g, " ").trim()).toBe("Step 01 / 05");
-    const line = screen.getByTestId("approach-line");
-    expect(line.querySelector(".approach-line-fill")).not.toBeNull();
-    expect(line.querySelector(".approach-line-square")!.className).toContain("border-brand");
-    const ticks = [...line.querySelectorAll<HTMLElement>(".approach-tick")];
-    expect(ticks.map((t) => t.style.left)).toEqual(["0%", "25%", "50%", "75%", "100%"]);
-    expect(ticks.map((t) => t.dataset.reached)).toEqual(["true", "false", "false", "false", "false"]);
+    const nav = screen.getByRole("navigation", { name: "Steps" });
+    const tabs = within(nav).getAllByRole("button");
+    expect(tabs.map((t) => t.textContent)).toEqual(["Understand", "Explore", "Design", "Prototype", "Build"]);
+    expect(tabs.map((t) => t.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false", "false"]);
+    fireEvent.click(tabs[3]!);
+    expect(tabs[3]).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("reduced motion: no gauge (nothing to follow in the plain stack)", () => {
-    motion(true);
+  test("tabs carry the full step in their name, and the arrow keys move between them", () => {
     render(<Approach />);
-    expect(screen.getByTestId("approach-gauge")).toHaveClass("hidden");
+    const tabs = within(screen.getByRole("navigation", { name: "Steps" })).getAllByRole("button");
+    expect(tabs[0]).toHaveAccessibleName("Understand: Understand the problem");
+    fireEvent.keyDown(tabs[0]!, { key: "ArrowRight" });
+    expect(tabs[1]).toHaveFocus();
+    expect(tabs[1]).toHaveAttribute("aria-pressed", "true");
+    fireEvent.keyDown(tabs[1]!, { key: "End" });
+    expect(tabs[4]).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("with motion, one faint grey neuron lies along the wheel's arc (decorative)", () => {
+    motion(false);
+    render(<Approach />);
+    const neurons = document.querySelectorAll(".approach-neuron");
+    expect(neurons.length).toBe(1);
+    expect(neurons[0]!.querySelector(".approach-axon")).not.toBeNull();
+    const ring = neurons[0]!.closest("[aria-hidden='true']")!;
+    expect(ring).not.toBeNull();
+    expect(ring.className).toContain("text-neutral-950/25"); // grey, never pink
+  });
+
+  test("on a white background, with no blur or pink outline on any card", () => {
+    motion(false);
+    render(<Approach />);
+    expect(section().className).toContain("bg-white");
+    for (const s of steps()) expect(s.style.filter).toBe("");
+  });
+
+  test("the middle card is black, the next one violet: both keep their colours in both themes", () => {
+    motion(false);
+    render(<Approach />);
+    const card = (i: number) => steps()[i]!.querySelector(".approach-card")!;
+    expect(card(0).className).toContain("bg-black");
+    expect(card(1).className).toContain("bg-[#4b0489]");
+    expect(card(0).className).toContain("tone-fixed");
+    expect(card(2).className).toContain("bg-neutral-200");
   });
 });

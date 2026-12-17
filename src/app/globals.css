@@ -479,12 +479,9 @@ html[data-landed] .hero-drop {
   color: transparent;
   -webkit-text-stroke: 1.5px var(--color-brand);
 }
-/* The step in focus gets a simple outline: just a stroke, no fill, no shadow */
+/* No pink outline or glow on the step in focus: its black fill marks it */
 .approach-card {
   transition: border-color 0.4s ease;
-}
-[data-pull="on"] .approach-step[data-active="true"] .approach-card {
-  border-color: var(--color-brand);
 }
 @media (prefers-reduced-motion: reduce) {
   .approach-step,
@@ -516,19 +513,27 @@ html[data-landed] .hero-drop {
     translate: 0 6px;
   }
 }
-/* The gauge's line: the fill and the focus square follow --p (0..1, set from the scroll every
-   frame, so they glide with the track); the steps already reached get pink ticks. */
-.approach-line-fill {
-  width: calc(var(--p, 0) * 100%);
+/* The wheel's one neuron: its cell body sits on the wheel's circle (radius --R) at --deg; its axon
+   runs along the circle (--arc radians of it), beaded with myelin */
+.approach-neuron {
+  transform-origin: 0 0;
+  /* centred: the cell sits half the axon's length left of the top */
+  transform: rotate(var(--deg)) translate(calc(var(--R, 1400px) * var(--arc, 0.35) * -0.5), calc(-1 * var(--R, 1400px)));
 }
-.approach-line-square {
-  left: calc(var(--p, 0) * 100%);
+.approach-axon {
+  height: 5px;
+  translate: 0 -2.5px;
+  width: calc(var(--R, 1400px) * var(--arc, 0.35) - 16px);
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 9px, currentColor 9px 17px) center / calc(100% - 12px) 3px no-repeat;
+  border-radius: 2px;
 }
-.approach-tick {
-  transition: background-color var(--dur-hover) var(--ease-focus);
-}
-.approach-tick[data-reached="true"] {
-  background-color: var(--color-brand);
+/* The middle card's words come into focus as it lands */
+@media (prefers-reduced-motion: no-preference) {
+  [data-pull="on"] .approach-step[data-active="true"] .approach-words {
+    animation: approach-chip-in var(--dur-reveal) var(--ease-focus) both;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-pull="on"] .approach-step[data-active="true"] .approach-roll,
@@ -541,7 +546,7 @@ html[data-landed] .hero-drop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .approach-tick {
+  .approach-neuron {
     transition: none;
   }
 }
@@ -1271,5 +1276,205 @@ html.theme-switching * {
   }
   .case-arrive {
     animation: case-arrive var(--dur-reveal) var(--ease-focus) both;
+  }
+}
+
+/* About me, "Designing for the human mind" (src/components/about). Blur to focus throughout; all
+   still and sharp with reduced motion. With no JS there's no [data-focus], so nothing is hidden. */
+.about-word {
+  transition:
+    opacity var(--dur-reveal) var(--ease-focus),
+    filter var(--dur-reveal) var(--ease-focus),
+    translate var(--dur-reveal) var(--ease-focus);
+  transition-delay: calc(var(--i, 0) * var(--stagger));
+}
+[data-focus="out"] .about-word {
+  opacity: 0;
+  filter: blur(12px);
+  translate: 0 0.18em;
+}
+/* The mind map: links draw themselves in, one after another */
+.about-link {
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  transition:
+    stroke-dashoffset var(--dur-section) var(--ease-focus),
+    stroke var(--dur-hover) var(--ease-focus);
+  transition-delay: calc(0.2s + var(--i, 0) * 0.12s), 0s;
+}
+[data-focus="out"] .about-link {
+  stroke-dashoffset: 1;
+}
+/* A red pulse travels from the core to the chosen node */
+.about-pulse {
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 0.12 1.2;
+  stroke-dashoffset: 0.12;
+}
+@keyframes about-pulse {
+  from {
+    stroke-dashoffset: 0.12;
+  }
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+/* Nodes: anchored inward, leaning with the mouse by their depth, lifting on hover */
+.about-node {
+  translate: calc(var(--ax, -50%) + var(--px, 0) * var(--d, 6) * 1px) calc(-50% + var(--py, 0) * var(--d, 6) * 1px);
+  transition:
+    translate var(--dur-reveal) var(--ease-focus),
+    scale var(--dur-hover) var(--ease-focus),
+    background-color var(--dur-hover) var(--ease-focus),
+    color var(--dur-hover) var(--ease-focus),
+    opacity var(--dur-reveal) var(--ease-focus),
+    filter var(--dur-reveal) var(--ease-focus);
+}
+.about-node:hover {
+  scale: 1.04;
+}
+[data-focus="out"] .about-node,
+[data-focus="out"] .about-core {
+  opacity: 0;
+  filter: blur(8px);
+}
+.about-core {
+  transition:
+    opacity var(--dur-section) var(--ease-focus),
+    filter var(--dur-section) var(--ease-focus);
+}
+/* Career highlights come into focus one after another */
+.about-highlight {
+  transition:
+    opacity var(--dur-reveal) var(--ease-focus),
+    filter var(--dur-reveal) var(--ease-focus),
+    translate var(--dur-reveal) var(--ease-focus);
+  transition-delay: calc(var(--i, 0) * var(--stagger));
+}
+[data-focus="out"] .about-highlight {
+  opacity: 0;
+  filter: blur(8px);
+  translate: 0 var(--rise);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .about-pulse {
+    animation: about-pulse 0.9s var(--ease-focus) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-word,
+  .about-link,
+  .about-node,
+  .about-core,
+  .about-highlight {
+    transition: none;
+  }
+  .about-pulse {
+    display: none;
+  }
+  .about-node {
+    translate: var(--ax, -50%) -50%;
+  }
+}
+
+/* About me, the cards: one wave from the right, each card docking against the one before, its words
+   rising as it lands; a card leans toward the mouse and lifts. Hover uses transform, the wave uses
+   translate, so the wave's stagger never slows the hover down. */
+.about-card {
+  --lift: 0px;
+  transform: perspective(900px) translateY(var(--lift)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform var(--dur-hover) var(--ease-focus) 0s,
+    translate 0.8s var(--ease-focus) calc(var(--i, 0) * 90ms),
+    opacity 0.8s var(--ease-focus) calc(var(--i, 0) * 90ms),
+    filter 0.8s var(--ease-focus) calc(var(--i, 0) * 90ms);
+}
+.about-card:hover {
+  --lift: -6px;
+}
+[data-focus="out"] .about-card {
+  translate: 70vw 0;
+  opacity: 0;
+  filter: blur(8px);
+}
+.about-card-rise {
+  display: block;
+  transition:
+    translate var(--dur-reveal) var(--ease-focus) calc(var(--i, 0) * 90ms + 0.35s),
+    opacity var(--dur-reveal) var(--ease-focus) calc(var(--i, 0) * 90ms + 0.35s);
+}
+[data-focus="out"] .about-card-rise {
+  translate: 0 110%;
+  opacity: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-card,
+  .about-card-rise {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Let's talk: the flip card (contact.tsx). [data-flip="on"] is set by JS; without it (no JS) both
+   sides simply show, one above the other. The two sides share one grid cell, so the card is as tall
+   as the taller side. */
+.contact-flip {
+  perspective: 2400px;
+}
+[data-flip="on"] .contact-faces {
+  gap: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.9s var(--ease-focus);
+}
+[data-flip="on"] .contact-faces {
+  transition:
+    transform 0.9s var(--ease-focus),
+    height 0.9s var(--ease-focus);
+}
+[data-flip="on"] .contact-face {
+  grid-area: 1 / 1;
+  align-self: start;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+[data-flip="on"] .contact-back {
+  transform: rotateY(180deg);
+}
+[data-flip="on"][data-side="back"] .contact-faces {
+  transform: rotateY(180deg);
+}
+/* The front's framed panel: a faint dotted grid inside a thin dashed frame (decorative) */
+.contact-grid {
+  background-image: radial-gradient(rgb(0 0 0 / 0.22) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  background-position: 11px 11px;
+}
+.contact-grid::before {
+  content: "";
+  position: absolute;
+  inset: 14px;
+  border: 1px dashed rgb(0 0 0 / 0.35);
+  border-radius: 12px;
+  pointer-events: none;
+}
+/* Reduced motion: a quick fade between the sides instead of the flip */
+@media (prefers-reduced-motion: reduce) {
+  [data-flip="on"] .contact-faces,
+  [data-flip="on"][data-side="back"] .contact-faces,
+  [data-flip="on"] .contact-back {
+    transform: none;
+    transition: none;
+  }
+  [data-flip="on"] .contact-face {
+    transition:
+      opacity 0.25s ease,
+      visibility 0.25s;
+  }
+  [data-flip="on"][data-side="front"] .contact-back,
+  [data-flip="on"][data-side="back"] .contact-front {
+    opacity: 0;
+    visibility: hidden;
   }
 }

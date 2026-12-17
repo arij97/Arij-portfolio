@@ -1,22 +1,75 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
 import { cn } from "@/lib/utils";
 import { APPROACH_INTRO, STEPS } from "./approach-data";
-import { STEP_VH, runProgress, settle, trackPose } from "./track";
+import { RADIUS, STEP_VH, runProgress, settle, wheelPose } from "./track";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const pad = (v: number) => String(v).padStart(2, "0");
+const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
+
+/** Short names for the tabs (the cards carry the full step titles) */
+const TAB = (title: string) => title.split(" ")[0]!;
+
+/** One neuron at the top of the wheel's arc, centred over the middle card; its axon NEURON_ARC° of it long */
+const NEURON_AT = 0;
+const NEURON_ARC = 10;
 
 /**
- * Approach: how Arij works, in five steps, as a card track (the Warp Cards principle in our style).
- * The section is pinned while you scroll past it, and the scroll moves the track sideways: the step
- * in the middle is flat, sharp and outlined pink; its neighbours slide off to the sides and curl
- * away, stretched, softened and faintly split pink / violet at their edges (track.ts). It holds on
- * each step for a moment, then glides on. Each step's number rolls in and its chips come into focus
- * when it reaches the middle; a "Step 02 / 05" gauge under the heading fills as you go.
- * Nothing moves on its own: the track follows the scroll, both ways.
- * Reduced motion, or no JS: not pinned; the steps simply stack, all sharp.
+ * The one grey neuron on the arc (decorative): a cell body with dendrites, and an axon running
+ * along the arc (sized from its radius, --R, and its angle, --arc), ending in terminals.
+ */
+function ArcNeuron({ deg, arc }: { deg: number; arc: number }) {
+  return (
+    <span
+      className="approach-neuron absolute top-0 left-0"
+      style={{ "--deg": `${deg}deg`, "--arc": (arc * Math.PI) / 180 } as CSSProperties}
+    >
+      <svg viewBox="-12 -12 24 24" className="absolute -top-3 -left-3 size-6 overflow-visible">
+        <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round">
+          <path d="M0 -3 Q-1 -7 -3 -10 M-1.5 -7 L1 -9" />
+          <path d="M-3 1 Q-7 2 -10 5 M-7 2.5 L-9 0" />
+          <path d="M2 2.5 Q4 7 3 10 M3.6 6.5 L6.5 8" />
+          <path d="M2.6 -1.5 Q6 -4 8 -8" />
+        </g>
+        <circle r="3" fill="currentColor" />
+      </svg>
+      <span className="approach-axon absolute top-0 left-1">
+        <svg viewBox="0 -5 8 10" className="absolute top-[-5px] -right-2 h-2.5 w-2 overflow-visible">
+          <path d="M0 0 L6 -4 M0 0 L7 0 M0 0 L6 4" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+        </svg>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * A card's colours by where it sits: the middle one black, the next step violet (the one accent),
+ * the rest light grey. The dark ones keep their colours in both themes (tone-fixed).
+ */
+function tone(i: number, active: number) {
+  if (i === active) return "tone-fixed border-black bg-black text-white";
+  if (i === active + 1) return "tone-fixed border-[#4b0489] bg-[#4b0489] text-white";
+  return "border-black/10 bg-neutral-200 text-neutral-950";
+}
+
+/**
+ * Approach: how Arij works, in five steps, as a wheel of cards (after osmo.supply). Tabs on top name
+ * the steps, the current one filled black. The cards ride a wide arc: the middle one upright, black
+ * and sharp; the others tilted along the curve (never blurred), the next step in violet; one faint grey
+ * neuron lies along the arc above them. While the section is pinned the scroll
+ * turns the wheel step by step; a tab, a drag or swipe, or the arrow keys turn it straight to a step
+ * (by scrolling the page there). The middle card's words come into focus as it lands.
+ * Nothing moves on its own. Reduced motion, or no JS: not pinned; the tabs simply swap the card.
  */
 export function Approach() {
   const n = STEPS.length;
@@ -24,7 +77,9 @@ export function Approach() {
   const [active, setActive] = useState(0);
   const run = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLLIElement | null)[]>([]);
-  const gauge = useRef<HTMLDivElement>(null);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const ruler = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
@@ -32,7 +87,25 @@ export function Approach() {
     setPinned(typeof window.matchMedia === "function" && !reduced);
   }, []);
 
-  // Pinned: every frame while near the screen, place the cards on the track from the scroll
+  /** Turn to step k: pinned, by scrolling the page to where it sits in the run; otherwise just swap */
+  const go = useCallback(
+    (k: number) => {
+      const next = clamp(k, 0, n - 1);
+      setActive(next);
+      const el = run.current;
+      if (!pinned || !el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      const travel = el.offsetHeight - window.innerHeight;
+      try {
+        window.scrollTo({ top: top + (travel * next) / (n - 1), behavior: "smooth" });
+      } catch {
+        // no scrolling (tests): the swap above is enough
+      }
+    },
+    [n, pinned],
+  );
+
+  // Pinned: every frame while near the screen, place the cards on the wheel from the scroll
   useEffect(() => {
     if (!pinned) return;
     let disp = 0;
@@ -49,24 +122,25 @@ export function Approach() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const raw = runProgress(box.top, el.offsetHeight, vh) * (n - 1);
-      disp += (settle(raw) - disp) * (1 - Math.exp(-dt * 4)); // a softer follow: smoother moves
+      disp += (settle(raw) - disp) * (1 - Math.exp(-dt * 4)); // a soft follow: smooth turns
       const near = Math.round(raw);
       if (near !== cur) {
         cur = near;
         setActive(near);
       }
-      // the gauge's square glides along its line with the track
-      gauge.current?.style.setProperty("--p", (disp / (n - 1)).toFixed(4));
+      const width = cards.current[0]?.offsetWidth ?? 400;
+      // the neuron: on a circle round the wheel's centre (far below the middle card), just above the
+      // cards' tops; it stays put while the cards turn
+      const r = ruler.current;
+      if (r) {
+        const R = width * RADIUS;
+        r.style.setProperty("--R", `${R.toFixed(1)}px`);
+        r.style.top = `${(R - 22).toFixed(1)}px`;
+      }
       cards.current.forEach((card, k) => {
         if (!card) return;
-        const p = trackPose(k - disp);
-        card.style.transform =
-          `translate(-50%, -50%) translateX(${p.x.toFixed(2)}%) perspective(1100px) ` +
-          `rotateY(${p.turn.toFixed(2)}deg) scale(${p.scale.toFixed(3)}, ${(p.scale * p.stretch).toFixed(3)})`;
-        card.style.filter =
-          p.blur > 0.05
-            ? `blur(${p.blur}px) drop-shadow(${p.split}px 0 0 rgb(255 0 69 / 0.35)) drop-shadow(${-p.split}px 0 0 rgb(75 4 137 / 0.35))`
-            : "none";
+        const p = wheelPose(k - disp, width);
+        card.style.transform = `translate(-50%, 0) translate(${p.x}px, ${p.y}px) rotate(${p.rotate.toFixed(3)}deg)`;
         card.style.zIndex = String(p.z);
         card.style.opacity = p.shown ? "1" : "0";
       });
@@ -75,14 +149,34 @@ export function Approach() {
     return () => cancelAnimationFrame(frame);
   }, [pinned, n]);
 
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, k: number) => {
+    const next = { ArrowRight: k + 1, ArrowLeft: k - 1, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const c = clamp(next, 0, n - 1);
+    go(c);
+    tabs.current[c]?.focus();
+  };
+  const onDown = (e: PointerEvent<HTMLElement>) => {
+    if (e.button !== 0) return;
+    drag.current = { x: e.clientX, moved: false };
+  };
+  const onUp = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 40) go(active - Math.sign(dx));
+  };
+
   return (
     <section
       id="approach"
       aria-labelledby="approach-heading"
       data-pull={pinned ? "on" : undefined}
-      className="tone-light relative z-20 scroll-mt-20 bg-neutral-50 text-neutral-950"
+      className="tone-light relative z-20 scroll-mt-20 bg-white text-neutral-950"
     >
-      {/* Pinned: a tall run; its inner part sticks to the screen while the track moves */}
+      {/* Pinned: a tall run; its inner part sticks to the screen while the wheel turns */}
       <div
         ref={run}
         data-testid="approach-run"
@@ -92,11 +186,11 @@ export function Approach() {
       >
         <div
           className={cn(
-            "grid gap-10 px-4 sm:px-10",
-            pinned ? "sticky top-0 h-svh grid-rows-[auto_1fr] overflow-hidden pt-28 pb-10" : "py-24 sm:py-32",
+            "grid gap-8 px-4 sm:px-10",
+            pinned ? "sticky top-0 h-svh grid-rows-[auto_auto_1fr] overflow-hidden pt-28 pb-6" : "py-24 sm:py-32",
           )}
         >
-          <div className="grid gap-3">
+          <div className="grid justify-items-center gap-3 text-center">
             <p className={cn(label, "text-neutral-600")}>How I work</p>
             <h2
               id="approach-heading"
@@ -105,91 +199,97 @@ export function Approach() {
               Approach
             </h2>
             {/* [DRAFT COPY] */}
-            <p className="max-w-[36ch] text-neutral-600">{APPROACH_INTRO}</p>
-            {/* The gauge: where you are in the process (decorative: the list itself says it). [DRAFT COPY] label */}
-            <div
-              data-testid="approach-gauge"
-              aria-hidden="true"
-              // Only with the track: in the plain stack there's nothing to follow
-              className={cn("mt-2 grid w-fit gap-2", !pinned && "hidden")}
-            >
-              <p className={cn(label, "text-neutral-600")}>
-                Step{" "}
-                <span className="approach-gauge-n inline-block overflow-hidden align-bottom text-neutral-950">
-                  <span key={active} className="approach-roll inline-block tabular-nums">
-                    {pad(active + 1)}
-                  </span>
-                </span>{" "}
-                / {pad(n)}
-              </p>
-              {/* The line: fills pink as the track moves, the hollow focus square riding its end;
-                  a small tick at each step. --p (0..1) is set every frame from the scroll. */}
-              <div ref={gauge} data-testid="approach-line" className="approach-line relative my-2 h-px w-[min(16rem,60vw)] bg-black/15">
-                <span className="approach-line-fill absolute inset-y-0 left-0 bg-brand" />
-                {STEPS.map((step, i) => (
-                  <span
-                    key={step.title}
-                    data-reached={i <= active}
-                    className="approach-tick absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/25"
-                    style={{ left: `${(i / (n - 1)) * 100}%` }}
-                  />
-                ))}
-                <span className="approach-line-square absolute top-1/2 size-[15px] -translate-x-1/2 -translate-y-1/2 border-[1.5px] border-brand bg-neutral-50" />
-              </div>
-            </div>
+            <p className="max-w-[40ch] text-neutral-600">{APPROACH_INTRO}</p>
           </div>
 
-          {/* The track (pinned) or a simple stack (reduced motion, no JS) */}
-          <ol
-            aria-label="How I work"
-            className={pinned ? "relative min-h-0" : "grid gap-6 md:grid-cols-2 lg:grid-cols-3"}
+          {/* The tabs: one per step, the current one filled black */}
+          <nav aria-label="Steps" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+            <ul className="mx-auto flex w-max gap-1">
+              {STEPS.map((step, i) => (
+                <li key={step.title}>
+                  <button
+                    ref={(el) => {
+                      tabs.current[i] = el;
+                    }}
+                    type="button"
+                    aria-pressed={i === active}
+                    aria-label={`${TAB(step.title)}: ${step.title}`}
+                    onClick={() => go(i)}
+                    onKeyDown={(e) => onTabKey(e, i)}
+                    className={cn(
+                      "flex min-h-11 items-center rounded-full px-4 text-base transition-colors sm:px-5 sm:text-lg",
+                      "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
+                      i === active ? "tone-fixed bg-black text-white" : "bg-neutral-200 text-neutral-950 hover:bg-neutral-300",
+                    )}
+                  >
+                    {TAB(step.title)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* The wheel (pinned) or a simple stack (reduced motion, no JS) */}
+          <div
+            className={pinned ? "relative min-h-0 touch-pan-y select-none" : ""}
+            onPointerDown={pinned ? onDown : undefined}
+            onPointerUp={pinned ? onUp : undefined}
           >
-            {STEPS.map((step, i) => (
-              <li
-                key={step.title}
-                ref={(el) => {
-                  cards.current[i] = el;
-                }}
-                data-active={pinned ? String(i === active) : undefined}
-                className={cn(
-                  "approach-step",
-                  pinned && "absolute top-1/2 left-1/2 w-[min(30rem,84vw)] will-change-transform",
-                )}
+            {/* One faint grey neuron along the wheel's arc (decorative) */}
+            {pinned && (
+              <div
+                ref={ruler}
+                aria-hidden="true"
+                className="approach-ruler pointer-events-none absolute top-0 left-1/2 size-0 text-neutral-950/25"
               >
-                <div className="approach-card relative grid gap-4 border border-black/15 bg-neutral-50 p-6 shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)] sm:p-8">
-                  <div className="flex items-start gap-4 sm:gap-6">
-                    {/* The number, big and pink; rolls in when the step reaches the middle (decorative) */}
-                    <span
-                      data-station=""
-                      aria-hidden="true"
-                      className="approach-station shrink-0 overflow-hidden font-display text-6xl leading-[0.8] font-extrabold text-brand [font-stretch:75%] sm:text-7xl"
-                    >
-                      <span className="approach-roll inline-block">{pad(i + 1)}</span>
-                    </span>
-                    <h3 className="pt-1 font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-4xl">
-                      {step.title}
-                    </h3>
-                  </div>
-                  <p className="max-w-[48ch] text-lg leading-relaxed text-neutral-950">{step.line}</p>
-                  <ul aria-label="Where this shows up" className="flex flex-wrap gap-2">
-                    {step.proof.map((p, k) => (
-                      <li
-                        key={p}
-                        // Comes into focus one after another when its step reaches the middle (globals.css)
-                        style={{ "--i": k } as CSSProperties}
-                        className={cn(
-                          label,
-                          "approach-chip border border-black/15 px-2.5 py-1.5 tracking-[0.12em] text-neutral-700",
-                        )}
+                <ArcNeuron deg={NEURON_AT} arc={NEURON_ARC} />
+              </div>
+            )}
+            <ol aria-label="How I work" className={pinned ? "relative h-full" : "grid gap-4 md:grid-cols-2 lg:grid-cols-3"}>
+              {STEPS.map((step, i) => (
+                <li
+                  key={step.title}
+                  ref={(el) => {
+                    cards.current[i] = el;
+                  }}
+                  data-active={pinned ? String(i === active) : undefined}
+                  className={cn(
+                    "approach-step",
+                    pinned && "absolute top-0 left-1/2 w-[min(28rem,82vw)] will-change-transform",
+                  )}
+                >
+                  <div className={cn("approach-card relative grid gap-4 rounded-[18px] border p-6 sm:p-8", pinned ? tone(i, active) : tone(i, i))}>
+                    <div className="flex items-start gap-4">
+                      {/* The number, big and pink; rolls in when the step reaches the middle (decorative) */}
+                      <span
+                        data-station=""
+                        aria-hidden="true"
+                        className="approach-station shrink-0 overflow-hidden font-display text-5xl leading-[0.8] font-extrabold text-brand [font-stretch:75%] sm:text-6xl"
                       >
-                        {p}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </li>
-            ))}
-          </ol>
+                        <span className="approach-roll inline-block">{pad(i + 1)}</span>
+                      </span>
+                      <h3 className="pt-1 font-display text-3xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-4xl">
+                        {step.title}
+                      </h3>
+                    </div>
+                    <p className="approach-words max-w-[46ch] text-lg leading-relaxed">{step.line}</p>
+                    <ul aria-label="Where this shows up" className="flex flex-wrap gap-2">
+                      {step.proof.map((p, k) => (
+                        <li
+                          key={p}
+                          // Comes into focus one after another when its step reaches the middle (globals.css)
+                          style={{ "--i": k } as CSSProperties}
+                          className={cn(label, "approach-chip rounded-full border border-current/25 px-2.5 py-1.5 tracking-[0.12em]")}
+                        >
+                          {p}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
       </div>
     </section>

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { CursorTrail, TRAIL_OPACITY, TRAIL_RADIUS } from "./cursor-trail";
+import { AXON_POINTS, CursorTrail, NEURON_OPACITY, SOMA_RADIUS } from "./cursor-trail";
 
 const listeners = () => {
   const spy = vi.spyOn(window, "addEventListener");
@@ -23,13 +23,14 @@ test("decorative, fixed over the whole page, never blocks clicks", () => {
   expect(canvas).toHaveClass("pointer-events-none", "fixed", "inset-0");
 });
 
-test("subtle: the shadow's core stays well under a quarter opacity", () => {
-  expect(TRAIL_OPACITY).toBeLessThanOrEqual(0.1);
+test("subtle: the neuron's lines never go past 60% opacity", () => {
+  expect(NEURON_OPACITY).toBeLessThanOrEqual(0.6);
 });
 
-test("a thin, soft shadow: round and blurred, but narrow", () => {
-  expect(TRAIL_RADIUS).toBeGreaterThanOrEqual(16);
-  expect(TRAIL_RADIUS).toBeLessThanOrEqual(32);
+test("small: a cell body of a few px round the cursor, and a short axon", () => {
+  expect(SOMA_RADIUS).toBeGreaterThanOrEqual(3);
+  expect(SOMA_RADIUS).toBeLessThanOrEqual(8);
+  expect(AXON_POINTS).toBeLessThanOrEqual(24);
 });
 
 test("follows the mouse when motion is allowed", () => {

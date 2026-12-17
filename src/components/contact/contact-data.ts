@@ -3,6 +3,12 @@
 /** [DRAFT COPY] The closing statement, on the site's theme */
 export const CLOSING = "Got something blurry? Let’s bring it into focus.";
 
+/** [DRAFT COPY] The big headline on the card's front */
+export const TALK = "Let’s talk.";
+
+/** [DRAFT COPY] The card's corner labels (decorative). No coordinates: they'd say where Arij lives. */
+export const FRONT_TAGS = { topRight: "AB · 2026", bottomLeft: "Open to work" };
+
 export const EMAIL = "Arij.benhammadiii@gmail.com";
 export const LINKEDIN = "https://www.linkedin.com/in/arij-benhamadi-600270179/";
 export const BEHANCE = "https://www.behance.net/arijbenhamadi";

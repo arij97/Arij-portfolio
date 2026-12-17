@@ -1,28 +1,33 @@
-import { runProgress, settle, trackPose } from "./track";
+import { RADIUS, STEP_DEG, runProgress, settle, wheelPose } from "./track";
 
-test("the middle card is flat and sharp: no bend, blur or split", () => {
-  expect(trackPose(0)).toEqual({ x: 0, turn: 0, scale: 1, stretch: 1, blur: 0, split: 0, z: 10, shown: true });
+test("the middle card is upright, in place and sharp", () => {
+  expect(wheelPose(0, 400)).toEqual({ x: 0, y: 0, rotate: 0, z: 10, shown: true });
 });
 
-test("neighbours slide off to the sides, turn their outer edge away, stretch, soften and split", () => {
-  const right = trackPose(1);
-  const left = trackPose(-1);
-  expect(right.x).toBeGreaterThan(96); // a little space between cards, pushed out further by the bend
+test("neighbours ride the arc: out to the side, a little lower, tilted along the curve", () => {
+  const right = wheelPose(1, 400);
+  const left = wheelPose(-1, 400);
+  expect(right.x).toBeGreaterThan(0);
   expect(left.x).toBe(-right.x);
-  expect(right.turn).toBeGreaterThan(0);
-  expect(left.turn).toBe(-right.turn);
-  expect(right.scale).toBeLessThan(1);
-  expect(right.stretch).toBeGreaterThan(1);
-  expect(right.blur).toBeGreaterThan(0);
-  expect(right.split).toBeGreaterThan(0);
-  expect(right.z).toBeLessThan(trackPose(0).z);
+  expect(right.y).toBeGreaterThan(0); // the arc drops away
+  expect(left.y).toBe(right.y);
+  expect(right.rotate).toBe(STEP_DEG);
+  expect(left.rotate).toBe(-STEP_DEG);
+  expect(right).not.toHaveProperty("blur"); // never blurred: every card stays readable
+  expect(right.z).toBeLessThan(wheelPose(0, 400).z);
 });
 
-test("the bend grows the further out a card is, and cards far off aren't shown", () => {
-  expect(trackPose(0.2).turn).toBe(0); // still flat just off the middle
-  expect(trackPose(2).turn).toBeGreaterThan(trackPose(1).turn);
-  expect(trackPose(2).shown).toBe(true);
-  expect(trackPose(2.4).shown).toBe(false);
+test("on a circle: every card is the same distance from the wheel's centre", () => {
+  const r = 400 * RADIUS;
+  for (const o of [-2, -1, 0.5, 1, 2]) {
+    const p = wheelPose(o, 400);
+    expect(Math.hypot(p.x, r - p.y)).toBeCloseTo(r, 0);
+  }
+});
+
+test("cards far round the wheel aren't shown", () => {
+  expect(wheelPose(2.3, 400).shown).toBe(true);
+  expect(wheelPose(2.5, 400).shown).toBe(false);
 });
 
 test("scroll maths: progress across the pinned run; it holds on each card, then glides", () => {
