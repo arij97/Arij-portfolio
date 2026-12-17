@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { CortexCase } from "./case-page";
+import { workAnchor } from "@/components/work/projects";
 import { CORTEX } from "./cortex-data";
 
 test("the page's one h1 is the project, with its tagline and tags", () => {
@@ -42,7 +43,7 @@ test("no screenshots of real client tickets: only Cortex's own example screens",
 test("ways back: to the work and to Let's talk", () => {
   render(<CortexCase />);
   for (const a of screen.getAllByRole("link", { name: /All work|Back to the work/ })) {
-    expect(a).toHaveAttribute("href", "/#work-2");
+    expect(a).toHaveAttribute("href", workAnchor("/work/cortex"));
   }
   for (const a of screen.getAllByRole("link", { name: "Let's talk" })) expect(a).toHaveAttribute("href", "/#contact");
 });

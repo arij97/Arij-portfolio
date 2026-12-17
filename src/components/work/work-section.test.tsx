@@ -16,13 +16,14 @@ const cards = () => [...list().children] as HTMLElement[];
 
 test("projects run from most to least important, as agreed", () => {
   expect(PROJECTS.map((p) => p.title)).toEqual([
+    "ClearCompany · Talent Acquisition",
     "ClearCompany · Design System",
     "KORA · Cortex",
     "EY Canada · GenAI Data Modernization",
     "EY Luxembourg · Tax & Compliance",
     "Deraya Libya · Website Redesign",
   ]);
-  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "featured", "medium", "medium", "compact"]);
+  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "featured", "featured", "medium", "medium", "compact"]);
 });
 
 test("the section is the #work anchor the navbar links to, with its own heading", () => {
@@ -50,12 +51,12 @@ describe("a stack of project sheets, like folders", () => {
     const tabs = [...document.querySelectorAll(".work-tab")];
     expect(tabs.map((t) => t.textContent)).toEqual(PROJECTS.map((_, i) => `Work 0${i + 1}`));
     tabs.forEach((t) => expect(t).toHaveAttribute("aria-hidden", "true"));
-    expect(cards().map((c) => c.style.getPropertyValue("--tab-i"))).toEqual(["0", "1", "2", "3", "4"]);
+    expect(cards().map((c) => c.style.getPropertyValue("--tab-i"))).toEqual(PROJECTS.map((_, i) => String(i)));
   });
 
   test("later sheets stack on top of earlier ones", () => {
     render(<WorkSection />);
-    expect(cards().map((c) => Number(c.style.zIndex))).toEqual([1, 2, 3, 4, 5]);
+    expect(cards().map((c) => Number(c.style.zIndex))).toEqual(PROJECTS.map((_, i) => i + 1));
   });
 
   test("colours take turns: white, black, pink (black text on pink), the same in both themes", () => {
@@ -69,7 +70,7 @@ describe("a stack of project sheets, like folders", () => {
 
   test("the first project starts in focus", () => {
     render(<WorkSection />);
-    expect(cards().map((c) => c.dataset.active)).toEqual(["true", "false", "false", "false", "false"]);
+    expect(cards().map((c) => c.dataset.active)).toEqual(PROJECTS.map((_, i) => String(i === 0)));
   });
 
   test("each sheet tells its short Blur → Focus story", () => {
@@ -100,20 +101,20 @@ describe("the case study popover", () => {
   };
 
   test("each project opens a modal popover with what Arij did, focus on its heading", async () => {
-    await open(0);
-    const dialog = screen.getByRole("dialog", { name: PROJECTS[0]!.title });
+    await open(1);
+    const dialog = screen.getByRole("dialog", { name: PROJECTS[1]!.title });
     expect(dialog).toHaveAttribute("aria-modal", "true");
     expect(within(dialog).getByRole("heading", { level: 3 })).toHaveFocus();
     expect(within(dialog).getByText("What I did")).toBeInTheDocument();
-    for (const t of [PROJECTS[0]!.blur, PROJECTS[0]!.explore, PROJECTS[0]!.focus]) {
+    for (const t of [PROJECTS[1]!.blur, PROJECTS[1]!.explore, PROJECTS[1]!.focus]) {
       expect(within(dialog).getByText(t)).toBeInTheDocument();
     }
   });
 
   test("the others show a short Blur → Focus story", async () => {
-    await open(3);
+    await open(4);
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(PROJECTS[3]!.blur)).toBeInTheDocument();
+    expect(within(dialog).getByText(PROJECTS[4]!.blur)).toBeInTheDocument();
     expect(within(dialog).queryByText("Explore")).toBeNull();
   });
 
@@ -121,19 +122,19 @@ describe("the case study popover", () => {
     const heard: string[] = [];
     const listen = (e: Event) => heard.push((e as CustomEvent<string>).detail);
     window.addEventListener(ASK_EVENT, listen);
-    const { user } = await open(2);
+    const { user } = await open(3);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Case study soon")).toBeInTheDocument();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    const ask = within(dialog).getByRole("button", { name: `Ask about this project: ${PROJECTS[2]!.title}` });
+    const ask = within(dialog).getByRole("button", { name: `Ask about this project: ${PROJECTS[3]!.title}` });
     expect(ask.className).toContain("min-h-11");
     await user.click(ask);
     window.removeEventListener(ASK_EVENT, listen);
-    expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[2]!.title}.`]);
+    expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[3]!.title}.`]);
   });
 
   test("Close or Escape shuts it and returns focus to the card", async () => {
-    const { user, button } = await open(2);
+    const { user, button } = await open(3);
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(button).toHaveFocus();
@@ -147,7 +148,7 @@ describe("the case study popover", () => {
 describe("Cortex has its own case-study page", () => {
   test("its sheet shows the real screenshot, not the placeholder", () => {
     render(<WorkSection />);
-    const cortex = within(screen.getByRole("list", { name: "Projects" })).getAllByRole("listitem")[1]!;
+    const cortex = within(screen.getByRole("list", { name: "Projects" })).getAllByRole("listitem")[2]!;
     const img = within(cortex).getByRole("img", { name: /Neuro Lens/ });
     // next/image may serve it through its optimiser, with the path encoded
     expect(decodeURIComponent(img.getAttribute("src")!)).toContain("/work/cortex/lens.jpg");
@@ -165,8 +166,16 @@ describe("Cortex has its own case-study page", () => {
   test("the other projects still open the popup", async () => {
     const user = userEvent.setup();
     render(<WorkSection />);
-    await user.click(screen.getByRole("button", { name: `View case: ${PROJECTS[0]!.title}` }));
-    expect(screen.getByRole("dialog", { name: PROJECTS[0]!.title })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: `View case: ${PROJECTS[1]!.title}` }));
+    expect(screen.getByRole("dialog", { name: PROJECTS[1]!.title })).toBeInTheDocument();
     expect(push).not.toHaveBeenCalled();
+  });
+
+  test("Talent Acquisition opens its own page too, /work/talent-acquisition", async () => {
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce"), addEventListener() {}, removeEventListener() {} }));
+    const user = userEvent.setup();
+    render(<WorkSection />);
+    await user.click(screen.getByRole("button", { name: "View case: ClearCompany · Talent Acquisition" }));
+    expect(push).toHaveBeenCalledWith("/work/talent-acquisition");
   });
 });

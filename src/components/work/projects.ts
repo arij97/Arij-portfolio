@@ -23,6 +23,17 @@ export type Project = {
 
 export const PROJECTS: readonly Project[] = [
   {
+    // [DRAFT COPY] for Arij to review. Research and AI-screening work; no internal details.
+    title: "ClearCompany · Talent Acquisition",
+    short: "Hiring",
+    tag: "Research · AI product · Enterprise UX",
+    weight: "featured",
+    blur: "Recruiters spend hours a day in the hiring tool, moving hundreds of applicants through the same loop.",
+    explore: "Mapped the recruiter's workflow stage by stage and brainstormed where AI could take the routine work, without taking the decision.",
+    focus: "An AI screening flow that prepares a score and a summary, with every state and edge case designed, and the recruiter always making the call.",
+    page: "/work/talent-acquisition",
+  },
+  {
     title: "ClearCompany · Design System",
     short: "System",
     tag: "Design systems · Design engineering",
@@ -74,3 +85,9 @@ export const PROJECTS: readonly Project[] = [
     focus: "A modernized interface with clearer navigation, accessibility and engagement, on-brand.",
   },
 ];
+
+/** Where a case page's "All work" leads: back to its own sheet in the work list (#work-1, …) */
+export function workAnchor(page: string): string {
+  const i = PROJECTS.findIndex((p) => p.page === page);
+  return i < 0 ? "/#work" : `/#work-${i + 1}`;
+}
