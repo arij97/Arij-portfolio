@@ -11,7 +11,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { APPROACH_INTRO, STEPS } from "./approach-data";
-import { STEP_VH, runProgress, settle, wheelPose } from "./track";
+import { STEP_VH, floatPose, runProgress, settle } from "./track";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const pad = (v: number) => String(v).padStart(2, "0");
@@ -76,20 +76,21 @@ function StepChain({ active, n }: { active: number; n: number }) {
 
 /**
  * A card's colours by where it sits: the middle one black, the next step violet (the one accent),
- * the rest light grey. The dark ones keep their colours in both themes (tone-fixed).
+ * the rest a clear, light grey. The dark ones keep their colours in both themes (tone-fixed).
  */
 function tone(i: number, active: number) {
   if (i === active) return "tone-fixed border-black bg-black text-white";
   if (i === active + 1) return "tone-fixed border-[#4b0489] bg-[#4b0489] text-white";
-  return "border-black/10 bg-neutral-200 text-neutral-950";
+  return "border-black/15 bg-neutral-100 text-neutral-950";
 }
 
 /**
- * Approach: how Arij works, in five steps, as a wheel of cards (after osmo.supply). Tabs on top name
- * the steps, the current one filled black. The cards ride a wide arc: the middle one upright, black
- * and sharp; the others tilted along the curve (never blurred), the next step in violet; above them a
- * chain of five neurons, one per step, lights up pink as the wheel turns. While the section is pinned the scroll
- * turns the wheel step by step; a tab, a drag or swipe, or the arrow keys turn it straight to a step
+ * Approach: how Arij works, in five steps, as a row of floating cards. Tabs on top name
+ * the steps, the current one filled black. The cards float side by side: the middle one lifted, black
+ * with the deepest shadow; the others lower, smaller and slightly tilted (never blurred), the next
+ * step in violet, the rest a clear light grey. Sharp corners. Above them a chain of five neurons, one
+ * per step, lights up pink as the row moves. While the section is pinned the scroll floats the row
+ * along step by step; a tab, a drag or swipe, or the arrow keys move it straight to a step
  * (by scrolling the page there). The middle card's words come into focus as it lands.
  * Nothing moves on its own. Reduced motion, or no JS: not pinned; the tabs simply swap the card.
  */
@@ -152,8 +153,9 @@ export function Approach() {
       const width = cards.current[0]?.offsetWidth ?? 400;
       cards.current.forEach((card, k) => {
         if (!card) return;
-        const p = wheelPose(k - disp, width);
-        card.style.transform = `translate(-50%, 0) translate(${p.x}px, ${p.y}px) rotate(${p.rotate.toFixed(3)}deg)`;
+        const p = floatPose(k - disp, width);
+        card.style.transform = `translate(-50%, 0) translate(${p.x}px, ${p.y}px) rotate(${p.rotate.toFixed(3)}deg) scale(${p.scale})`;
+        card.style.setProperty("--lift", p.lift.toFixed(3));
         card.style.zIndex = String(p.z);
         card.style.opacity = p.shown ? "1" : "0";
       });
@@ -232,7 +234,7 @@ export function Approach() {
                     className={cn(
                       "flex min-h-11 items-center rounded-full px-4 text-base transition-colors sm:px-5 sm:text-lg",
                       "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
-                      i === active ? "tone-fixed bg-black text-white" : "bg-neutral-200 text-neutral-950 hover:bg-neutral-300",
+                      i === active ? "tone-fixed bg-black text-white" : "border border-black/15 bg-neutral-100 text-neutral-950 hover:bg-neutral-200",
                     )}
                   >
                     {TAB(step.title)}
@@ -263,7 +265,7 @@ export function Approach() {
                     pinned && "absolute top-0 left-1/2 w-[min(28rem,82vw)] will-change-transform",
                   )}
                 >
-                  <div className={cn("approach-card relative grid gap-4 rounded-[18px] border p-6 sm:p-8", pinned ? tone(i, active) : tone(i, i))}>
+                  <div className={cn("approach-card relative grid gap-4 rounded-none border p-6 sm:p-8", pinned ? tone(i, active) : tone(i, i))}>
                     <div className="flex items-start gap-4">
                       {/* The number, big and pink; rolls in when the step reaches the middle (decorative) */}
                       <span

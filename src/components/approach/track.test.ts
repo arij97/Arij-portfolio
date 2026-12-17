@@ -1,33 +1,26 @@
-import { RADIUS, STEP_DEG, runProgress, settle, wheelPose } from "./track";
+import { GAP, floatPose, runProgress, settle } from "./track";
 
-test("the middle card is upright, in place and sharp", () => {
-  expect(wheelPose(0, 400)).toEqual({ x: 0, y: 0, rotate: 0, z: 10, shown: true });
+test("the middle card floats highest: upright, full size, in place", () => {
+  expect(floatPose(0, 400)).toEqual({ x: 0, y: 0, rotate: 0, scale: 1, lift: 1, z: 10, shown: true });
 });
 
-test("neighbours ride the arc: out to the side, a little lower, tilted along the curve", () => {
-  const right = wheelPose(1, 400);
-  const left = wheelPose(-1, 400);
-  expect(right.x).toBeGreaterThan(0);
+test("the others float in a loose row: out to the side, lower, smaller, slightly tilted", () => {
+  const right = floatPose(1, 400);
+  const left = floatPose(-1, 400);
+  expect(right.x).toBe(400 * 0.92 + GAP); // side by side, with a gap
   expect(left.x).toBe(-right.x);
-  expect(right.y).toBeGreaterThan(0); // the arc drops away
+  expect(right.y).toBeGreaterThan(0);
   expect(left.y).toBe(right.y);
-  expect(right.rotate).toBe(STEP_DEG);
-  expect(left.rotate).toBe(-STEP_DEG);
-  expect(right).not.toHaveProperty("blur"); // never blurred: every card stays readable
-  expect(right.z).toBeLessThan(wheelPose(0, 400).z);
+  expect(right.scale).toBeLessThan(1);
+  expect(Math.abs(right.rotate)).toBeGreaterThan(0);
+  expect(Math.abs(right.rotate)).toBeLessThanOrEqual(2.5); // a slight tilt, never a spin
+  expect(right.lift).toBe(0);
+  expect(right.z).toBeLessThan(floatPose(0, 400).z);
 });
 
-test("on a circle: every card is the same distance from the wheel's centre", () => {
-  const r = 400 * RADIUS;
-  for (const o of [-2, -1, 0.5, 1, 2]) {
-    const p = wheelPose(o, 400);
-    expect(Math.hypot(p.x, r - p.y)).toBeCloseTo(r, 0);
-  }
-});
-
-test("cards far round the wheel aren't shown", () => {
-  expect(wheelPose(2.3, 400).shown).toBe(true);
-  expect(wheelPose(2.5, 400).shown).toBe(false);
+test("cards far along the row aren't shown", () => {
+  expect(floatPose(2.3, 400).shown).toBe(true);
+  expect(floatPose(2.5, 400).shown).toBe(false);
 });
 
 test("scroll maths: progress across the pinned run; it holds on each card, then glides", () => {

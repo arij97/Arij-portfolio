@@ -1584,3 +1584,10 @@ html.theme-switching * {
     animation: approach-chain-fire 0.9s ease-out 0.5s both;
   }
 }
+
+/* Approach's floating cards: the higher a card floats (--lift, set per frame in approach.tsx), the
+   deeper and softer its shadow */
+[data-pull="on"] .approach-card {
+  box-shadow: 0 calc(12px + var(--lift, 0) * 26px) calc(28px + var(--lift, 0) * 36px) -18px
+    rgb(0 0 0 / calc(0.14 + var(--lift, 0) * 0.22));
+}

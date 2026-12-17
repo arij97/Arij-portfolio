@@ -137,6 +137,7 @@ describe("the wheel of cards", () => {
     expect(card(0).className).toContain("bg-black");
     expect(card(1).className).toContain("bg-[#4b0489]");
     expect(card(0).className).toContain("tone-fixed");
-    expect(card(2).className).toContain("bg-neutral-200");
+    expect(card(2).className).toContain("bg-neutral-100"); // a clear, light grey
+    expect(card(0).className).toContain("rounded-none"); // sharp corners
   });
 });
