@@ -33,7 +33,8 @@ test("five steps, in order, as an ordered list", () => {
 test("each step says how, with proof from the work", () => {
   render(<Approach />);
   steps().forEach((li, i) => {
-    expect(within(li).getByText(STEPS[i]!.line)).toBeInTheDocument();
+    // (duo cards also draw decorative, hidden copies of the words: at least one real one)
+    expect(within(li).getAllByText(STEPS[i]!.line).length).toBeGreaterThan(0);
     for (const p of STEPS[i]!.proof) expect(within(li).getByText(p)).toBeInTheDocument();
   });
 });
@@ -75,13 +76,13 @@ describe("the wheel of cards", () => {
       expect(n.className).toContain("text-brand");
       expect(n.className).toContain("overflow-hidden");
       expect(n.querySelector(".approach-roll")).toHaveTextContent(String(i + 1).padStart(2, "0"));
-      expect(n.nextElementSibling?.tagName).toBe("H3");
+      expect(n.closest(".approach-card")!.querySelector("h3")).not.toBeNull();
     });
   });
 
   test("the proof chips know their order, so they come into focus one after another", () => {
     render(<Approach />);
-    const chips = [...steps()[1]!.querySelectorAll<HTMLElement>(".approach-chip")];
+    const chips = [...steps()[1]!.querySelectorAll<HTMLElement>(".approach-chip, [data-proof]")];
     expect(chips.map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
   });
 
@@ -139,5 +140,49 @@ describe("the wheel of cards", () => {
     expect(card(0).className).toContain("tone-fixed");
     expect(card(2).className).toContain("bg-neutral-100"); // a clear, light grey
     expect(card(0).className).toContain("rounded-none"); // sharp corners
+  });
+});
+
+describe("the duo cards (wide screens, with motion): each step opens like a book", () => {
+  const wideMotion = () =>
+    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width"), addEventListener() {}, removeEventListener() {} }));
+
+  test("folded: a real heading and paragraph on the cover; the proof page hidden and inert", () => {
+    wideMotion();
+    render(<Approach />);
+    const li = steps()[0]!;
+    expect(li.querySelector(".duo-card")).toHaveAttribute("data-state", "folded");
+    expect(within(li).getByRole("heading", { level: 3, name: STEPS[0]!.title })).toBeInTheDocument();
+    const proof = li.querySelector(".duo-right")!;
+    expect(proof).toHaveAttribute("aria-hidden", "true");
+    expect(proof).toHaveAttribute("inert");
+    // the decorative inside page and blurred copies are hidden from assistive tech
+    expect(li.querySelector(".duo-inside")).toHaveAttribute("aria-hidden", "true");
+    for (const c of li.querySelectorAll(".duo-blur")) expect(c).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("the Open button (keyboard and screen readers) opens the middle step and closes it again", () => {
+    wideMotion();
+    render(<Approach />);
+    const li = steps()[0]!;
+    const open = within(li).getByRole("button", { name: /Open Understand the problem/ });
+    expect(open).toHaveAttribute("aria-expanded", "false");
+    expect(open).toHaveAttribute("aria-controls", li.querySelector(".duo-right")!.id);
+    fireEvent.click(open);
+    expect(open).toHaveAttribute("aria-expanded", "true");
+    expect(open).toHaveAccessibleName(/Close Understand the problem/);
+    expect(li.querySelector(".duo-right")).toHaveAttribute("aria-hidden", "false");
+    expect(within(li).getByRole("list", { name: "Where this shows up" })).toBeInTheDocument();
+    fireEvent.click(open);
+    expect(open).toHaveAttribute("aria-expanded", "false");
+  });
+
+  test("a card off to the side comes to the middle first, rather than opening", () => {
+    wideMotion();
+    render(<Approach />);
+    const third = within(steps()[2]!).getByRole("button", { name: /Open Design the experience/ });
+    fireEvent.click(third);
+    expect(steps()[2]).toHaveAttribute("data-active", "true");
+    expect(third).toHaveAttribute("aria-expanded", "false");
   });
 });

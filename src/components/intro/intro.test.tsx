@@ -33,11 +33,9 @@ function WithHero() {
   );
 }
 
-test("it opens on blurry vision; no name animation; all decorative (the h1 lives in the hero)", () => {
+test("it opens on a plain screen (no 'Blurry vision ?' text); no name animation; all decorative", () => {
   render(<Intro />);
-  expect(
-    screen.getByText((_, el) => el?.tagName === "P" && el.textContent?.replace(/\u00a0/g, " ") === "Blurry vision ?"),
-  ).toBeInTheDocument();
+  expect(screen.queryByText(/blurry/i)).toBeNull();
   expect(screen.queryByText(/Arij/)).toBeNull();
   expect(intro()).toHaveAttribute("aria-hidden", "true");
   expect(screen.queryByRole("heading", { level: 1 })).toBeNull();

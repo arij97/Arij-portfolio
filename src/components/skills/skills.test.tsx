@@ -256,3 +256,18 @@ describe("daily toolkit: a yard of boxes", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Daily toolkit" })).toBeInTheDocument();
   });
 });
+
+test("each card's drawing is a small network of neurons, one per skill, joined by axons; no dots", () => {
+  media({ wide: true, reduced: false });
+  render(<Skills />);
+  const drawings = [...section().querySelectorAll("svg")].filter((svg) => svg.querySelector(".wcard-ring"));
+  expect(drawings.length).toBeGreaterThan(0);
+  for (const svg of drawings) {
+    const neurons = svg.querySelectorAll(".wcard-neuron");
+    expect(neurons.length).toBeGreaterThan(0);
+    for (const n of neurons) expect(n.querySelectorAll(".wcard-dendrite").length).toBeGreaterThanOrEqual(3);
+    expect(svg.querySelectorAll(".wcard-line")).toHaveLength(neurons.length - 1);
+    expect(svg.querySelectorAll(".wcard-dust")).toHaveLength(0);
+    expect(svg).toHaveAttribute("aria-hidden", "true");
+  }
+});

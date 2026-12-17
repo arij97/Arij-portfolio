@@ -269,7 +269,7 @@
   height: 34vmax;
   top: 18%;
   left: -30vmax;
-  background: radial-gradient(closest-side, rgb(255 0 69 / 0.34), transparent);
+  background: radial-gradient(closest-side, rgb(255 0 69 / 0.1), transparent); /* very faded */
   animation: hero-sweep-a 18s ease-in-out infinite alternate;
 }
 .hero-drop::after {
@@ -277,8 +277,8 @@
   height: 24vmax;
   top: 48%;
   right: -24vmax;
-  background: radial-gradient(closest-side, rgb(75 4 137 / 0.22), transparent);
-  animation: hero-sweep-b 24s ease-in-out infinite alternate;
+  background: none; /* the violet shadow is gone: only the faint pink one sweeps */
+  animation: none;
 }
 @keyframes hero-sweep-a {
   0% {
@@ -714,11 +714,23 @@ html {
   fill: none;
   stroke: color-mix(in oklab, var(--color-white) 50%, transparent);
   stroke-width: 0.6;
+  stroke-dasharray: 2.4 0.9; /* beaded, like a myelinated axon */
   transition: stroke 0.5s;
 }
 .wcard-star {
   fill: var(--color-white);
   transition: fill 0.5s;
+}
+/* The neurons' dendrites (skills.tsx Constellation): thin, white, pink on the card in front */
+.wcard-dendrite {
+  fill: none;
+  stroke: color-mix(in oklab, var(--color-white) 70%, transparent);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  transition: stroke 0.5s;
+}
+.wcard[data-active="true"] .wcard-dendrite {
+  stroke: var(--color-brand);
 }
 .wcard {
   transition: border-color 0.4s;
@@ -1421,6 +1433,54 @@ html.theme-switching * {
   }
 }
 
+/* The cards game (about.tsx Cards): each card a button that flips in 3D between its back (black,
+   a pink neuron) and its face. Its two sides share one grid cell. "Deal again" turns them back one
+   after another ([data-dealing]). Reduced motion: a fade instead of the flip. */
+.about-flip {
+  perspective: 1000px;
+}
+.about-flip-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.7s var(--ease-focus);
+}
+.about-face {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.about-face-back {
+  transform: rotateY(180deg);
+  background-image: radial-gradient(rgb(255 255 255 / 0.16) 1px, transparent 1.4px);
+  background-size: 16px 16px;
+  background-position: 8px 8px;
+  outline: 1px dashed rgb(255 255 255 / 0.25);
+  outline-offset: -10px;
+}
+.about-flip[data-flipped="false"] .about-flip-inner {
+  transform: rotateY(180deg);
+}
+[data-dealing="true"] .about-flip-inner {
+  transition-delay: calc(var(--i, 0) * 90ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-flip-inner,
+  .about-flip[data-flipped="false"] .about-flip-inner,
+  .about-face-back {
+    transform: none;
+    transition: none;
+  }
+  .about-face {
+    transition:
+      opacity 0.25s ease,
+      visibility 0.25s;
+  }
+  .about-flip[data-flipped="false"] .about-face-front,
+  .about-flip[data-flipped="true"] .about-face-back {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 /* Let's talk: the flip card (contact.tsx). [data-flip="on"] is set by JS; without it (no JS) both
    sides simply show, one above the other. The two sides share one grid cell, so the card is as tall
    as the taller side. */
@@ -1590,4 +1650,233 @@ html.theme-switching * {
 [data-pull="on"] .approach-card {
   box-shadow: 0 calc(12px + var(--lift, 0) * 26px) calc(28px + var(--lift, 0) * 36px) -18px
     rgb(0 0 0 / calc(0.14 + var(--lift, 0) * 0.22));
+}
+
+/* About, career highlights as a small town (about.tsx CareerTown): thin black lines, small windows;
+   the chosen building's windows light pink. As the town comes into view the street draws in and the
+   buildings rise one after another ([data-focus], from JS: no JS, simply drawn). */
+.town-art path,
+.town-art rect {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.town-art .town-window {
+  stroke-width: 1;
+  transition: fill var(--dur-hover) var(--ease-focus);
+}
+.town-art .town-flag {
+  fill: #ff0045;
+  stroke: #ff0045;
+}
+.town-button {
+  transition: translate var(--dur-hover) var(--ease-focus);
+}
+.town-button:hover,
+.town-button[data-active="true"] {
+  translate: 0 -4px;
+}
+.town-button[data-active="true"] .town-window,
+.town-button[data-active="true"] .town-phone {
+  fill: #ff0045;
+  stroke: #ff0045;
+}
+.town-button[data-active="true"] .town-art path {
+  stroke-width: 2.2;
+}
+.town-mark {
+  transition: left 0.5s var(--ease-focus);
+}
+.town-building {
+  transition:
+    translate 0.8s var(--ease-focus) calc(var(--i, 0) * 90ms + 0.2s),
+    opacity 0.8s var(--ease-focus) calc(var(--i, 0) * 90ms + 0.2s);
+}
+.town-street {
+  transform-origin: left;
+  transition: scale 0.9s var(--ease-focus);
+}
+[data-focus="out"] .town-building {
+  translate: 0 40px;
+  opacity: 0;
+}
+[data-focus="out"] .town-street {
+  scale: 0 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .town-building,
+  .town-street,
+  .town-mark,
+  .town-button,
+  .town-art .town-window {
+    transition: none;
+  }
+}
+
+/* The hero's neural network layer (neural/neural-layer.tsx): fixed behind the see-through hero, just
+   under the sections that rise over it. While the intro plays it sits above the intro's cover, see-
+   through, so the particles gather over "Blurry vision ?" as FOCUS counts up. */
+.neural-layer {
+  transition: background-color 0.4s ease;
+}
+html[data-pull-live] .neural-layer {
+  z-index: 41;
+  background: transparent;
+}
+/* The glass tags orbiting the network */
+.neural-glass {
+  background: color-mix(in oklab, var(--color-white) 8%, transparent);
+  border: 1px solid color-mix(in oklab, var(--color-white) 26%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-white) 22%, transparent);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  will-change: transform, opacity;
+}
+/* The floor: a faint horizon fading out at both ends, where the reflection begins */
+.neural-floor {
+  background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--color-white) 30%, transparent), transparent);
+}
+/* Phones: the orbit runs past the screen's edges, so the glass tags stay out */
+@media (max-width: 639px) {
+  .neural-glass {
+    display: none;
+  }
+}
+
+/* The keyboard's layer labels (neural-layer.tsx): a leader line from the text to its layer */
+.neural-label {
+  will-change: transform, opacity;
+}
+.neural-label::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 44px;
+  height: 1px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--color-white) 15%, transparent), color-mix(in oklab, var(--color-white) 70%, transparent));
+}
+
+/* Approach as duo cards (approach/duo-card.tsx, after Uberdesigner's duo-card brief): each card
+   opens like a book. --half is one leaf's width (set on the row); the fold's values (--turn,
+   --spread, --night, --blur-cover, --blur-inside) are written each frame from the leaf's angle
+   (approach/fold.ts). Sharp corners, like the rest of the Approach cards. */
+.duo {
+  perspective: calc(var(--half) * 5.3);
+}
+.duo-card {
+  --turn: 180deg;
+  --spread: 0;
+  --night: 0;
+  --blur-cover: 0;
+  --blur-inside: 0;
+  position: relative;
+  width: calc(var(--half) * (1 + var(--spread)));
+  height: calc(var(--half) * 1.45);
+  /* it widens both ways, so it stays centred where it floats */
+  margin-inline: calc(var(--half) * var(--spread) * -0.5);
+  transform-style: preserve-3d;
+}
+/* the left leaf: its right edge is the hinge; folded (180deg) it lies over the right leaf */
+.duo-flap {
+  position: absolute;
+  top: 0;
+  right: var(--half);
+  width: var(--half);
+  height: 100%;
+  transform-origin: right center;
+  transform-style: preserve-3d;
+  transform: rotateY(var(--turn));
+  will-change: transform;
+}
+.duo-face {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.duo-cover {
+  transform: rotateY(180deg);
+  border-width: 1px;
+}
+/* the inside: black turning violet as it opens (white text stays ≥ 9:1 all the way) */
+.duo-inside,
+.duo-right {
+  background: color-mix(in oklab, #4b0489 calc(var(--night) * 100%), #000);
+}
+.duo-inside {
+  right: -1px; /* reaches under the right leaf's edge: no hairline at the hinge */
+}
+.duo-right {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--half);
+  height: 100%;
+  overflow: hidden;
+  will-change: transform;
+}
+.duo-card[data-state="folded"] .duo-right {
+  visibility: hidden;
+}
+/* progressive blur: each face drawn sharp, then a soft and a hard blurred copy (with the face's own
+   background, so the blur really covers it), masked to grow toward the leaf's free edge */
+.duo-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  background: inherit;
+}
+.duo-blur {
+  pointer-events: none;
+  opacity: min(1, calc(var(--k) * 4));
+}
+.duo-soft {
+  filter: blur(calc(var(--half) * 0.089 * var(--k) * 0.4));
+}
+.duo-hard {
+  filter: blur(calc(var(--half) * 0.089 * var(--k)));
+}
+.duo-soft.duo-edge-right {
+  mask-image: linear-gradient(to right, transparent 20%, #000 55%);
+}
+.duo-hard.duo-edge-right {
+  mask-image: linear-gradient(to right, transparent 45%, #000 90%);
+}
+.duo-soft.duo-edge-left {
+  mask-image: linear-gradient(to left, transparent 0%, #000 45%);
+}
+.duo-hard.duo-edge-left {
+  mask-image: linear-gradient(to left, transparent 35%, #000 95%);
+}
+/* the proof rows rise in one after another (--reveal, from fold.ts) */
+.duo-proof {
+  transform: translateY(calc((1 - var(--reveal, 1)) * 8px));
+}
+.duo-proof > * {
+  opacity: var(--reveal, 1);
+}
+.duo-proof > .duo-glass {
+  transform: scale(calc(0.9 + 0.1 * var(--reveal, 1)));
+}
+/* glass circles: a faint fill, a little blur behind, and a 1px rim lit from the top left */
+.duo-glass {
+  position: relative;
+  background: rgb(255 255 255 / 0.06);
+  backdrop-filter: blur(2.5px) saturate(1.8);
+}
+.duo-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgb(255 255 255 / 0.55) 0%, rgb(255 255 255 / 0.12) 35%, rgb(255 255 255 / 0.12) 65%, rgb(255 255 255 / 0.3) 100%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
 }

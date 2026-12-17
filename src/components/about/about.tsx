@@ -8,10 +8,13 @@ import {
   type CSSProperties,
   type KeyboardEvent,
   type PointerEvent,
+  type ReactNode,
 } from "react";
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import {
+  CARDS_DONE,
+  CARDS_HINT,
   DONE,
   HEADLINE,
   HIGHLIGHTS,
@@ -23,6 +26,7 @@ import {
   PORTRAIT,
   STAMP,
   STATS,
+  type Building,
 } from "./about-data";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
@@ -205,12 +209,151 @@ function link(x: number, y: number) {
   return `M50 50 Q${cx.toFixed(2)} ${cy.toFixed(2)} ${x} ${y}`;
 }
 
+/**
+ * One building of the career town (decorative: its button carries the name), as simple as can be:
+ * an outlined block, a door, and a few windows in two columns. Avidia's has a small phone on its
+ * front (the HR mobile app); today's has a pink flag.
+ */
+function BuildingArt({ shape, height, now }: { shape: Building; height: number; now?: boolean }) {
+  const w = 50;
+  const top = 160 - height; // the street is at y = 160
+  const floors = Math.max(1, Math.floor((height - 34) / 16));
+  return (
+    <svg viewBox={`0 -20 ${w} 182`} width={w} height={182} aria-hidden="true" className="town-art block overflow-visible">
+      <path d={`M4 160 V${top} H${w - 4} V160`} />
+      {now && <path d={`M${w / 2} ${top} V${top - 16} L${w / 2 + 12} ${top - 11} L${w / 2} ${top - 6}`} className="town-flag" />}
+      {shape === "phone" ? (
+        <>
+          <rect x={w / 2 - 7} y={top + 10} width={14} height={24} rx={2} className="town-window" />
+          <path d={`M${w / 2 - 2} ${top + 30} H${w / 2 + 2}`} />
+        </>
+      ) : (
+        Array.from({ length: floors * 2 }, (_, k) => (
+          <rect
+            key={k}
+            x={k % 2 === 0 ? 14 : w - 20}
+            y={top + 10 + Math.floor(k / 2) * 16}
+            width={6}
+            height={7}
+            className="town-window"
+          />
+        ))
+      )}
+      <rect x={w / 2 - 4} y={148} width={8} height={12} />
+    </svg>
+  );
+}
+
+/**
+ * Career highlights as a small town (after the list it replaces): a street line, and one building
+ * per company standing on it, in Arij's order, each a plain outlined block with a few windows; the
+ * taller, the longer Arij was there; a pink flag on today's. As it comes into view the street draws
+ * in and the buildings rise one after another. Choosing one (hover, focus, click, or the arrow keys
+ * along the street) lights its windows pink, slides the focus square along the street to it, and
+ * shows its note: company, role, dates and a line. Phones: the street scrolls sideways in its own strip.
+ * Reduced motion: drawn, no rise.
+ */
+function CareerTown() {
+  const town = useRef<HTMLDivElement>(null);
+  const focus = useComesIntoFocus(town);
+  const [active, setActive] = useState(HIGHLIGHTS.length - 1);
+  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [mark, setMark] = useState<number | null>(null);
+
+  // where the focus square sits on the street: under the chosen building's middle
+  useEffect(() => {
+    const place = () => {
+      const b = buttons.current[active];
+      const street = b?.closest("ol");
+      if (!b || !street) return;
+      // measured against the street itself (the buildings' own boxes move as they rise)
+      const r = b.getBoundingClientRect();
+      setMark(r.left - street.getBoundingClientRect().left + r.width / 2);
+    };
+    place();
+    // re-measure when the street changes size (window resizes, web fonts arriving)
+    const street = buttons.current[0]?.closest("ol");
+    const ro = typeof ResizeObserver === "function" && street ? new ResizeObserver(place) : null;
+    if (ro && street) ro.observe(street);
+    window.addEventListener("resize", place);
+    document.fonts?.ready.then(place).catch(() => {});
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [active]);
+
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const n = HIGHLIGHTS.length;
+    const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    const k = Math.min(n - 1, Math.max(0, next));
+    setActive(k);
+    buttons.current[k]?.focus();
+  };
+  const h = HIGHLIGHTS[active]!;
+
+  return (
+    <div className="grid gap-4">
+      <p className={cn(label, "text-neutral-600")}>Career highlights · a walk through town</p>
+      <div ref={town} data-focus={focus} className="town -mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        <ol aria-label="Career highlights" className="relative flex min-w-max items-end gap-1 pt-6">
+          {HIGHLIGHTS.map((b, i) => (
+            <li key={b.key} style={{ "--i": i } as CSSProperties} className="town-building">
+              <button
+                ref={(el) => {
+                  buttons.current[i] = el;
+                }}
+                type="button"
+                aria-pressed={i === active}
+                aria-controls="town-note"
+                onClick={() => setActive(i)}
+                onMouseEnter={() => setActive(i)}
+                onFocus={() => setActive(i)}
+                onKeyDown={(e) => onKey(e, i)}
+                data-active={i === active}
+                className="town-button grid justify-items-center gap-2 px-1 pb-1 text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
+              >
+                <BuildingArt shape={b.shape} height={b.height} now={b.now} />
+                <span className={cn(label, "flex h-[26px] max-w-[11ch] items-start justify-center text-center text-[10px] leading-tight tracking-[0.12em]")}>{b.org}</span>
+              </button>
+            </li>
+          ))}
+          {/* the street, and the focus square riding it (decorative) */}
+          <li aria-hidden="true" className="town-street pointer-events-none absolute inset-x-0 bottom-[40px] h-px bg-neutral-950" />
+          {mark !== null && (
+            <li
+              aria-hidden="true"
+              className="town-mark pointer-events-none absolute bottom-[35px] size-[11px] -translate-x-1/2 border-2 border-brand bg-neutral-100"
+              style={{ left: mark }}
+            />
+          )}
+        </ol>
+      </div>
+
+      {/* The chosen building's note */}
+      <div id="town-note" aria-live="polite">
+        <div key={h.key} className="wheel-panel-in grid gap-3 border-l-[3px] border-brand pl-4">
+          <div className="grid gap-1">
+            <p className={cn(display, "text-2xl leading-none")}>{h.org}</p>
+            <p className={cn(label, "text-[11px] text-neutral-600")}>
+              {h.role}
+              {h.dates && ` · ${h.dates}`}
+            </p>
+            {/* [DRAFT COPY] */}
+            <p className="mt-1 max-w-[52ch] text-neutral-700">{h.line}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 /** Left column: the label, the headline (words coming into focus one by one), the intro, the highlights */
 function Words() {
   const head = useRef<HTMLDivElement>(null);
   const focus = useComesIntoFocus(head);
-  const list = useRef<HTMLOListElement>(null);
-  const listFocus = useComesIntoFocus(list);
   return (
     <div className="grid content-start gap-10">
       <div ref={head} data-focus={focus} className="grid gap-3">
@@ -233,25 +376,7 @@ function Words() {
       <p className="about-line max-w-[48ch] text-lg leading-relaxed text-neutral-800 sm:text-xl">
         <Rich text={INTRO} />
       </p>
-      <div className="grid gap-3">
-        <p className={cn(label, "text-neutral-600")}>Career highlights</p>
-        <ol ref={list} data-focus={listFocus} aria-label="Career highlights" className="grid">
-          {HIGHLIGHTS.map((h, i) => (
-            <li
-              key={h.org}
-              style={{ "--i": i } as CSSProperties}
-              className="about-highlight grid gap-1 border-t border-black/15 py-3 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] sm:gap-6"
-            >
-              <div className="grid gap-0.5">
-                <span className={cn(display, "text-2xl leading-none")}>{h.org}</span>
-                <span className={cn(label, "text-[11px] text-neutral-600")}>{h.role}</span>
-              </div>
-              {/* [DRAFT COPY] */}
-              <p className="text-neutral-700">{h.line}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
+      <CareerTown />
     </div>
   );
 }
@@ -480,15 +605,80 @@ function untilt(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty("--rx", "0deg");
 }
 
-function NumberCard({ stat, i, focus }: { stat: (typeof STATS)[number]; i: number; focus: "in" | "out" | undefined }) {
-  const n = useCountUp(stat.value, focus);
+/** The back of every card: black, a dotted frame, a small pink neuron, its number (decorative) */
+function CardBack({ n }: { n: number }) {
   return (
-    <li
-      onPointerMove={tilt}
-      onPointerLeave={untilt}
-      style={{ "--i": PHILOSOPHY.length + i } as CSSProperties}
-      className={cn("about-card grid aspect-[4/5] content-between border p-5", NUMBER_CARD)}
-    >
+    <span aria-hidden="true" className="about-face about-face-back tone-fixed relative grid place-items-center border border-black bg-black p-5 text-white">
+      <span className={cn(label, "absolute top-5 left-5 text-white/70")}>{pad(n)}</span>
+      <svg viewBox="-20 -20 40 40" className="size-16 overflow-visible text-[#ff0045]">
+        <g fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
+          <path d="M0 -4 Q-2 -11 -5 -16 M-2.5 -11 L1.5 -14" />
+          <path d="M-4 1 Q-11 2 -16 6 M-11 3 L-14 -1" />
+          <path d="M3 3.5 Q6 10 5 16 M5.6 10 L10 12" />
+          <path d="M3.6 -2 Q10 -6 13 -13" />
+          <path d="M4 1 L18 2" strokeDasharray="3 2.5" />
+        </g>
+        <circle r="4.5" fill="currentColor" />
+      </svg>
+      <span className={cn(label, "absolute right-5 bottom-5 text-white/70")}>Flip</span>
+    </span>
+  );
+}
+
+/** What a card says, read as its name once it's flipped */
+const cardText = (i: number) => {
+  if (i < PHILOSOPHY.length) return `${PHILOSOPHY[i]!.before} ${PHILOSOPHY[i]!.accent}`;
+  const s = STATS[i - PHILOSOPHY.length]!;
+  return `${s.value}${s.suffix} ${s.label}`;
+};
+
+/** One card of the hand: a button that flips it over. Before JS (or without it) it's simply face up. */
+function HandCard({
+  i,
+  ready,
+  flipped,
+  onFlip,
+  children,
+  tone,
+}: {
+  i: number;
+  ready: boolean;
+  flipped: boolean;
+  onFlip: () => void;
+  children: ReactNode;
+  tone: string;
+}) {
+  const front = (
+    <span className={cn("about-face about-face-front grid content-between border p-5", tone)}>{children}</span>
+  );
+  return (
+    <li onPointerMove={tilt} onPointerLeave={untilt} style={{ "--i": i } as CSSProperties} className="about-card aspect-[4/5]">
+      {ready ? (
+        <button
+          type="button"
+          aria-pressed={flipped}
+          aria-label={flipped ? cardText(i) : `Card ${i + 1}, flip to reveal`}
+          onClick={onFlip}
+          data-flipped={flipped}
+          className="about-flip block size-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950"
+        >
+          <span className="about-flip-inner grid size-full">
+            {front}
+            <CardBack n={i + 1} />
+          </span>
+        </button>
+      ) : (
+        <span className="grid size-full">{front}</span>
+      )}
+    </li>
+  );
+}
+
+function NumberFace({ stat, i, flipped, ready }: { stat: (typeof STATS)[number]; i: number; flipped: boolean; ready: boolean }) {
+  // counts up as the card is turned face up; the real value without JS
+  const n = useCountUp(stat.value, ready ? (flipped ? "in" : "out") : undefined);
+  return (
+    <>
       <span aria-hidden="true" className={cn(label, "about-card-rise opacity-70")}>
         {pad(PHILOSOPHY.length + i + 1)}
       </span>
@@ -499,43 +689,105 @@ function NumberCard({ stat, i, focus }: { stat: (typeof STATS)[number]; i: numbe
         </span>
         <span className={cn(label, "about-card-rise text-[11px] text-neutral-600")}>{stat.label}</span>
       </span>
-    </li>
+    </>
   );
 }
 
 /**
- * The cards: the three philosophy statements and three numbers, one row of six. As the row comes
- * into view they slide in from the right one after another, each docking against the one before
- * (one wave), and each card's number and words rise into place as it lands. A card leans toward
- * the mouse. Reduced motion: the cards are simply there.
+ * The cards, as a small game: the three philosophy statements and three numbers are dealt face
+ * down as a hand of six (as the row comes into view they slide in one after another). Click or tap a
+ * card to flip it over; a counter tracks the hand, and with all six face up a closing line and
+ * "Deal again" appear (they turn back face down one after another). A card leans toward the mouse.
+ * Each card is a real button, named for what it shows; the counter is announced. Reduced motion: a
+ * fade instead of the flip. No JS: all six simply face up.
  */
 function Cards() {
   const row = useRef<HTMLOListElement>(null);
   const focus = useComesIntoFocus(row);
+  const total = PHILOSOPHY.length + STATS.length;
+  const [ready, setReady] = useState(false);
+  const [flipped, setFlipped] = useState<boolean[]>(() => Array.from({ length: total }, () => false));
+  const [dealing, setDealing] = useState(false);
+  const count = flipped.filter(Boolean).length;
+  const done = ready && count === total;
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- dealt face down only once JS runs
+    setReady(true);
+  }, []);
+
+  const flip = (i: number) => setFlipped((f) => f.map((v, k) => (k === i ? !v : v)));
+  const deal = () => {
+    setDealing(true);
+    setFlipped((f) => f.map(() => false));
+    window.setTimeout(() => setDealing(false), 1200);
+    row.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  };
+
   return (
     <div className="grid gap-4">
-      <p className={cn(label, "text-neutral-600")}>How I think, in short</p>
-      <ol ref={row} data-focus={focus} aria-label="In short" className="about-cards grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+      {/* [DRAFT COPY] */}
+      <h3 className={cn(display, "text-4xl leading-[0.9] sm:text-5xl")}>
+        Let&apos;s play a card game<span className="text-brand">?</span>
+      </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className={cn(label, "text-neutral-600")}>How I think, in short</p>
+        {ready && (
+          <p role="status" className={cn(label, "flex items-center gap-2 text-neutral-950")}>
+            <span aria-hidden="true" className="flex gap-1">
+              {flipped.map((f, k) => (
+                <span key={k} className={cn("size-2", f ? "bg-brand" : "bg-neutral-950/20")} />
+              ))}
+            </span>
+            {count} of {total} flipped
+          </p>
+        )}
+      </div>
+      {/* [DRAFT COPY] */}
+      {ready && !done && <p className="text-neutral-700">{CARDS_HINT}</p>}
+      <ol
+        ref={row}
+        data-focus={focus}
+        data-dealing={dealing}
+        aria-label="In short"
+        className="about-cards grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6"
+      >
         {PHILOSOPHY.map((s, i) => (
-          <li
-            key={s.accent}
-            onPointerMove={tilt}
-            onPointerLeave={untilt}
-            style={{ "--i": i } as CSSProperties}
-            className={cn("about-card grid aspect-[4/5] content-between border p-5", CARD_TONES[i])}
-          >
+          <HandCard key={s.accent} i={i} ready={ready} flipped={flipped[i]!} onFlip={() => flip(i)} tone={CARD_TONES[i]!}>
             <span aria-hidden="true" className={cn(label, "about-card-rise opacity-80")}>
               {pad(i + 1)}
             </span>
             <span className={cn(display, "about-card-rise text-2xl leading-[0.95] sm:text-3xl")}>
               {s.before} {s.accent}
             </span>
-          </li>
+          </HandCard>
         ))}
-        {STATS.map((s, i) => (
-          <NumberCard key={s.label} stat={s} i={i} focus={focus} />
-        ))}
+        {STATS.map((s, k) => {
+          const i = PHILOSOPHY.length + k;
+          return (
+            <HandCard key={s.label} i={i} ready={ready} flipped={flipped[i]!} onFlip={() => flip(i)} tone={NUMBER_CARD}>
+              <NumberFace stat={s} i={k} flipped={flipped[i]!} ready={ready} />
+            </HandCard>
+          );
+        })}
       </ol>
+      {done && (
+        <div className="wheel-panel-in flex flex-wrap items-center gap-4 border-l-[3px] border-brand pl-4">
+          {/* [DRAFT COPY] */}
+          <p className="text-neutral-950">{CARDS_DONE}</p>
+          <button
+            type="button"
+            onClick={deal}
+            className={cn(
+              label,
+              "inline-flex min-h-11 items-center gap-2 border border-neutral-950 px-4 transition-colors hover:bg-neutral-950 hover:text-neutral-50",
+              "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950",
+            )}
+          >
+            <span aria-hidden="true">↺</span> Deal again
+          </button>
+        </div>
+      )}
     </div>
   );
 }

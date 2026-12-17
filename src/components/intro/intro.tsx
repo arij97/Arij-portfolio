@@ -21,10 +21,10 @@ const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
 const small = "font-mono text-xs tracking-[0.3em] uppercase";
 
 /**
- * Top of the home page: blurry vision, brought into focus, in about three seconds (timings in
- * focus-pull.ts). The first paint is a plain screen with "Blurry / vision ?" huge, pale and
- * very blurred; a FOCUS readout counts to 100% as it sharpens (a focus reading, not a loader: it
- * waits on nothing). Then the pink focus square grows out of the middle of the screen: the cover is
+ * Top of the home page: blur brought into focus, in about three seconds (timings in
+ * focus-pull.ts). The first paint is a plain screen; over it the hero's particles (neural-layer.tsx)
+ * gather from a blurred cloud into a sharp sphere while a FOCUS readout counts to 100% (a focus
+ * reading, not a loader: it waits on nothing). Then the pink focus square grows out of the middle of the screen: the cover is
  * cut away inside it, so the real hero shows there, sharp, while the question still hangs outside;
  * it grows past the edges. The hero cards settle inside it (hero-cards.tsx reads the shared
  * pullClock), and the logo and nav appear. Not a gate: no scroll lock, the overlay ignores the pointer, and any scroll,
@@ -36,7 +36,6 @@ export function Intro() {
   const [logoReached, setLogoReached] = useState(false);
   const showLogo = logoReached || phase === "gone";
   const cover = useRef<HTMLDivElement>(null);
-  const question = useRef<HTMLParagraphElement>(null);
   const readout = useRef<HTMLParagraphElement>(null);
   const percent = useRef<HTMLSpanElement>(null);
   const lens = useRef<HTMLDivElement>(null);
@@ -59,11 +58,6 @@ export function Intro() {
     const tick = (now: number) => {
       const t = Math.max(0, (now - start) / 1000);
       const f = pullFrame(t);
-      const q = question.current;
-      if (q) {
-        q.style.filter = f.questionBlur > 0 ? `blur(${f.questionBlur}px)` : "none";
-        q.style.opacity = String(f.questionOpacity);
-      }
       if (percent.current) percent.current.textContent = `${String(f.percent).padStart(2, "0")}%`;
       if (readout.current) readout.current.style.opacity = String(f.readout);
       const w = window.innerWidth;
@@ -123,17 +117,10 @@ export function Intro() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-40 overflow-hidden text-foreground"
         >
-          {/* The cover: a plain screen holding the blurry question. The focus square is cut out of
-              it (clip-path), so the real hero shows through, sharp. */}
+          {/* The cover: a plain screen (the particles gather above it). The focus square is cut out
+              of it (clip-path), so the real hero shows through, sharp. */}
           <div ref={cover} data-testid="intro-scene" className="intro-cover absolute inset-0 bg-background">
-            {/* [DRAFT COPY] */}
-            <p
-              ref={question}
-              className="intro-question absolute inset-x-4 top-1/2 -translate-y-1/2 text-center font-display text-[clamp(4.5rem,19vw,17rem)] leading-[0.84] font-extrabold uppercase [font-stretch:75%]"
-            >
-              <span className="block">Blurry</span> <span className="block">vision&nbsp;?</span>
-            </p>
-            {/* A focus reading, not a loader: it counts with the question coming into focus. [DRAFT COPY] */}
+            {/* A focus reading, not a loader: it counts with the particles coming into focus. [DRAFT COPY] */}
             <p ref={readout} className={cn(small, "absolute inset-x-4 bottom-8 text-center text-foreground")}>
               Focus <span ref={percent} className="tabular-nums">00%</span>
             </p>

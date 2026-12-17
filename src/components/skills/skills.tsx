@@ -370,24 +370,48 @@ function Toolkit() {
   );
 }
 
-/** A card face: the area's skills drawn as a small constellation (decorative). */
+/**
+ * A card face: the area's skills drawn as a small network of neurons (decorative), one neuron per
+ * skill: a cell body with a few branching dendrites, joined to the next by a curved axon. Inside the
+ * same dotted ring and faint grid as before.
+ */
 function Constellation({ area, seed }: { area: Area; seed: number }) {
-  const pts = useMemo(() => {
+  const cells = useMemo(() => {
     const r = rng(seed * 97 + 5);
-    return area.skills.map(() => ({
-      x: 18 + r() * 64,
-      y: 18 + r() * 64,
-      s: 1.6 + r() * 1.8,
-    }));
+    const start = r() * Math.PI * 2;
+    const n = area.skills.length;
+    // spread round the ring, never on top of each other
+    return area.skills.map((_, k) => {
+      const at = start + (k / n) * Math.PI * 2 + (r() - 0.5) * 0.5;
+      const dist = 17 + r() * 9;
+      const x = 50 + Math.cos(at) * dist;
+      const y = 50 + Math.sin(at) * dist;
+      const turn = r() * Math.PI * 2;
+      const arms = 4 + Math.round(r());
+      return {
+        x,
+        y,
+        s: 2.4 + r() * 1.2,
+        dendrites: Array.from({ length: arms }, (_, k) => {
+          const a = turn + (k / arms) * Math.PI * 2 + (r() - 0.5) * 0.6;
+          const len = 8 + r() * 5;
+          const ex = x + Math.cos(a) * len;
+          const ey = y + Math.sin(a) * len;
+          const fa = a + (r() < 0.5 ? -0.7 : 0.7);
+          const mx = x + Math.cos(a) * len * 0.6;
+          const my = y + Math.sin(a) * len * 0.6;
+          return `M${x.toFixed(1)} ${y.toFixed(1)} L${ex.toFixed(1)} ${ey.toFixed(1)} M${mx.toFixed(1)} ${my.toFixed(1)} l${(Math.cos(fa) * 4).toFixed(1)} ${(Math.sin(fa) * 4).toFixed(1)}`;
+        }),
+      };
+    });
   }, [area, seed]);
-  const dust = useMemo(() => {
-    const r = rng(seed * 31 + 2);
-    return Array.from({ length: 16 }, () => ({
-      x: 6 + r() * 88,
-      y: 6 + r() * 88,
-      s: 0.3 + r() * 0.6,
-    }));
-  }, [seed]);
+  // axons: from each neuron to the next, gently curved
+  const axons = cells.slice(1).map((q, k) => {
+    const p = cells[k]!;
+    const cx = (p.x + q.x) / 2 + (q.y - p.y) * 0.18;
+    const cy = (p.y + q.y) / 2 - (q.x - p.x) * 0.18;
+    return `M${p.x.toFixed(1)} ${p.y.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+  });
   return (
     <svg viewBox="0 0 100 100" aria-hidden="true" className="size-full">
       <path
@@ -395,21 +419,16 @@ function Constellation({ area, seed }: { area: Area; seed: number }) {
         className="wcard-grid"
       />
       <circle cx="50" cy="50" r="38" className="wcard-ring" />
-      {dust.map((d, i) => (
-        <circle
-          key={`d${i}`}
-          cx={d.x}
-          cy={d.y}
-          r={d.s}
-          className="wcard-dust"
-        />
+      {axons.map((d) => (
+        <path key={d} d={d} className="wcard-line" />
       ))}
-      <polyline
-        points={pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ")}
-        className="wcard-line"
-      />
-      {pts.map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r={p.s} className="wcard-star" />
+      {cells.map((c, i) => (
+        <g key={i} className="wcard-neuron">
+          {c.dendrites.map((d) => (
+            <path key={d} d={d} className="wcard-dendrite" />
+          ))}
+          <circle cx={c.x} cy={c.y} r={c.s} className="wcard-star" />
+        </g>
       ))}
     </svg>
   );

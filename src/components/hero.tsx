@@ -1,12 +1,14 @@
 import { HeroFocus } from "@/components/hero-focus";
+import { NeuralLayer } from "@/components/neural/neural-layer";
 
 /** Headline type: big, plain, condensed; sized to hold the left side and leave the right open. */
 const HEADLINE =
   "font-display text-[clamp(4.25rem,13vw,12rem)] lg:text-[clamp(4.25rem,8.6vw,10.5rem)] leading-[0.86] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
 /**
- * Hero, right after the intro hands off: the text on the left, the right side left open. The
- * headline, big, with a
+ * Hero, right after the intro hands off: the text on the left, Arij's neural network on the right
+ * (three.js, neural/neural-layer.tsx: it sits on a fixed layer behind the hero, so the hero itself
+ * is see-through). The headline, big, with a
  * movable focus square that starts on "FO" (HeroFocus), the hint and Arij's own copy,
  * all left-aligned. (The capability cards live in Skills.) On phones the text takes the full width.
  */
@@ -16,8 +18,10 @@ export function Hero() {
       id="hero"
       tabIndex={-1}
       aria-label="Hero"
-      className="tone-dark relative z-20 outline-none flex min-h-svh flex-col items-start justify-center bg-black px-4 pt-28 pb-24 text-left sm:px-10"
+      className="tone-dark relative z-20 outline-none flex min-h-svh flex-col items-start justify-center bg-transparent px-4 pt-28 pb-24 text-left sm:px-10"
     >
+      {/* The neural network behind the words, and its Pause motion button */}
+      <NeuralLayer />
       {/* The page's h1: Arij's name, for screen readers and search (always present, unlike the intro) */}
       <h1 className="sr-only">Arij Ben Hammadi</h1>
       {/* A drop of accent shadow on the right, in the empty space: soft, blurred, subtle.
