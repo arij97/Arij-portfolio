@@ -11,7 +11,7 @@ import {
 } from "react";
 import { cn } from "@/lib/utils";
 import { APPROACH_INTRO, STEPS } from "./approach-data";
-import { RADIUS, STEP_VH, runProgress, settle, wheelPose } from "./track";
+import { STEP_VH, runProgress, settle, wheelPose } from "./track";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 const pad = (v: number) => String(v).padStart(2, "0");
@@ -20,35 +20,57 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 /** Short names for the tabs (the cards carry the full step titles) */
 const TAB = (title: string) => title.split(" ")[0]!;
 
-/** One neuron at the top of the wheel's arc, centred over the middle card; its axon NEURON_ARC° of it long */
-const NEURON_AT = 0;
-const NEURON_ARC = 10;
+/** The step chain's layout: five cells across a 500-wide strip, an axon between each pair */
+const CHAIN_X = [14, 132, 250, 368, 486];
 
 /**
- * The one grey neuron on the arc (decorative): a cell body with dendrites, and an axon running
- * along the arc (sized from its radius, --R, and its angle, --arc), ending in terminals.
+ * The step chain (decorative; the tabs are the real controls): one neuron per step, linked axon to
+ * cell, above the wheel. Steps already walked are lit pink, axon and all; the current one fires (a
+ * ring swells out of it); the ones ahead stay grey. Turning the wheel, the pink runs down the axon
+ * to the next cell as it lights (globals.css .approach-chain).
  */
-function ArcNeuron({ deg, arc }: { deg: number; arc: number }) {
+function StepChain({ active, n }: { active: number; n: number }) {
   return (
-    <span
-      className="approach-neuron absolute top-0 left-0"
-      style={{ "--deg": `${deg}deg`, "--arc": (arc * Math.PI) / 180 } as CSSProperties}
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 500 28"
+      className="approach-chain pointer-events-none absolute -top-8 left-1/2 h-7 w-[min(30rem,88%)] -translate-x-1/2 overflow-visible"
     >
-      <svg viewBox="-12 -12 24 24" className="absolute -top-3 -left-3 size-6 overflow-visible">
-        <g fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round">
-          <path d="M0 -3 Q-1 -7 -3 -10 M-1.5 -7 L1 -9" />
-          <path d="M-3 1 Q-7 2 -10 5 M-7 2.5 L-9 0" />
-          <path d="M2 2.5 Q4 7 3 10 M3.6 6.5 L6.5 8" />
-          <path d="M2.6 -1.5 Q6 -4 8 -8" />
-        </g>
-        <circle r="3" fill="currentColor" />
-      </svg>
-      <span className="approach-axon absolute top-0 left-1">
-        <svg viewBox="0 -5 8 10" className="absolute top-[-5px] -right-2 h-2.5 w-2 overflow-visible">
-          <path d="M0 0 L6 -4 M0 0 L7 0 M0 0 L6 4" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
-        </svg>
-      </span>
-    </span>
+      {CHAIN_X.slice(0, n).map((x, i) => {
+        const state = i < active ? "passed" : i === active ? "current" : "ahead";
+        const next = CHAIN_X[i + 1];
+        return (
+          <g key={x} data-state={state} className="approach-chain-cell">
+            {next !== undefined && i < n - 1 && (
+              <g>
+                {/* the axon: grey, with a pink copy that fills along it once this step is walked */}
+                <path d={`M${x + 6} 14 L${next - 10} 14`} className="approach-chain-axon" />
+                <path d={`M${x + 6} 14 L${next - 10} 14`} pathLength={1} className="approach-chain-signal" />
+                {[0.25, 0.45, 0.65].map((t) => (
+                  <line
+                    key={t}
+                    x1={x + 6 + (next - x - 16) * t - 5}
+                    x2={x + 6 + (next - x - 16) * t + 5}
+                    y1={14}
+                    y2={14}
+                    className="approach-chain-bead"
+                  />
+                ))}
+                {/* terminals meeting the next cell */}
+                <path d={`M${next - 10} 14 l-5 -4 M${next - 10} 14 l-5 4`} className="approach-chain-axon" />
+              </g>
+            )}
+            {/* dendrites */}
+            <path
+              d={`M${x} 14 l-6 -8 M${x} 14 l-8 3 M${x} 14 l-2 9 M${x} 14 l5 -9 M${x - 3} 7 l-4 -2`}
+              className="approach-chain-axon"
+            />
+            <circle cx={x} cy={14} r={4.5} className="approach-chain-soma" />
+            <circle cx={x} cy={14} r={4.5} className="approach-chain-ring" />
+          </g>
+        );
+      })}
+    </svg>
   );
 }
 
@@ -65,8 +87,8 @@ function tone(i: number, active: number) {
 /**
  * Approach: how Arij works, in five steps, as a wheel of cards (after osmo.supply). Tabs on top name
  * the steps, the current one filled black. The cards ride a wide arc: the middle one upright, black
- * and sharp; the others tilted along the curve (never blurred), the next step in violet; one faint grey
- * neuron lies along the arc above them. While the section is pinned the scroll
+ * and sharp; the others tilted along the curve (never blurred), the next step in violet; above them a
+ * chain of five neurons, one per step, lights up pink as the wheel turns. While the section is pinned the scroll
  * turns the wheel step by step; a tab, a drag or swipe, or the arrow keys turn it straight to a step
  * (by scrolling the page there). The middle card's words come into focus as it lands.
  * Nothing moves on its own. Reduced motion, or no JS: not pinned; the tabs simply swap the card.
@@ -78,7 +100,6 @@ export function Approach() {
   const run = useRef<HTMLDivElement>(null);
   const cards = useRef<(HTMLLIElement | null)[]>([]);
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const ruler = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; moved: boolean } | null>(null);
 
   useEffect(() => {
@@ -129,14 +150,6 @@ export function Approach() {
         setActive(near);
       }
       const width = cards.current[0]?.offsetWidth ?? 400;
-      // the neuron: on a circle round the wheel's centre (far below the middle card), just above the
-      // cards' tops; it stays put while the cards turn
-      const r = ruler.current;
-      if (r) {
-        const R = width * RADIUS;
-        r.style.setProperty("--R", `${R.toFixed(1)}px`);
-        r.style.top = `${(R - 22).toFixed(1)}px`;
-      }
       cards.current.forEach((card, k) => {
         if (!card) return;
         const p = wheelPose(k - disp, width);
@@ -235,16 +248,8 @@ export function Approach() {
             onPointerDown={pinned ? onDown : undefined}
             onPointerUp={pinned ? onUp : undefined}
           >
-            {/* One faint grey neuron along the wheel's arc (decorative) */}
-            {pinned && (
-              <div
-                ref={ruler}
-                aria-hidden="true"
-                className="approach-ruler pointer-events-none absolute top-0 left-1/2 size-0 text-neutral-950/25"
-              >
-                <ArcNeuron deg={NEURON_AT} arc={NEURON_ARC} />
-              </div>
-            )}
+            {/* The step chain: a neuron per step, lighting up as the wheel turns (decorative) */}
+            {pinned && <StepChain active={active} n={n} />}
             <ol aria-label="How I work" className={pinned ? "relative h-full" : "grid gap-4 md:grid-cols-2 lg:grid-cols-3"}>
               {STEPS.map((step, i) => (
                 <li

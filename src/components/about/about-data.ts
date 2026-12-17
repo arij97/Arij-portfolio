@@ -23,30 +23,37 @@ export const NODES: readonly { key: string; title: string; text: string; x: numb
     title: "Human behavior",
     text: "What people actually do, not what they say they do. I start from research, personas and observation, and design for the shortcuts people really take.",
     x: 8,
-    y: 9,
+    y: 4,
   },
   {
     key: "perception",
     title: "Perception",
     text: "Attention, memory and visual hierarchy decide what gets seen first. I design for how the brain reads a screen: salience first, meaning second, nothing left to hunt for.",
     x: 92,
-    y: 16,
+    y: 19,
   },
   {
     key: "design",
     title: "Design",
     text: "Systems, not one-offs: foundations, components and tokens that keep every screen clear and consistent, and accessible from the start.",
     x: 6,
-    y: 84,
+    y: 81,
   },
   {
     key: "technology",
     title: "Technology",
     text: "I build what I design: React, HTML and CSS with developers, and AI in the loop to prototype fast and put real interfaces in front of people early.",
     x: 94,
-    y: 91,
+    y: 96,
   },
 ];
+
+/** [DRAFT COPY] The game's hint, before any neuron is connected */
+export const HINT = "Connect the neurons to see how I think: click one, or drag from my photo to it.";
+
+/** [DRAFT COPY] With all four connected */
+export const DONE =
+  "That's the whole network: people first, then how they perceive, then design, and the technology to build it.";
 
 export const INTRO =
   "I’m **Arij Ben Hammadi**, a Design Engineer at **ClearCompany**. I’m drawn to **neuroscience, cognitive psychology and human perception**, and I bring them into design and code to turn complexity into clarity.";

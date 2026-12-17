@@ -22,23 +22,26 @@ const LINKS = NAV_ITEMS.filter((i) => i.href !== "#work" && i.href !== "#contact
 
 const pad = (v: number) => String(v).padStart(2, "0");
 
-/** Visible keyboard focus: a white ring on the dark bar. */
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white";
-/** Bar items: 14px sans, white at 80% on near-black (12:1), full white on hover; 44px targets. */
+/** Visible keyboard focus: a ring in the bar's ink (black on pale glass, white on smoky glass). */
+const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nav-ink)]";
+/** Bar items: 14px sans in the bar's soft ink (≥ 7:1 on either glass), full ink on hover; 44px targets. */
 const item = cn(
   focusRing,
-  "flex min-h-11 items-center rounded-md px-3 text-sm text-white/80 transition-colors hover:text-white",
+  "flex min-h-11 items-center rounded-md px-3 text-sm text-[var(--nav-ink-soft)] transition-colors hover:text-[var(--nav-ink)]",
 );
 
 type Panel = "work" | "menu";
 
 /**
- * The header: one floating dark bar, centred at the top (after brand.ai's menu, in Arij's style).
+ * The header: one floating bar of white frosted glass, centred at the top (after brand.ai's menu,
+ * with flabbergast.agency's glass): the page shows softly through it, with black ink that stays
+ * ≥ 7:1 over any section, dark ones included. It slides up out of the way as you scroll down and comes back as soon as you scroll up,
+ * open a panel or tab into it. Browsers without blur get a near-solid bar of the same colour.
  * Her mark on the left, then Work and the section links; on the right the light / dark toggle and
  * "Let's talk" as the pink button. Shown once the intro hands off to the hero.
  * Work (hover, click or Enter) grows the bar down into a panel of her five projects; Menu does the
  * same with every link on phones. Esc, a click outside or choosing a link closes it; Esc puts focus
- * back on the button that opened it. Same dark bar in both themes.
+ * back on the button that opened it.
  * Reduced motion: the panel opens and closes without the slide.
  */
 export function SiteNav({ visible }: { visible: boolean }) {
@@ -50,6 +53,9 @@ export function SiteNav({ visible }: { visible: boolean }) {
   const menuButton = useRef<HTMLButtonElement>(null);
   /** Work was just opened by the pointer arriving: the click that follows keeps it open */
   const hoverOpened = useRef(false);
+  /** Tucked away while scrolling down */
+  const [tucked, setTucked] = useState(false);
+  const focusInside = useRef(false);
 
   const open = (p: Panel) => {
     setShown(p);
@@ -77,14 +83,49 @@ export function SiteNav({ visible }: { visible: boolean }) {
     };
   }, [panel]);
 
+  // As the page scrolls: tuck it away going down, back going up
+  useEffect(() => {
+    let lastY = window.scrollY;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const y = window.scrollY;
+      if (Math.abs(y - lastY) > 6) {
+        setTucked(y > lastY && y > 160 && !focusInside.current);
+        lastY = y;
+      }
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  const hidden = tucked && !panel;
+
   return (
     <div
       inert={!visible}
       aria-hidden={!visible}
       className={cn(
-        "fixed inset-x-0 top-3 z-30 flex justify-center px-4 transition-opacity duration-300 sm:top-4",
+        "nav-shell fixed inset-x-0 top-3 z-30 flex justify-center px-4 sm:top-4",
         visible ? "opacity-100" : "pointer-events-none opacity-0",
       )}
+      data-tucked={hidden}
+      onFocus={() => {
+        focusInside.current = true;
+        setTucked(false);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) focusInside.current = false;
+      }}
     >
       <div
         ref={bar}
@@ -93,11 +134,11 @@ export function SiteNav({ visible }: { visible: boolean }) {
           hoverOpened.current = false;
           if (panel === "work") close();
         }}
-        className="w-full max-w-[60rem] overflow-hidden rounded-[14px] bg-[#111111] text-white shadow-[0_18px_40px_-20px_rgb(0_0_0/0.6)] ring-1 ring-white/10"
+        className="nav-glass w-full max-w-[60rem] overflow-hidden rounded-[14px] text-[var(--nav-ink)]"
       >
         <div className="flex h-14 items-center gap-1 pr-2 pl-2 sm:pl-3">
           <Link href="/" aria-label="Arij Ben Hammadi, home" onClick={close} className={cn(focusRing, "flex min-h-11 items-center rounded-md px-2")}>
-            <LogoMark className="h-6 w-auto fill-white" />
+            <LogoMark className="h-6 w-auto fill-[var(--nav-ink)]" />
           </Link>
 
           <nav aria-label="Main" className="ml-3 hidden md:block">
@@ -118,7 +159,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
                     if (panel !== "work") hoverOpened.current = true;
                     open("work");
                   }}
-                  className={cn(item, panel === "work" && "text-white")}
+                  className={cn(item, panel === "work" && "text-[var(--nav-ink)]")}
                 >
                   Work
                 </button>
@@ -134,7 +175,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
           </nav>
 
           <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle />
+            <ThemeToggle className="text-[var(--nav-ink)] focus-visible:outline-[var(--nav-ink)]" />
             {/* The one accent in the bar: pink with black text (5.3:1) */}
             <a
               href="#contact"
@@ -171,13 +212,13 @@ export function SiteNav({ visible }: { visible: boolean }) {
                     onClick={close}
                     className={cn(
                       focusRing,
-                      "grid min-h-24 content-between gap-3 rounded-[10px] bg-white/[0.06] p-4 transition-colors hover:bg-white/[0.12]",
+                      "grid min-h-24 content-between gap-3 rounded-[10px] bg-[var(--nav-fill)] p-4 transition-colors hover:bg-[var(--nav-fill-hover)]",
                     )}
                   >
-                    <span className="font-mono text-xs tracking-[0.18em] text-white/60">{pad(i + 1)}</span>
+                    <span className="font-mono text-xs tracking-[0.18em] text-[var(--nav-ink-muted)]">{pad(i + 1)}</span>
                     <span className="grid gap-1">
-                      <span className="text-sm font-medium text-white">{p.title}</span>
-                      <span className="text-xs text-white/60">{p.tag}</span>
+                      <span className="text-sm font-medium">{p.title}</span>
+                      <span className="text-xs text-[var(--nav-ink-muted)]">{p.tag}</span>
                     </span>
                   </a>
                 ))}
@@ -187,10 +228,10 @@ export function SiteNav({ visible }: { visible: boolean }) {
                   onClick={close}
                   className={cn(
                     focusRing,
-                    "grid min-h-24 content-end rounded-[10px] bg-white/[0.06] p-4 text-sm font-medium text-[#ff0045] transition-colors hover:bg-white/[0.12]",
+                    "grid min-h-24 content-end rounded-[10px] bg-[var(--nav-fill)] p-4 text-sm font-medium transition-colors hover:bg-[var(--nav-fill-hover)]",
                   )}
                 >
-                  All work →
+                  All work <span aria-hidden="true" className="text-[#ff0045]">→</span>
                 </a>
               </nav>
             ) : (
@@ -203,7 +244,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
                         onClick={close}
                         className={cn(
                           focusRing,
-                          "flex min-h-12 items-center rounded-[10px] px-3 text-2xl font-medium text-white hover:bg-white/[0.08]",
+                          "flex min-h-12 items-center rounded-[10px] px-3 text-2xl font-medium hover:bg-[var(--nav-fill)]",
                         )}
                       >
                         {link.label}

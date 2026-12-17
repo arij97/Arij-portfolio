@@ -513,22 +513,6 @@ html[data-landed] .hero-drop {
     translate: 0 6px;
   }
 }
-/* The wheel's one neuron: its cell body sits on the wheel's circle (radius --R) at --deg; its axon
-   runs along the circle (--arc radians of it), beaded with myelin */
-.approach-neuron {
-  transform-origin: 0 0;
-  /* centred: the cell sits half the axon's length left of the top */
-  transform: rotate(var(--deg)) translate(calc(var(--R, 1400px) * var(--arc, 0.35) * -0.5), calc(-1 * var(--R, 1400px)));
-}
-.approach-axon {
-  height: 5px;
-  translate: 0 -2.5px;
-  width: calc(var(--R, 1400px) * var(--arc, 0.35) - 16px);
-  background:
-    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, transparent 0 9px, currentColor 9px 17px) center / calc(100% - 12px) 3px no-repeat;
-  border-radius: 2px;
-}
 /* The middle card's words come into focus as it lands */
 @media (prefers-reduced-motion: no-preference) {
   [data-pull="on"] .approach-step[data-active="true"] .approach-words {
@@ -546,8 +530,9 @@ html[data-landed] .hero-drop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .approach-neuron {
-    transition: none;
+  .approach-chain * {
+    transition: none !important;
+    animation: none !important;
   }
 }
 
@@ -1192,7 +1177,7 @@ html.theme-switching * {
 
 /* Selected work: a stack of project sheets (work-list.tsx). Each sheet has a folder tab; on wider
    screens the sheets stick and each new one slides up over the last, its tab joining the row above.
-   Tabs sit side by side (--tab-i). The sheet on top is sharp; covered ones go soft. */
+   Tabs sit side by side (--tab-i), six across. The sheet on top is sharp; covered ones go soft. */
 .work-stack {
   --tab-h: 2.5rem;
   --sheet-top: calc(5.5rem + var(--tab-h));
@@ -1205,8 +1190,9 @@ html.theme-switching * {
 }
 @media (min-width: 768px) {
   .work-tab {
-    left: calc(var(--tab-i, 0) * 19%);
-    width: 18%;
+    /* six tabs side by side across the sheet's width */
+    left: calc(var(--tab-i, 0) * 16.5%);
+    width: 16%;
   }
 }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
@@ -1303,8 +1289,26 @@ html.theme-switching * {
     stroke var(--dur-hover) var(--ease-focus);
   transition-delay: calc(0.2s + var(--i, 0) * 0.12s), 0s;
 }
+/* The game: an axon only once its neuron is connected; it grows out from the photo */
+.about-link:not([data-linked="true"]),
 [data-focus="out"] .about-link {
   stroke-dashoffset: 1;
+}
+/* The faint dotted guide to each neuron, waiting to be connected */
+.about-guide {
+  stroke-width: 1.2;
+  stroke-dasharray: 0.6 1.6;
+  stroke-linecap: round;
+}
+/* Dragging from the photo: the axon being drawn */
+.about-drag {
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+  stroke-linecap: round;
+}
+/* Every link pulses in turn when the network is complete */
+[data-complete="true"] .about-pulse {
+  animation-delay: calc(var(--i, 0) * 0.15s);
 }
 /* A red pulse travels from the core to the chosen node */
 .about-pulse {
@@ -1476,5 +1480,107 @@ html.theme-switching * {
   [data-flip="on"][data-side="back"] .contact-front {
     opacity: 0;
     visibility: hidden;
+  }
+}
+
+/* The header's white frosted glass (site-nav.tsx, after flabbergast.agency): the page shows softly
+   through it. The fill is dense enough that the black ink stays ≥ 7:1 over any section, black
+   ones included (worst case: 70% of #f6f6f6 over black is about #acacac, 9:1 for the ink). */
+.nav-glass {
+  --nav-ink: #0a0a0a;
+  --nav-ink-soft: rgb(10 10 10 / 0.84);
+  --nav-ink-muted: rgb(10 10 10 / 0.62);
+  --nav-fill: rgb(0 0 0 / 0.05);
+  --nav-fill-hover: rgb(0 0 0 / 0.1);
+  background: rgb(246 246 246 / 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 18px 40px -24px rgb(0 0 0 / 0.35);
+}
+/* No blur in this browser: near-solid, so the ink keeps its contrast */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .nav-glass {
+    background: rgb(246 246 246 / 0.97);
+  }
+}
+/* Tucked away while scrolling down; back on scrolling up */
+.nav-shell {
+  transition:
+    opacity 0.3s ease,
+    translate 0.45s var(--ease-focus);
+}
+.nav-shell[data-tucked="true"] {
+  translate: 0 calc(-100% - 24px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-glass,
+  .nav-shell {
+    transition: none;
+  }
+}
+
+/* Approach's step chain (approach.tsx StepChain): grey cells and axons; walked steps lit pink, the
+   pink running down each axon as its step is walked; the current cell fires a ring once */
+.approach-chain-axon,
+.approach-chain-bead {
+  fill: none;
+  stroke: rgb(10 10 10 / 0.28);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  transition: stroke 0.4s ease 0.35s;
+}
+.approach-chain-bead {
+  stroke-width: 3.5;
+  stroke: rgb(10 10 10 / 0.18);
+}
+.approach-chain-signal {
+  fill: none;
+  stroke: #ff0045;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.55s var(--ease-focus);
+}
+.approach-chain-soma {
+  fill: rgb(10 10 10 / 0.3);
+  transition: fill 0.3s ease 0.45s;
+}
+.approach-chain-ring {
+  fill: none;
+  stroke: #ff0045;
+  stroke-width: 1.2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+[data-state="passed"] .approach-chain-signal {
+  stroke-dashoffset: 0;
+}
+[data-state="passed"] .approach-chain-bead,
+[data-state="passed"] > .approach-chain-axon,
+[data-state="current"] > .approach-chain-axon {
+  stroke: rgb(255 0 69 / 0.55);
+}
+[data-state="passed"] .approach-chain-soma,
+[data-state="current"] .approach-chain-soma {
+  fill: #ff0045;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes approach-chain-fire {
+    0% {
+      opacity: 0.9;
+      scale: 1;
+    }
+    100% {
+      opacity: 0;
+      scale: 3.2;
+    }
+  }
+  [data-state="current"] .approach-chain-ring {
+    animation: approach-chain-fire 0.9s ease-out 0.5s both;
   }
 }

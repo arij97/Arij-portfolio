@@ -1,6 +1,6 @@
 import userEvent from "@testing-library/user-event";
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { HIGHLIGHTS, INTRO, NODES, PHILOSOPHY, PORTRAIT, STATS } from "./about-data";
+import { DONE, HIGHLIGHTS, HINT, INTRO, NODES, PHILOSOPHY, PORTRAIT, STATS } from "./about-data";
 import { About } from "./about";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -24,44 +24,63 @@ describe("the hero line", () => {
   });
 });
 
-describe("the mind map", () => {
+describe("how I think: connect the neurons", () => {
   const nodes = () => NODES.map((n) => screen.getByRole("button", { name: new RegExp(n.title) }));
   const note = () => document.getElementById("about-node-note")!;
+  const status = () => within(section()).getByRole("status");
 
-  test("four nodes around a decorative core; the first starts chosen with its note", () => {
+  test("four neurons round a decorative core, none connected yet; a hint says how to play", () => {
     render(<About />);
-    expect(nodes().map((b) => b.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false"]);
+    expect(nodes().map((b) => b.getAttribute("aria-pressed"))).toEqual(["false", "false", "false", "false"]);
+    expect(nodes()[0]).toHaveAccessibleName("Human behavior, connect");
+    expect(status()).toHaveTextContent("0 of 4 connected");
     expect(note()).toHaveAttribute("aria-live", "polite");
-    expect(note()).toHaveTextContent(NODES[0]!.text);
+    expect(note()).toHaveTextContent(HINT);
     expect(screen.getByTestId("about-map").querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  test("choosing a node shows its note and sends a pulse along its link", async () => {
+  test("connecting a neuron grows its link, fires a pulse, shows its note and counts it", async () => {
     const user = userEvent.setup();
     render(<About />);
     await user.click(nodes()[2]!);
     expect(nodes()[2]).toHaveAttribute("aria-pressed", "true");
+    expect(nodes()[2]).toHaveAccessibleName("Design, connected");
     expect(note()).toHaveTextContent(NODES[2]!.text);
-    expect(screen.getByTestId("about-map").querySelectorAll(".about-pulse")).toHaveLength(1);
+    expect(status()).toHaveTextContent("1 of 4 connected");
+    const map = screen.getByTestId("about-map");
+    expect(map.querySelectorAll('.about-link[data-linked="true"]')).toHaveLength(1);
+    expect(map.querySelectorAll(".about-pulse")).toHaveLength(1);
   });
 
-  test("hovering a node chooses it too", () => {
+  test("hovering doesn't connect: it takes a choice", () => {
     render(<About />);
     fireEvent.mouseEnter(nodes()[1]!);
-    expect(note()).toHaveTextContent(NODES[1]!.text);
+    expect(status()).toHaveTextContent("0 of 4 connected");
   });
 
-  test("arrow keys move between the nodes, round the map", () => {
+  test("all four: the network completes, every link pulses, and Reset starts again", async () => {
+    const user = userEvent.setup();
     render(<About />);
-    fireEvent.keyDown(nodes()[0]!, { key: "ArrowRight" });
-    expect(nodes()[1]).toHaveFocus();
-    expect(nodes()[1]).toHaveAttribute("aria-pressed", "true");
-    fireEvent.keyDown(nodes()[1]!, { key: "ArrowLeft" });
+    for (const b of nodes()) await user.click(b);
+    expect(status()).toHaveTextContent("4 of 4 connected");
+    expect(screen.getByTestId("about-map")).toHaveAttribute("data-complete", "true");
+    expect(screen.getByTestId("about-map").querySelectorAll(".about-pulse")).toHaveLength(4);
+    expect(note()).toHaveTextContent(DONE);
+    await user.click(within(note()).getByRole("button", { name: /Reset/ }));
+    expect(status()).toHaveTextContent("0 of 4 connected");
+    expect(nodes()[0]).toHaveFocus();
+  });
+
+  test("arrow keys move between the neurons, round the map; Enter connects", async () => {
+    const user = userEvent.setup();
+    render(<About />);
     fireEvent.keyDown(nodes()[0]!, { key: "ArrowLeft" });
     expect(nodes()[3]).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(nodes()[3]).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("each node is a 44px target with its visible title in its name", () => {
+  test("each neuron is a 44px target with its visible title in its name", () => {
     render(<About />);
     for (const [i, b] of nodes().entries()) {
       expect(b.className).toContain("min-h-11");

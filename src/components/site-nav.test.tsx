@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PROJECTS } from "./work/projects";
 import { NAV_ITEMS, SiteNav } from "./site-nav";
@@ -19,10 +19,10 @@ test("six items, in order, with anchors and no numbers", () => {
   expect(NAV_ITEMS.some((i) => "index" in i)).toBe(false);
 });
 
-test("one dark bar: the home mark, Work, the section links, the theme toggle and Let's talk", () => {
+test("one white glass bar: the home mark, Work, the section links, the theme toggle and Let's talk", () => {
   render(<SiteNav visible />);
   const bar = screen.getByTestId("nav-bar");
-  expect(bar.className).toContain("bg-[#111111]");
+  expect(bar.className).toContain("nav-glass");
   expect(within(bar).getByRole("link", { name: "Arij Ben Hammadi, home" })).toHaveAttribute("href", "/");
   const nav = screen.getByRole("navigation", { name: "Main" });
   expect(within(nav).getByRole("button", { name: "Work" })).toBeInTheDocument();
@@ -126,7 +126,7 @@ describe("readable and easy to hit", () => {
     for (const el of targets) {
       expect(el.className).toContain("min-h-11");
       expect(el.className).toContain("text-sm");
-      expect(el.className).toContain("text-white");
+      expect(el.className).toContain("text-[var(--nav-ink-soft)]"); // the bar's ink, ≥ 7:1 on either glass
     }
   });
 
@@ -135,5 +135,35 @@ describe("readable and easy to hit", () => {
     const link = within(screen.getByRole("navigation", { name: "Main" })).getAllByRole("link")[0]!;
     expect(link).not.toHaveAttribute("aria-label");
     expect(link).toHaveAccessibleName("The path");
+  });
+});
+
+describe("the glass bar on scroll", () => {
+  test("tucks away scrolling down, comes back scrolling up", async () => {
+    render(<SiteNav visible />);
+    const shell = screen.getByTestId("nav-bar").parentElement!;
+    expect(shell).toHaveAttribute("data-tucked", "false");
+    const scrollTo = async (y: number) => {
+      Object.defineProperty(window, "scrollY", { value: y, configurable: true });
+      window.dispatchEvent(new Event("scroll"));
+      await new Promise((r) => setTimeout(r, 40));
+    };
+    await scrollTo(800);
+    expect(shell).toHaveAttribute("data-tucked", "true");
+    await scrollTo(600);
+    expect(shell).toHaveAttribute("data-tucked", "false");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
+  test("tabbing into it brings it back", async () => {
+    render(<SiteNav visible />);
+    const shell = screen.getByTestId("nav-bar").parentElement!;
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    window.dispatchEvent(new Event("scroll"));
+    await new Promise((r) => setTimeout(r, 40));
+    expect(shell).toHaveAttribute("data-tucked", "true");
+    act(() => screen.getByRole("link", { name: "Arij Ben Hammadi, home" }).focus());
+    expect(shell).toHaveAttribute("data-tucked", "false");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 });

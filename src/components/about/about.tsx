@@ -12,8 +12,10 @@ import {
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { cn } from "@/lib/utils";
 import {
+  DONE,
   HEADLINE,
   HIGHLIGHTS,
+  HINT,
   INTRO,
   LABEL,
   NODES,
@@ -254,81 +256,140 @@ function Words() {
   );
 }
 
+/** Percent position of a pointer inside an element */
+function pct(e: { clientX: number; clientY: number }, el: HTMLElement) {
+  const r = el.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 };
+}
+
 /**
- * Right column: the mind map, with Arij's portrait as its core. Four nodes sit round the photo,
- * joined to it by neural links that draw themselves in. Choosing a node (hover, focus, click, or
- * the arrow keys) sends a red pulse along its link and shows its note under the photo. The nodes
- * lean a little with the mouse (parallax). Nothing moves on its own except the portrait's lens.
+ * Right column: "how I think" as a small game. Arij's portrait is the core; four neurons sit round
+ * it, not yet connected (only faint dotted guides). Click a neuron, or drag from the photo to it,
+ * and an axon grows out to it, a red pulse fires along it and its note shows under the photo. A
+ * counter tracks the network; with all four connected a pulse runs round every link and a closing
+ * line appears, with Reset. Every neuron is a real button (keyboard: Tab or the arrow keys to move,
+ * Enter or Space to connect), and the count is announced. The neurons lean a little with the mouse.
+ * Nothing moves on its own except the portrait's lens. Reduced motion: links appear without growing.
  */
 function MindMap() {
   const map = useRef<HTMLDivElement>(null);
   const focus = useComesIntoFocus(map);
-  const [active, setActive] = useState(0);
-  /** Bumped on every choice, so the pulse plays again */
+  const [linked, setLinked] = useState<boolean[]>(() => NODES.map(() => false));
+  /** The neuron whose note shows (the last one connected or chosen) */
+  const [shown, setShown] = useState<number | null>(null);
+  /** Bumped on every connection, so the pulse plays again */
   const [pulse, setPulse] = useState(0);
+  /** Dragging from the photo: where the growing axon's tip is (% of the map) */
+  const [drag, setDrag] = useState<{ x: number; y: number } | null>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const count = linked.filter(Boolean).length;
+  const complete = count === NODES.length;
 
-  const choose = (i: number) => {
-    if (i === active) return;
-    setActive(i);
+  const connect = (i: number) => {
+    setShown(i);
     setPulse((p) => p + 1);
+    setLinked((l) => (l[i] ? l : l.map((v, k) => v || k === i)));
+  };
+  const reset = () => {
+    setLinked(NODES.map(() => false));
+    setShown(null);
+    buttons.current[0]?.focus();
   };
   const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
     const n = NODES.length;
     const next = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1 }[e.key];
     if (next === undefined) return;
     e.preventDefault();
-    const k = (next + n) % n;
-    choose(k);
-    buttons.current[k]?.focus();
+    buttons.current[(next + n) % n]?.focus();
   };
   const lean = (e: PointerEvent<HTMLDivElement>) => {
+    if (drag && map.current) setDrag(pct(e, map.current));
     if (e.pointerType !== "mouse") return;
     const r = e.currentTarget.getBoundingClientRect();
     e.currentTarget.style.setProperty("--px", (((e.clientX - r.left) / r.width) * 2 - 1).toFixed(3));
     e.currentTarget.style.setProperty("--py", (((e.clientY - r.top) / r.height) * 2 - 1).toFixed(3));
   };
-  const node = NODES[active]!;
+  const startDrag = (e: PointerEvent<HTMLDivElement>) => {
+    if (!map.current || e.button !== 0) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setDrag(pct(e, map.current));
+  };
+  const endDrag = (e: PointerEvent<HTMLDivElement>) => {
+    if (!drag) return;
+    setDrag(null);
+    const hit = document.elementFromPoint?.(e.clientX, e.clientY)?.closest<HTMLElement>("[data-node]");
+    if (hit) connect(Number(hit.dataset.node));
+  };
+  const note = shown === null ? null : NODES[shown]!;
 
   return (
     <div className="grid content-start gap-6">
+      <div className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3">
+        {/* [DRAFT COPY] */}
+        <p className={cn(label, "text-neutral-600")}>How I think · connect the neurons</p>
+        <p role="status" className={cn(label, "flex items-center gap-2 text-neutral-950")}>
+          <span aria-hidden="true" className="flex gap-1">
+            {NODES.map((n, i) => (
+              <span key={n.key} className={cn("size-2", linked[i] ? "bg-brand" : "bg-neutral-950/20")} />
+            ))}
+          </span>
+          {count} of {NODES.length} connected
+        </p>
+      </div>
+
       <div
         ref={map}
         data-focus={focus}
+        data-complete={complete}
         data-testid="about-map"
         onPointerMove={lean}
+        onPointerUp={endDrag}
+        onPointerCancel={() => setDrag(null)}
         onPointerLeave={(e) => {
           e.currentTarget.style.setProperty("--px", "0");
           e.currentTarget.style.setProperty("--py", "0");
         }}
         className="about-map relative mx-auto aspect-[4/5] w-full max-w-lg"
       >
-        {/* The neural links (decorative), from the photo out to each node */}
+        {/* The links (decorative): a faint dotted guide to each neuron; a solid axon once connected */}
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
           {NODES.map((n, i) => (
             <g key={n.key}>
+              <path d={link(n.x, n.y)} pathLength={60} vectorEffect="non-scaling-stroke" className="about-guide fill-none stroke-neutral-950/30" />
               <path
                 d={link(n.x, n.y)}
                 pathLength={1}
                 vectorEffect="non-scaling-stroke"
-                className={cn("about-link fill-none stroke-neutral-950/25", i === active && "stroke-neutral-950/60")}
-                style={{ "--i": i } as CSSProperties}
+                data-linked={linked[i]}
+                className="about-link fill-none stroke-neutral-950/70"
               />
-              {i === active && (
-                <path key={pulse} d={link(n.x, n.y)} pathLength={1} vectorEffect="non-scaling-stroke" className="about-pulse fill-none stroke-brand" />
+              {linked[i] && (i === shown || complete) && (
+                <path
+                  key={`${pulse}-${complete}`}
+                  d={link(n.x, n.y)}
+                  pathLength={1}
+                  vectorEffect="non-scaling-stroke"
+                  className="about-pulse fill-none stroke-brand"
+                  style={{ "--i": complete ? i : 0 } as CSSProperties}
+                />
               )}
             </g>
           ))}
+          {drag && (
+            <line x1={50} y1={50} x2={drag.x} y2={drag.y} vectorEffect="non-scaling-stroke" className="about-drag stroke-brand" />
+          )}
         </svg>
 
-        {/* The core: the portrait with its focus lens and stamp */}
-        <div className="about-core absolute top-1/2 left-1/2 w-[56%] -translate-x-1/2 -translate-y-1/2">
+        {/* The core: the portrait (drag from it to a neuron), with its focus lens and stamp */}
+        <div
+          onPointerDown={startDrag}
+          className="about-core absolute top-1/2 left-1/2 w-[56%] -translate-x-1/2 -translate-y-1/2 cursor-crosshair touch-pan-y"
+        >
           <FocusPhoto />
-          {/* On the photo's left edge, clear of the four nodes */}
           <Stamp className="top-[38%] -left-12 sm:-left-14" />
         </div>
 
-        {/* The four nodes */}
+        {/* The four neurons */}
         {NODES.map((n, i) => (
           <button
             key={n.key}
@@ -336,24 +397,25 @@ function MindMap() {
               buttons.current[i] = el;
             }}
             type="button"
-            aria-pressed={i === active}
+            data-node={i}
+            aria-pressed={linked[i]}
+            aria-label={`${n.title}${linked[i] ? ", connected" : ", connect"}`}
             aria-controls="about-node-note"
-            onClick={() => choose(i)}
-            onMouseEnter={() => choose(i)}
-            onFocus={() => choose(i)}
+            onClick={() => connect(i)}
             onKeyDown={(e) => onKey(e, i)}
-            data-active={i === active}
+            data-active={linked[i]}
             className={cn(
               "about-node absolute z-10 flex min-h-11 items-center gap-2 border px-3 py-2 text-left",
               "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950",
-              i === active ? "border-neutral-950 bg-neutral-950 text-neutral-50" : "border-black/20 bg-neutral-50 text-neutral-950",
+              linked[i] ? "border-neutral-950 bg-neutral-950 text-neutral-50" : "border-dashed border-black/35 bg-neutral-50 text-neutral-950",
             )}
-            // anchored in proportion to its place, so a node never runs off the map; --d: parallax depth
+            // anchored in proportion to its place, so a neuron never runs off the map; --d: parallax depth
             style={{ left: `${n.x}%`, top: `${n.y}%`, "--ax": `-${n.x}%`, "--d": 6 + i * 3 } as CSSProperties}
           >
-            <span aria-hidden="true" className={cn("size-2 shrink-0", i === active ? "bg-brand" : "bg-neutral-950/40")} />
+            {/* the neuron's cell: grey and waiting, pink once connected */}
+            <span aria-hidden="true" className={cn("about-cell relative size-3 shrink-0 rounded-full", linked[i] ? "bg-brand" : "bg-neutral-950/35")} />
             <span className="grid">
-              <span aria-hidden="true" className={cn(label, "text-[10px]", i === active ? "text-neutral-50/70" : "text-neutral-600")}>
+              <span aria-hidden="true" className={cn(label, "text-[10px]", linked[i] ? "text-neutral-50/70" : "text-neutral-600")}>
                 {pad(i + 1)}
               </span>
               <span className={cn(display, "text-base leading-none sm:text-lg")}>{n.title}</span>
@@ -362,15 +424,36 @@ function MindMap() {
         ))}
       </div>
 
-      {/* The chosen node's note */}
+      {/* The note: the hint, the last neuron connected, or the whole network */}
       <div id="about-node-note" aria-live="polite" className="mx-auto w-full max-w-lg">
-        <div key={node.key} className="wheel-panel-in grid gap-1.5 border-l-[3px] border-brand pl-4">
-          <p className={cn(label, "text-neutral-600")}>
-            {pad(active + 1)} · {node.title}
-          </p>
-          {/* [DRAFT COPY] */}
-          <p className="leading-relaxed text-neutral-950">{node.text}</p>
-        </div>
+        {complete ? (
+          <div key="done" className="wheel-panel-in grid gap-3 border-l-[3px] border-brand pl-4">
+            <p className={cn(label, "text-brand")}>Network complete</p>
+            {/* [DRAFT COPY] */}
+            <p className="leading-relaxed text-neutral-950">{DONE}</p>
+            <button
+              type="button"
+              onClick={reset}
+              className={cn(
+                label,
+                "inline-flex min-h-11 w-fit items-center gap-2 border border-neutral-950 px-4 transition-colors hover:bg-neutral-950 hover:text-neutral-50",
+                "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950",
+              )}
+            >
+              <span aria-hidden="true">↺</span> Reset
+            </button>
+          </div>
+        ) : note ? (
+          <div key={note.key} className="wheel-panel-in grid gap-1.5 border-l-[3px] border-brand pl-4">
+            <p className={cn(label, "text-neutral-600")}>
+              {pad(shown! + 1)} · {note.title}
+            </p>
+            {/* [DRAFT COPY] */}
+            <p className="leading-relaxed text-neutral-950">{note.text}</p>
+          </div>
+        ) : (
+          <p className="border-l-[3px] border-neutral-950/20 pl-4 leading-relaxed text-neutral-700">{HINT}</p>
+        )}
       </div>
     </div>
   );

@@ -106,15 +106,21 @@ describe("the wheel of cards", () => {
     expect(tabs[4]).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("with motion, one faint grey neuron lies along the wheel's arc (decorative)", () => {
+  test("with motion, a chain of five neurons above the wheel: walked steps lit, the current one firing", () => {
     motion(false);
     render(<Approach />);
-    const neurons = document.querySelectorAll(".approach-neuron");
-    expect(neurons.length).toBe(1);
-    expect(neurons[0]!.querySelector(".approach-axon")).not.toBeNull();
-    const ring = neurons[0]!.closest("[aria-hidden='true']")!;
-    expect(ring).not.toBeNull();
-    expect(ring.className).toContain("text-neutral-950/25"); // grey, never pink
+    const chain = document.querySelector(".approach-chain")!;
+    expect(chain).toHaveAttribute("aria-hidden", "true");
+    const cells = () => [...chain.querySelectorAll<SVGElement>(".approach-chain-cell")].map((c) => c.dataset.state);
+    expect(cells()).toEqual(["current", "ahead", "ahead", "ahead", "ahead"]);
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getAllByRole("button")[2]!);
+    expect(cells()).toEqual(["passed", "passed", "current", "ahead", "ahead"]);
+  });
+
+  test("reduced motion: no chain (nothing turns)", () => {
+    motion(true);
+    render(<Approach />);
+    expect(document.querySelector(".approach-chain")).toBeNull();
   });
 
   test("on a white background, with no blur or pink outline on any card", () => {
