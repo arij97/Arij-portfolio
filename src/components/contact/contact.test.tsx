@@ -30,7 +30,7 @@ describe("Let's talk", () => {
     expect(words[0]!.parentElement).toHaveAttribute("aria-hidden", "true");
     expect(words[words.length - 1]).toHaveAttribute("data-last"); // gets the focus square
     expect(within(section()).getByText(CLOSING)).toBeInTheDocument();
-    expect(section().querySelector(".contact-front")).toHaveClass("bg-[#ff0045]", "text-black");
+    expect(section().querySelector(".contact-front")).toHaveClass("bg-white", "text-black"); // black on white: 19:1
   });
 
   test("email opens a new message, and is read whole even while it types itself out", () => {
@@ -137,10 +137,10 @@ describe("Let's talk form (added on the right): opens the visitor's own email ap
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const submit = () => fireEvent.click(screen.getByRole("button", { name: /Start the conversation/ }));
 
-  test("labelled fields, a consent checkbox and the button, on the card's black back so it passes AA", () => {
+  test("labelled fields, a consent checkbox and the button, on the card's white back so it passes AA", () => {
     render(<Contact />);
-    // A black card on the red: placeholders and underlines on red would fail AA (3.2:1 and 2.6:1)
-    expect(screen.getByRole("form", { name: "Start a conversation" })).toHaveClass("bg-neutral-950", "text-white");
+    // The card's white back: black text, dark underlines and grey placeholders all pass AA
+    expect(screen.getByRole("form", { name: "Start a conversation" })).toHaveClass("bg-white", "text-black");
     for (const label of ["Name", "Email", "Link", "Message"]) expect(screen.getByLabelText(label)).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: /opens my own email app/ })).toBeInTheDocument();
   });
@@ -191,22 +191,41 @@ describe("footer", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole("contentinfo");
     const name = footer.querySelector(".footer-name")!;
-    expect(within(name as HTMLElement).getByText("Arij Ben Hammadi")).toHaveClass("sr-only");
+    expect(within(name as HTMLElement).getByText("Arij Ben Hammadi")).toHaveClass("footer-word");
   });
 
-  test("the name's letters rise one by one (visual only)", () => {
-    render(<SiteFooter />);
-    const letters = document.querySelectorAll(".footer-letter");
-    expect(letters).toHaveLength("ArijBenHammadi".length);
-    expect(letters[0]!.closest('[aria-hidden="true"]')).not.toBeNull();
-  });
 
   test("has copyright, email, LinkedIn and a way back to the top", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole("contentinfo");
     expect(within(footer).getByText(/© 2026 Arij Ben Hammadi/)).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: "Email" })).toHaveAttribute("href", `mailto:${EMAIL}`);
-    expect(within(footer).getByRole("link", { name: /LinkedIn/ })).toBeInTheDocument();
+    const nav = within(footer).getByRole("navigation", { name: "Footer" });
+    expect(within(nav).getByRole("link", { name: /LinkedIn/ })).toBeInTheDocument();
     expect(within(footer).getByRole("link", { name: "Back to top" })).toHaveAttribute("href", "#hero");
   });
+
+  test("the name is light and tight, over a faint grid of tiles with LinkedIn, Behance and email as real links", () => {
+    render(<SiteFooter />);
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.querySelector(".footer-name")!.className).toContain("font-light");
+    const grid = footer.querySelector(".footer-grid")!;
+    const links = within(grid as HTMLElement).getAllByRole("link");
+    expect(links.map((a) => a.getAttribute("aria-label"))).toEqual([
+      "LinkedIn (opens in a new tab)",
+      "Behance (opens in a new tab)",
+      `Email ${EMAIL}`,
+    ]);
+    expect(links[0]).toHaveAttribute("target", "_blank");
+    expect(links[2]).toHaveAttribute("href", `mailto:${EMAIL}`);
+    for (const a of links) expect(a.className).toContain("focus-visible:outline");
+  });
+});
+
+test("the footer name is plain text, read once, with no outline and no letter-by-letter animation", () => {
+  render(<SiteFooter />);
+  const name = document.querySelector(".footer-name")!;
+  expect(name.querySelector(".footer-word")).toHaveTextContent(/^Arij Ben Hammadi$/);
+  expect(name.querySelectorAll(".footer-letter")).toHaveLength(0);
+  expect(within(name as HTMLElement).getAllByText("Arij Ben Hammadi")).toHaveLength(1);
 });

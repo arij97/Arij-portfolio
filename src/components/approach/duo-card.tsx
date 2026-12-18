@@ -30,16 +30,16 @@ function Blur({ children, edge }: { children: ReactNode; edge: "left" | "right" 
 
 /**
  * One Approach step as a duo card (after Uberdesigner's duo-card brief, in Arij's design). Folded
- * it's a portrait card: the step's number, title and line on its tone (black, violet or grey).
+ * it's a portrait card: the step's number, title and line on its tone (black).
  * Opening it, the cover swings toward you in 3D and lands on the left, blurring toward its free
- * edge as it stands up, while the inside turns from black to violet and the card widens to a
- * spread, re-centred; the step's proof rises in on the right page, row by row, each in a glass
- * circle. Closing plays it backwards; a click mid-way turns it round.
- * Accessible: the title is a real heading and the line a paragraph (on the cover, always in the
- * reading order); the proof is a real list, hidden and inert while folded; a real "Open / Close"
- * button below the card (aria-expanded, aria-controls) works with the keyboard, and the whole card
- * also answers a click. The decorative copies (inside page, blurred layers) are hidden from
- * assistive tech. Text is white on black or violet (≥ 9:1), black on grey.
+ * edge as it stands up, while the inside (black) shows and the card widens to a
+ * spread, re-centred; the step's proof rises in on the right page, row by row, each by a small
+ * numbered square. Closing plays it backwards; a click mid-way turns it round.
+ * It opens by itself whenever it's the step in the middle (approach.tsx); clicking a card off to
+ * the side brings it to the middle. Accessible: the title is a real heading and the line a
+ * paragraph (on the cover, always in the reading order); the proof is a real list, hidden and inert
+ * while folded, read once it's open. The decorative copies (inside page, blurred layers) are hidden
+ * from assistive tech. Text is white on black.
  */
 export function DuoCard({
   step,
@@ -48,6 +48,7 @@ export function DuoCard({
   open,
   onToggle,
   onSpread,
+  instant = false,
 }: {
   step: Step;
   i: number;
@@ -57,9 +58,11 @@ export function DuoCard({
   onToggle: () => void;
   /** reports the card's width as it opens (0 one leaf → 1 two), for the row to make room */
   onSpread: (i: number, spread: number) => void;
+  /** no fold: it simply shows open or folded (reduced motion) */
+  instant?: boolean;
 }) {
   const card = useRef<HTMLDivElement>(null);
-  const clock = useRef(0);
+  const clock = useRef(instant && open ? 1 : 0);
   const proofId = `approach-proof-${i}`;
 
   // the fold: a clock eased toward open / folded; everything else follows from its angle
@@ -80,6 +83,7 @@ export function DuoCard({
       el.querySelectorAll<HTMLElement>("[data-proof]").forEach((row, k) => row.style.setProperty("--reveal", String(reveal(clock.current, k))));
       onSpread(i, v.spread);
     };
+    if (instant) clock.current = open ? 1 : 0;
     const tick = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
@@ -90,7 +94,7 @@ export function DuoCard({
     apply();
     if (clock.current !== (open ? 1 : 0)) frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [open, i, onSpread]);
+  }, [open, i, onSpread, instant]);
 
   const words = (
     <>
@@ -109,7 +113,7 @@ export function DuoCard({
         ref={card}
         data-state="folded"
         onClick={onToggle}
-        className="duo-card relative cursor-pointer"
+        className={cn("duo-card relative", !open && "cursor-pointer")}
       >
         {/* the left leaf: the cover outside, the left page inside */}
         <div className="duo-flap">
@@ -144,7 +148,7 @@ export function DuoCard({
             <ul aria-label="Where this shows up" className="grid gap-4">
               {step.proof.map((p, k) => (
                 <li key={p} data-proof="" style={{ "--i": k } as CSSProperties} className="duo-proof flex items-center gap-3">
-                  <span aria-hidden="true" className="duo-glass grid size-11 shrink-0 place-items-center rounded-full font-mono text-sm">
+                  <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center border border-white/30 font-mono text-xs text-white/80">
                     {pad(k + 1)}
                   </span>
                   <span className="text-sm leading-snug">{p}</span>
@@ -155,23 +159,6 @@ export function DuoCard({
         </div>
       </div>
 
-      {/* the real control: works with the keyboard and screen readers */}
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls={proofId}
-        onClick={onToggle}
-        className={cn(
-          label,
-          "inline-flex min-h-11 items-center gap-2 rounded-full border border-neutral-950/25 bg-white px-4 text-neutral-950 transition-colors hover:border-neutral-950",
-          "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
-        )}
-      >
-        {open ? "Close" : "Open"} <span className="sr-only">{step.title}</span>
-        <span aria-hidden="true" className="text-brand">
-          {open ? "←" : "→"}
-        </span>
-      </button>
     </div>
   );
 }

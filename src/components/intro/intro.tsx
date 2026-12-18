@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { cn } from "@/lib/utils";
-import { PULL_DURATION, lensHole, pullFrame } from "./focus-pull";
+import { EYES_S, gazeToward, glanceAt, openAt, stepGaze } from "./eyes";
+import { PULL_DURATION, pullFrame } from "./focus-pull";
 import { pullClock } from "./pull-clock";
 
 const prefersReducedMotion = () =>
@@ -21,13 +22,12 @@ const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
 const small = "font-mono text-xs tracking-[0.3em] uppercase";
 
 /**
- * Top of the home page: blur brought into focus, in about three seconds (timings in
- * focus-pull.ts). The first paint is a plain screen; over it the hero's particles (neural-layer.tsx)
- * gather from a blurred cloud into a sharp sphere while a FOCUS readout counts to 100% (a focus
- * reading, not a loader: it waits on nothing). Then the pink focus square grows out of the middle of the screen: the cover is
- * cut away inside it, so the real hero shows there, sharp, while the question still hangs outside;
- * it grows past the edges. The hero cards settle inside it (hero-cards.tsx reads the shared
- * pullClock), and the logo and nav appear. Not a gate: no scroll lock, the overlay ignores the pointer, and any scroll,
+ * Top of the home page, in about four and a half seconds. The first paint is a plain screen with two
+ * eyes in the middle, looking about the room in quick glances (following the pointer if it moves),
+ * blinking now and then (eyes.ts), while a FOCUS readout counts to 100% (a focus reading, not a
+ * loader: it waits on nothing). Then they look straight at you, blink, and the focus pull plays
+ * (timings in focus-pull.ts, starting at EYES_S). Then the cover fades away, the hero's agents start
+ * building it (hero-agents.tsx), and the logo and nav appear. Not a gate: no scroll lock, the overlay ignores the pointer, and any scroll,
  * click, touch or key (Esc included) jumps straight to the end. Decorative: screen readers get the
  * hero's own h1. Reduced motion, or arriving on a #link: no intro at all.
  */
@@ -38,9 +38,9 @@ export function Intro() {
   const cover = useRef<HTMLDivElement>(null);
   const readout = useRef<HTMLParagraphElement>(null);
   const percent = useRef<HTMLSpanElement>(null);
-  const lens = useRef<HTMLDivElement>(null);
+  const eyes = useRef<SVGSVGElement>(null);
 
-  // The intro: every frame writes the blur, the readout and the square through refs.
+  // The intro: every frame writes the eyes, the readout and the fade through refs.
   useEffect(() => {
     if (phase !== "pull") return;
     if (prefersReducedMotion() || window.location.hash) {
@@ -54,21 +54,35 @@ export function Intro() {
     root.dataset.pullLive = "";
     let frame = 0;
     let logo = false;
+    let last = start;
+    let gaze = { x: 0, y: 0 };
+    let pointer: { x: number; y: number; at: number } | null = null;
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "touch") pointer = { x: e.clientX, y: e.clientY, at: performance.now() };
+    };
+    window.addEventListener("pointermove", onMove, { passive: true });
     const end = () => setPhase("gone");
     const tick = (now: number) => {
       const t = Math.max(0, (now - start) / 1000);
-      const f = pullFrame(t);
-      if (percent.current) percent.current.textContent = `${String(f.percent).padStart(2, "0")}%`;
-      if (readout.current) readout.current.style.opacity = String(f.readout);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      if (cover.current) cover.current.style.clipPath = f.lens > 0 ? lensHole(f.lens, w, h) : "none";
-      const sq = lens.current;
-      if (sq) {
-        const side = f.lens * Math.max(w, h) * 1.1;
-        sq.style.width = sq.style.height = `${side.toFixed(1)}px`;
-        sq.style.opacity = String(f.frame);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      // the eyes look around first; the focus pull starts once they've looked straight at you
+      const f = pullFrame(t - EYES_S + 1.2);
+      const pct = Math.round(100 * Math.min(1, t / EYES_S));
+      if (percent.current) percent.current.textContent = `${String(pct).padStart(2, "0")}%`;
+      const eyeSvg = eyes.current;
+      if (eyeSvg) {
+        // they follow the pointer while it moves, otherwise dart about; last of all, straight at you
+        const steer = pointer && now - pointer.at < 1200 && t < 2.2 ? gazeToward(pointer.x, pointer.y, window.innerWidth, window.innerHeight) : glanceAt(t);
+        gaze = stepGaze(gaze, steer, dt);
+        const open = openAt(t);
+        eyeSvg.querySelectorAll<SVGGElement>("[data-eye]").forEach((g) => (g.style.transform = `scaleY(${Math.max(0.04, open).toFixed(3)})`));
+        eyeSvg.querySelectorAll<SVGGElement>("[data-pupil]").forEach((g) => (g.style.transform = `translate(${(gaze.x * 40).toFixed(2)}px, ${(gaze.y * 26).toFixed(2)}px)`));
+        eyeSvg.style.opacity = String(Math.max(0, 1 - f.lens * 2.5));
       }
+      if (readout.current) readout.current.style.opacity = String(f.readout);
+      // the cover simply fades away, showing the hero (the agents build it once it's gone)
+      if (cover.current) cover.current.style.opacity = String(1 - f.lens);
       if (f.landed) root.dataset.landed = "";
       if (f.logo && !logo) {
         logo = true;
@@ -79,12 +93,13 @@ export function Intro() {
     };
     frame = requestAnimationFrame(tick);
     // Nothing can stay stuck: the intro ends on time even if frames stall
-    const timeout = window.setTimeout(end, (PULL_DURATION + 0.4) * 1000);
+    const timeout = window.setTimeout(end, (PULL_DURATION + EYES_S - 1.2 + 0.4) * 1000);
     SKIP_EVENTS.forEach((type) => window.addEventListener(type, end, { passive: true }));
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
       SKIP_EVENTS.forEach((type) => window.removeEventListener(type, end));
+      window.removeEventListener("pointermove", onMove);
       pullClock.stop();
       delete root.dataset.pullLive;
     };
@@ -117,20 +132,31 @@ export function Intro() {
           aria-hidden="true"
           className="pointer-events-none fixed inset-0 z-40 overflow-hidden text-foreground"
         >
-          {/* The cover: a plain screen (the particles gather above it). The focus square is cut out
-              of it (clip-path), so the real hero shows through, sharp. */}
+          {/* The cover: a plain screen with the eyes; it fades away to show the hero */}
           <div ref={cover} data-testid="intro-scene" className="intro-cover absolute inset-0 bg-background">
+            {/* Two square eyes, looking about the room and blinking, then straight at you */}
+            <svg
+              ref={eyes}
+              data-testid="intro-eyes"
+              viewBox="0 0 400 170"
+              className="absolute top-1/2 left-1/2 w-[min(72vw,34rem)] -translate-x-1/2 -translate-y-1/2 overflow-visible text-foreground"
+            >
+              {[108, 292].map((cx, k) => (
+                <g key={cx} data-eye={k} className="intro-eye">
+                  {/* square eyes, sharp like the focus square */}
+                  <rect x={cx - 70} y={25} width={140} height={120} fill="#fff" stroke="currentColor" strokeWidth={5} />
+                  <g data-pupil="">
+                    <rect x={cx - 24} y={61} width={48} height={48} fill="#0a0a0a" />
+                    <rect x={cx + 6} y={67} width={11} height={11} fill="#ff0045" />
+                  </g>
+                </g>
+              ))}
+            </svg>
             {/* A focus reading, not a loader: it counts with the particles coming into focus. [DRAFT COPY] */}
             <p ref={readout} className={cn(small, "absolute inset-x-4 bottom-8 text-center text-foreground")}>
               Focus <span ref={percent} className="tabular-nums">00%</span>
             </p>
           </div>
-
-          {/* The pink focus square, growing out of the middle of the screen */}
-          <div
-            ref={lens}
-            className="absolute top-1/2 left-1/2 size-0 -translate-x-1/2 -translate-y-1/2 border-2 border-brand opacity-0"
-          />
         </div>
       )}
     </>

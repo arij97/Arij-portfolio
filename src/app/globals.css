@@ -269,7 +269,7 @@
   height: 34vmax;
   top: 18%;
   left: -30vmax;
-  background: radial-gradient(closest-side, rgb(255 0 69 / 0.1), transparent); /* very faded */
+  background: none; /* the pink shadow is gone too: the hero is plain behind the words */
   animation: hero-sweep-a 18s ease-in-out infinite alternate;
 }
 .hero-drop::after {
@@ -704,7 +704,6 @@ html {
 .wcard-ring {
   fill: none;
   stroke: color-mix(in oklab, var(--color-brand) 35%, transparent);
-  stroke-dasharray: 1.5 3;
   stroke-width: 0.5;
 }
 .wcard-dust {
@@ -714,23 +713,11 @@ html {
   fill: none;
   stroke: color-mix(in oklab, var(--color-white) 50%, transparent);
   stroke-width: 0.6;
-  stroke-dasharray: 2.4 0.9; /* beaded, like a myelinated axon */
   transition: stroke 0.5s;
 }
 .wcard-star {
   fill: var(--color-white);
   transition: fill 0.5s;
-}
-/* The neurons' dendrites (skills.tsx Constellation): thin, white, pink on the card in front */
-.wcard-dendrite {
-  fill: none;
-  stroke: color-mix(in oklab, var(--color-white) 70%, transparent);
-  stroke-width: 0.9;
-  stroke-linecap: round;
-  transition: stroke 0.5s;
-}
-.wcard[data-active="true"] .wcard-dendrite {
-  stroke: var(--color-brand);
 }
 .wcard {
   transition: border-color 0.4s;
@@ -911,20 +898,35 @@ html.theme-switching * {
   transition: none !important;
 }
 
-/* Hero: the movable focus square lands on "FO" with a small snap (src/components/hero-focus.tsx) */
-.hero-fo {
-  display: inline-block;
+/* Hero: the deck of cards along its bottom edge (hero-deck.tsx). Sizes follow the screen; hovering
+   or focusing a card lifts it out of the fan and turns it straight (the link counter-turns). */
+.hero-deck {
+  /* full width (after muhammadsaadiqbal.com): five cards spread edge to edge, just overlapping */
+  --card-w: clamp(8.5rem, 21vw, 24rem);
+  --card-gap: calc((100vw - var(--card-w)) / 4.3);
 }
-@media (prefers-reduced-motion: no-preference) {
-  html[data-landed] [data-testid="hero-frame"] {
-    animation: fo-snap 0.7s cubic-bezier(0.2, 0.9, 0.2, 1.2) 0.3s both;
+.hero-card {
+  transition:
+    transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1),
+    rotate 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.hero-card:is(:hover, :focus-visible) {
+  transform: translateY(-1.75rem);
+  rotate: calc(-1 * var(--r, 0deg));
+}
+[data-deck-card]:has(.hero-card:is(:hover, :focus-visible)) {
+  z-index: 30 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-card {
+    transition: none;
   }
-  @keyframes fo-snap {
-    from {
-      opacity: 0;
-      scale: 1.35;
-    }
-  }
+}
+
+/* Hero: the agents build it (src/components/hero-agents.tsx). Until the intro hands over, the
+   parts they build wait out of sight, so they don't show finished and then get built again. */
+[data-hero-build="wait"] [data-build-part] {
+  opacity: 0;
 }
 
 /* Text motion (src/components/text-motion.tsx, contact.tsx, footer-name.tsx). [data-reveal] is set
@@ -1023,36 +1025,18 @@ html.theme-switching * {
   filter: blur(8px);
   opacity: 0;
 }
-.footer-mask {
-  display: inline-block;
-  overflow: hidden;
-  vertical-align: top;
-  padding-top: 0.06em;
-}
-.footer-letter {
-  display: inline-block;
-  transition:
-    translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) var(--d, 0ms),
-    filter 0.8s ease var(--d, 0ms),
-    color 0.25s ease;
-}
-[data-reveal="out"] .footer-letter {
-  translate: 0 105%;
-  filter: blur(6px);
-}
-@media (hover: hover) {
-  .footer-letter:hover {
-    translate: 0 -0.06em;
-    color: var(--color-brand);
-    transition-delay: 0ms;
-  }
+/* the footer name dissolves into view as you scroll to it: --dissolve 1 → 0 (footer-name.tsx) */
+.footer-word {
+  opacity: calc(1 - var(--dissolve, 0) * 0.85);
+  filter: blur(calc(var(--dissolve, 0) * 18px));
+  scale: calc(1 + var(--dissolve, 0) * 0.04);
+  transform-origin: left bottom;
 }
 @media (prefers-reduced-motion: reduce) {
   .mask-inner,
   .mask-word[data-last] .mask-inner,
   .draw-line,
   .form-reveal > *,
-  .footer-letter,
   .footer-sitter {
     transition: none;
   }
@@ -1101,7 +1085,7 @@ html.theme-switching * {
   will-change: filter, opacity;
 }
 .intro-cover {
-  will-change: clip-path;
+  will-change: opacity;
 }
 /* Until the intro's first frame, the fan, its ghost word and caption wait out of sight under the
    cover, so they don't jump from settled to scattered when the script starts. */
@@ -1202,9 +1186,10 @@ html.theme-switching * {
 }
 @media (min-width: 768px) {
   .work-tab {
-    /* six tabs side by side across the sheet's width */
-    left: calc(var(--tab-i, 0) * 16.5%);
-    width: 16%;
+    /* the tabs side by side across the sheet's width, however many projects there are (--tabs) */
+    left: calc(var(--tab-i, 0) * 100% / var(--tabs, 6));
+    width: calc(100% / var(--tabs, 6) - 0.5%);
+    overflow: hidden;
   }
 }
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
@@ -1301,18 +1286,17 @@ html.theme-switching * {
     stroke var(--dur-hover) var(--ease-focus);
   transition-delay: calc(0.2s + var(--i, 0) * 0.12s), 0s;
 }
-/* The game: an axon only once its neuron is connected; it grows out from the photo */
+/* The game: a line only once its idea is connected; it grows out from the photo */
 .about-link:not([data-linked="true"]),
 [data-focus="out"] .about-link {
   stroke-dashoffset: 1;
 }
-/* The faint dotted guide to each neuron, waiting to be connected */
+/* The faint guide to each idea, waiting to be connected: a thin straight line, no dots */
 .about-guide {
-  stroke-width: 1.2;
-  stroke-dasharray: 0.6 1.6;
-  stroke-linecap: round;
+  stroke-width: 1;
+  opacity: 0.6;
 }
-/* Dragging from the photo: the axon being drawn */
+/* Dragging from the photo: the line being drawn */
 .about-drag {
   stroke-width: 2;
   stroke-dasharray: 6 5;
@@ -1434,7 +1418,7 @@ html.theme-switching * {
 }
 
 /* The cards game (about.tsx Cards): each card a button that flips in 3D between its back (black,
-   a pink neuron) and its face. Its two sides share one grid cell. "Deal again" turns them back one
+   a pink square) and its face. Its two sides share one grid cell. "Deal again" turns them back one
    after another ([data-dealing]). Reduced motion: a fade instead of the flip. */
 .about-flip {
   perspective: 1000px;
@@ -1549,7 +1533,7 @@ html.theme-switching * {
 .nav-glass {
   --nav-ink: #0a0a0a;
   --nav-ink-soft: rgb(10 10 10 / 0.84);
-  --nav-ink-muted: rgb(10 10 10 / 0.62);
+  --nav-ink-muted: rgb(10 10 10 / 0.76); /* ≥ 4.5:1 even over the darkest section */
   --nav-fill: rgb(0 0 0 / 0.05);
   --nav-fill-hover: rgb(0 0 0 / 0.1);
   background: rgb(246 246 246 / 0.72);
@@ -1721,10 +1705,7 @@ html.theme-switching * {
 .neural-layer {
   transition: background-color 0.4s ease;
 }
-html[data-pull-live] .neural-layer {
-  z-index: 41;
-  background: transparent;
-}
+/* (while the intro plays, the layer stays under its cover: the intro is the eyes alone) */
 /* The glass tags orbiting the network */
 .neural-glass {
   background: color-mix(in oklab, var(--color-white) 8%, transparent);
@@ -1802,10 +1783,10 @@ html[data-pull-live] .neural-layer {
   transform: rotateY(180deg);
   border-width: 1px;
 }
-/* the inside: black turning violet as it opens (white text stays ≥ 9:1 all the way) */
+/* the inside: plain black (no violet), white text 21:1 */
 .duo-inside,
 .duo-right {
-  background: color-mix(in oklab, #4b0489 calc(var(--night) * 100%), #000);
+  background: #000;
 }
 .duo-inside {
   right: -1px; /* reaches under the right leaf's edge: no hairline at the hinge */
@@ -1879,4 +1860,297 @@ html[data-pull-live] .neural-layer {
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
   pointer-events: none;
+}
+
+/* Approach (approach/approach.tsx, after rekhchandsahu.com): the headline's letters rise in when the
+   section comes into view (data-reveal, set by JS, so without it they're simply there). Then the
+   sideways scene (data-mode="track"): the scroll sets --p (0 → 1) on the stage; the tile grid is
+   as big as fits, five by three; a panel's contents arrive when it's on screen (data-in). */
+.approach-grid {
+  width: min(92vw, calc((100svh - 9rem) / 3 * 5));
+  aspect-ratio: 5 / 3;
+}
+.approach-progress {
+  transform: scaleX(var(--p, 0));
+}
+.approach-tumbler {
+  transform: translateX(-50%) translateX(calc((var(--p, 0) - 0.5) * 70vw)) rotate(calc(var(--p, 0) * 1080deg));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .approach-letter {
+    transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--i) * 45ms);
+  }
+  [data-reveal="wait"] .approach-letter {
+    transform: translateY(110%);
+  }
+  [data-mode="track"] .approach-tile {
+    opacity: 0;
+    scale: 0.82;
+    transition:
+      opacity 0.45s ease calc(var(--i) * 70ms),
+      scale 0.6s cubic-bezier(0.2, 0.9, 0.2, 1.2) calc(var(--i) * 70ms);
+  }
+  [data-mode="track"] .approach-word {
+    opacity: 0;
+    scale: 0.92;
+    transition:
+      opacity 0.6s ease 0.1s,
+      scale 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.1s;
+  }
+  [data-mode="track"] .approach-panel > :not(.approach-grid) {
+    opacity: 0;
+    translate: 0 28px;
+    transition:
+      opacity 0.6s ease,
+      translate 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  [data-mode="track"] .approach-panel > :nth-child(2) {
+    transition-delay: 0.08s;
+  }
+  [data-mode="track"] .approach-panel > :nth-child(3) {
+    transition-delay: 0.16s;
+  }
+  [data-mode="track"] [data-in="true"] .approach-tile,
+  [data-mode="track"] [data-in="true"] .approach-word {
+    opacity: 1;
+    scale: 1;
+  }
+  [data-mode="track"] [data-in="true"].approach-panel > :not(.approach-grid) {
+    opacity: 1;
+    translate: none;
+  }
+}
+
+/* The intro's eyes (intro.tsx): each blinks by squashing about its own centre */
+.intro-eye,
+.intro-eye [data-pupil] {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* The hero's morphing tiles (morph-tile.tsx, after vandslab.com): a square the height of a capital,
+   turning through four faces, each flipping in from above, holding, and flipping out below. One
+   cycle is 4 × 1.2s; each face starts its turn 1.2s after the one before (--face), and a tile can
+   run a beat behind another (--offset). */
+.morph-tile {
+  width: 0.74em;
+  height: 0.74em;
+  perspective: 3em;
+}
+.morph-face {
+  backface-visibility: hidden;
+  transform: rotateX(90deg);
+  transform-origin: center;
+}
+.morph-face:first-child {
+  transform: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes morph-face {
+    0% {
+      transform: rotateX(90deg);
+    }
+    6.67%,
+    33.33% {
+      transform: rotateX(0deg);
+    }
+    40%,
+    100% {
+      transform: rotateX(-90deg);
+    }
+  }
+  .morph-face,
+  .morph-face:first-child {
+    animation: morph-face 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite both;
+    animation-delay: calc(var(--face) * 1.2s - 3.6s + var(--offset, 0s));
+  }
+  html[data-motion-paused] .morph-face {
+    animation-play-state: paused;
+  }
+}
+
+/* Recommendations as a card game (recommendations.tsx Table): sharp and premium. A thrown card
+   slides off the deck to its place across the table (--x / --y from the centre) with a small
+   turn (--spin) and settles at a slight tilt (--r), coming into focus as it lands. Solid cards,
+   never overlapping. Phones: the cards slide in one under another. */
+.rec-table {
+  isolation: isolate;
+}
+/* solid cards (no glass: nothing shows through, so the words always read): a background of their
+   own and a clear edge, so each card stands apart from the section in both themes; a light shadow */
+.rec-glass,
+.rec-reading-card {
+  /* black ink on white in both themes (neutral-600 grey: 7.6:1) */
+  --foreground: #0a0a0a;
+  --muted-foreground: #525252;
+  background: #fff;
+  color: #0a0a0a;
+  border: 1px solid rgb(0 0 0 / 0.16);
+  box-shadow: 0 10px 24px -18px rgb(0 0 0 / 0.3);
+  transition:
+    border-color 0.3s ease,
+    translate 0.3s ease;
+}
+.rec-glass:hover {
+  border-color: #ff0045;
+  color: #0a0a0a;
+  translate: 0 -3px;
+}
+.rec-on-table {
+  translate: -50% -50%;
+  rotate: var(--r);
+  animation: rec-throw 0.85s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes rec-throw {
+  from {
+    left: 50%;
+    top: 50%;
+    rotate: calc(var(--r) - var(--spin));
+    scale: 0.92;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+}
+.rec-in-column {
+  animation: rec-drop 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes rec-drop {
+  from {
+    translate: 0 -60px;
+    opacity: 0;
+  }
+}
+.rec-thrown .rec-face {
+  animation: rec-focus 0.5s ease-out 0.2s both;
+}
+@keyframes rec-focus {
+  from {
+    filter: blur(6px);
+  }
+}
+.rec-pile > span:first-child {
+  transition: translate 0.25s ease;
+}
+.rec-pile:hover > span:first-child {
+  translate: 0 -6px !important;
+}
+.rec-back {
+  box-shadow: 0 10px 24px -18px rgb(0 0 0 / 0.35);
+}
+/* the card being read: its words clear of the Back button in its corner */
+.rec-reading-card blockquote {
+  padding-right: 9rem;
+}
+@media (max-width: 639px) {
+  .rec-reading-card blockquote {
+    padding-right: 0;
+    padding-top: 2.5rem;
+  }
+}
+.rec-reading {
+  animation: rec-focus 0.4s ease-out both;
+}
+
+/* Recommendations (recommendations.tsx). The headline's letters are faint until the scroll fills them
+   in (data-lit, set as you scroll). */
+.rec-fill {
+  color: color-mix(in oklab, var(--color-neutral-950) 14%, transparent);
+  transition: color 0.35s ease;
+}
+.rec-fill[data-lit] {
+  color: var(--color-neutral-950);
+}
+/* the round ← → buttons in the open card: 44px, black on white */
+.rec-round {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-neutral-950);
+  border-radius: 999px;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.rec-round:hover {
+  background: var(--color-neutral-950);
+  color: var(--color-white);
+}
+.rec-round:focus-visible {
+  outline: 2px solid var(--color-neutral-950);
+  outline-offset: 2px;
+}
+.rec-card {
+  transition:
+    filter 0.5s ease,
+    opacity 0.5s ease,
+    transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the cards float gently, a little soft, until you point at one, focus it, or pick it up */
+  .rec-float {
+    animation: rec-drift var(--dur, 8s) ease-in-out var(--delay, 0s) infinite alternate;
+    rotate: var(--r, 0deg);
+  }
+  @keyframes rec-drift {
+    from {
+      translate: 0 -10px;
+    }
+    to {
+      translate: 8px 12px;
+    }
+  }
+  .rec-float .rec-card {
+    filter: blur(1.5px);
+  }
+  .rec-float .rec-card:is(:hover, :focus-visible) {
+    filter: none;
+    transform: scale(1.03);
+  }
+  html[data-motion-paused] .rec-float,
+  [data-open="true"] .rec-float {
+    animation-play-state: paused;
+  }
+  /* a card is picked up: the rest fade back and soften further; it hides under the open one */
+  [data-open="true"] .rec-float .rec-card {
+    opacity: 0.35;
+    filter: blur(4px);
+  }
+  [data-open="true"] .rec-float .rec-card-open {
+    opacity: 0;
+  }
+  /* the open card comes sharp out of a blur, and its lines rise in one after another */
+  .rec-reader {
+    animation: rec-pick 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes rec-pick {
+    from {
+      opacity: 0;
+      filter: blur(10px);
+      scale: 0.92;
+    }
+  }
+  .rec-line {
+    animation: rec-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(0.2s + var(--i, 0) * 0.12s) both;
+  }
+  @keyframes rec-rise {
+    from {
+      opacity: 0;
+      translate: 0 1.2em;
+    }
+  }
+}
+
+/* Pink for small text (WCAG 1.4.3): #ff0045 is 3.9:1 on white, so on light backgrounds small pink text
+   uses a deeper pink (#d9003b, 5.2:1 on white); on dark ones the brand pink itself (5.3:1 on black). */
+:root {
+  --brand-ink: #d9003b;
+}
+html[data-theme="dark"] {
+  --brand-ink: #ff0045;
+}
+.text-brand-ink {
+  color: var(--brand-ink);
 }

@@ -78,21 +78,21 @@ function useCountUp(target: number, focus: "in" | "out" | undefined) {
   return n;
 }
 
-/** Round stamp with text around it, slowly rotating (decorative). */
+/** Square stamp with text around its edge, slowly rotating (decorative). */
 function Stamp({ className }: { className?: string }) {
   return (
     <div
       data-testid="about-stamp"
       aria-hidden="true"
-      className={cn("about-stamp absolute grid size-24 place-items-center rounded-full bg-brand-soft text-black sm:size-28", className)}
+      className={cn("about-stamp absolute grid size-24 place-items-center bg-brand-soft text-black sm:size-28", className)}
     >
       <svg viewBox="0 0 100 100" className="about-stamp-text size-full">
         <defs>
-          <path id="about-stamp-circle" d="M50,50 m-37,0 a37,37 0 1,1 74,0 a37,37 0 1,1 -74,0" />
+          <path id="about-stamp-square" d="M16,16 H84 V84 H16 Z" />
         </defs>
-        <text className="fill-black font-mono text-[9px] font-medium uppercase">
-          {/* Fitted exactly once around the ring (circumference of r=37 ≈ 232) */}
-          <textPath href="#about-stamp-circle" textLength="230" lengthAdjust="spacing">
+        <text className="fill-[#000] font-mono text-[9px] font-medium uppercase">
+          {/* Fitted exactly once around the square (4 × 68 = 272) */}
+          <textPath href="#about-stamp-square" textLength="268" lengthAdjust="spacing">
             {STAMP}
           </textPath>
         </text>
@@ -209,6 +209,9 @@ function link(x: number, y: number) {
   return `M50 50 Q${cx.toFixed(2)} ${cy.toFixed(2)} ${x} ${y}`;
 }
 
+/** How big the town's buildings are drawn */
+const TOWN_SCALE = 1.4;
+
 /**
  * One building of the career town (decorative: its button carries the name), as simple as can be:
  * an outlined block, a door, and a few windows in two columns. Avidia's has a small phone on its
@@ -219,7 +222,8 @@ function BuildingArt({ shape, height, now }: { shape: Building; height: number; 
   const top = 160 - height; // the street is at y = 160
   const floors = Math.max(1, Math.floor((height - 34) / 16));
   return (
-    <svg viewBox={`0 -20 ${w} 182`} width={w} height={182} aria-hidden="true" className="town-art block overflow-visible">
+    // drawn 1.4× (the street sits 2.8px above the svg's foot)
+    <svg viewBox={`0 -20 ${w} 182`} width={w * TOWN_SCALE} height={182 * TOWN_SCALE} aria-hidden="true" className="town-art block overflow-visible">
       <path d={`M4 160 V${top} H${w - 4} V160`} />
       {now && <path d={`M${w / 2} ${top} V${top - 16} L${w / 2 + 12} ${top - 11} L${w / 2} ${top - 6}`} className="town-flag" />}
       {shape === "phone" ? (
@@ -316,16 +320,16 @@ function CareerTown() {
                 className="town-button grid justify-items-center gap-2 px-1 pb-1 text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950"
               >
                 <BuildingArt shape={b.shape} height={b.height} now={b.now} />
-                <span className={cn(label, "flex h-[26px] max-w-[11ch] items-start justify-center text-center text-[10px] leading-tight tracking-[0.12em]")}>{b.org}</span>
+                <span className={cn(label, "flex h-[30px] max-w-[9ch] items-start justify-center text-center text-[11px] leading-tight tracking-[0.1em]")}>{b.org}</span>
               </button>
             </li>
           ))}
           {/* the street, and the focus square riding it (decorative) */}
-          <li aria-hidden="true" className="town-street pointer-events-none absolute inset-x-0 bottom-[40px] h-px bg-neutral-950" />
+          <li aria-hidden="true" className="town-street pointer-events-none absolute inset-x-0 bottom-[45px] h-px bg-neutral-950" />
           {mark !== null && (
             <li
               aria-hidden="true"
-              className="town-mark pointer-events-none absolute bottom-[35px] size-[11px] -translate-x-1/2 border-2 border-brand bg-neutral-100"
+              className="town-mark pointer-events-none absolute bottom-[39px] size-[13px] -translate-x-1/2 border-2 border-brand bg-neutral-100"
               style={{ left: mark }}
             />
           )}
@@ -388,19 +392,19 @@ function pct(e: { clientX: number; clientY: number }, el: HTMLElement) {
 }
 
 /**
- * Right column: "how I think" as a small game. Arij's portrait is the core; four neurons sit round
- * it, not yet connected (only faint dotted guides). Click a neuron, or drag from the photo to it,
+ * Right column: "how I think" as a small game. Arij's portrait is the core; four ideas, each a small
+ * square, sit round it, not yet connected (only faint guides). Click one, or drag from the photo to it,
  * and an axon grows out to it, a red pulse fires along it and its note shows under the photo. A
  * counter tracks the network; with all four connected a pulse runs round every link and a closing
- * line appears, with Reset. Every neuron is a real button (keyboard: Tab or the arrow keys to move,
- * Enter or Space to connect), and the count is announced. The neurons lean a little with the mouse.
+ * line appears, with Reset. Every idea is a real button (keyboard: Tab or the arrow keys to move,
+ * Enter or Space to connect), and the count is announced. They lean a little with the mouse.
  * Nothing moves on its own except the portrait's lens. Reduced motion: links appear without growing.
  */
 function MindMap() {
   const map = useRef<HTMLDivElement>(null);
   const focus = useComesIntoFocus(map);
   const [linked, setLinked] = useState<boolean[]>(() => NODES.map(() => false));
-  /** The neuron whose note shows (the last one connected or chosen) */
+  /** The idea whose note shows (the last one connected or chosen) */
   const [shown, setShown] = useState<number | null>(null);
   /** Bumped on every connection, so the pulse plays again */
   const [pulse, setPulse] = useState(0);
@@ -451,7 +455,7 @@ function MindMap() {
     <div className="grid content-start gap-6">
       <div className="mx-auto flex w-full max-w-lg flex-wrap items-center justify-between gap-3">
         {/* [DRAFT COPY] */}
-        <p className={cn(label, "text-neutral-600")}>How I think · connect the neurons</p>
+        <p className={cn(label, "text-neutral-600")}>How I think · connect the ideas</p>
         <p role="status" className={cn(label, "flex items-center gap-2 text-neutral-950")}>
           <span aria-hidden="true" className="flex gap-1">
             {NODES.map((n, i) => (
@@ -476,7 +480,7 @@ function MindMap() {
         }}
         className="about-map relative mx-auto aspect-[4/5] w-full max-w-lg"
       >
-        {/* The links (decorative): a faint dotted guide to each neuron; a solid axon once connected */}
+        {/* The links (decorative): a faint guide to each idea; a solid line once connected */}
         <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
           {NODES.map((n, i) => (
             <g key={n.key}>
@@ -505,7 +509,7 @@ function MindMap() {
           )}
         </svg>
 
-        {/* The core: the portrait (drag from it to a neuron), with its focus lens and stamp */}
+        {/* The core: the portrait (drag from it to an idea), with its focus lens and stamp */}
         <div
           onPointerDown={startDrag}
           className="about-core absolute top-1/2 left-1/2 w-[56%] -translate-x-1/2 -translate-y-1/2 cursor-crosshair touch-pan-y"
@@ -514,7 +518,7 @@ function MindMap() {
           <Stamp className="top-[38%] -left-12 sm:-left-14" />
         </div>
 
-        {/* The four neurons */}
+        {/* The four ideas */}
         {NODES.map((n, i) => (
           <button
             key={n.key}
@@ -534,11 +538,11 @@ function MindMap() {
               "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-neutral-950",
               linked[i] ? "border-neutral-950 bg-neutral-950 text-neutral-50" : "border-dashed border-black/35 bg-neutral-50 text-neutral-950",
             )}
-            // anchored in proportion to its place, so a neuron never runs off the map; --d: parallax depth
+            // anchored in proportion to its place, so an idea never runs off the map; --d: parallax depth
             style={{ left: `${n.x}%`, top: `${n.y}%`, "--ax": `-${n.x}%`, "--d": 6 + i * 3 } as CSSProperties}
           >
-            {/* the neuron's cell: grey and waiting, pink once connected */}
-            <span aria-hidden="true" className={cn("about-cell relative size-3 shrink-0 rounded-full", linked[i] ? "bg-brand" : "bg-neutral-950/35")} />
+            {/* its square: grey and waiting, pink once connected */}
+            <span aria-hidden="true" className={cn("about-cell relative size-3 shrink-0", linked[i] ? "bg-brand" : "bg-neutral-950/35")} />
             <span className="grid">
               <span aria-hidden="true" className={cn(label, "text-[10px]", linked[i] ? "text-neutral-50/70" : "text-neutral-600")}>
                 {pad(i + 1)}
@@ -549,7 +553,7 @@ function MindMap() {
         ))}
       </div>
 
-      {/* The note: the hint, the last neuron connected, or the whole network */}
+      {/* The note: the hint, the last idea connected, or the whole network */}
       <div id="about-node-note" aria-live="polite" className="mx-auto w-full max-w-lg">
         {complete ? (
           <div key="done" className="wheel-panel-in grid gap-3 border-l-[3px] border-brand pl-4">
@@ -605,20 +609,14 @@ function untilt(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.setProperty("--rx", "0deg");
 }
 
-/** The back of every card: black, a dotted frame, a small pink neuron, its number (decorative) */
+/** The back of every card: black, a pink square in a square frame, its number (decorative) */
 function CardBack({ n }: { n: number }) {
   return (
     <span aria-hidden="true" className="about-face about-face-back tone-fixed relative grid place-items-center border border-black bg-black p-5 text-white">
       <span className={cn(label, "absolute top-5 left-5 text-white/70")}>{pad(n)}</span>
-      <svg viewBox="-20 -20 40 40" className="size-16 overflow-visible text-[#ff0045]">
-        <g fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round">
-          <path d="M0 -4 Q-2 -11 -5 -16 M-2.5 -11 L1.5 -14" />
-          <path d="M-4 1 Q-11 2 -16 6 M-11 3 L-14 -1" />
-          <path d="M3 3.5 Q6 10 5 16 M5.6 10 L10 12" />
-          <path d="M3.6 -2 Q10 -6 13 -13" />
-          <path d="M4 1 L18 2" strokeDasharray="3 2.5" />
-        </g>
-        <circle r="4.5" fill="currentColor" />
+      <svg viewBox="0 0 40 40" className="size-16 text-[#ff0045]">
+        <rect x="9" y="9" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" />
+        <rect x="15" y="15" width="10" height="10" fill="currentColor" />
       </svg>
       <span className={cn(label, "absolute right-5 bottom-5 text-white/70")}>Flip</span>
     </span>
@@ -794,7 +792,7 @@ function Cards() {
 
 /**
  * About me: "Designing for the human mind", at the same scale as the rest of the page. Two columns:
- * the words on the left (headline, intro, career highlights), Arij and the neurons on the right
+ * the words on the left (headline, intro, career highlights), Arij and the ideas on the right
  * (her portrait as the core of a mind map: Human behavior, Perception, Design, Technology). Below,
  * a wave of six cards: the three philosophy statements and three numbers.
  * Reduced motion: everything sharp and still, links drawn, no pulses, no wave.
@@ -807,7 +805,7 @@ export function About() {
       className="tone-light relative z-20 grid scroll-mt-20 gap-20 overflow-hidden bg-neutral-100 px-4 py-24 text-neutral-950 sm:px-10 sm:py-32"
     >
       <div className="grid gap-14 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-20">
-        {/* Phones: Arij and the neurons first */}
+        {/* Phones: Arij and the ideas first */}
         <div className="md:order-2">
           <MindMap />
         </div>

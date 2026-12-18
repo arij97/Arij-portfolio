@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { COMPANIES, LogoStrip } from "./logo-strip";
 
 test("the companies Arij has worked with, as confirmed", () => {
-  expect(COMPANIES).toEqual(["ClearCompany", "EY", "Avidida", "AI-RE", "Cimpress", "Winderon"]);
+  expect(COMPANIES).toEqual(["ClearCompany", "EY", "Avidia", "AI-RE", "Cimpress", "Winderon"]);
 });
 
 test("screen readers get one plain list of names, not the moving copies", () => {

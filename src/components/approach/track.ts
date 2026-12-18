@@ -19,8 +19,8 @@ export function settle(x: number): number {
   return i + f * f * (3 - 2 * f);
 }
 
-/** px between neighbouring cards, beyond their own width */
-export const GAP = 36;
+/** px of clear space between neighbouring cards */
+export const GAP = 96;
 
 /**
  * Where a card floats, `offset` cards from the middle (negative: to the left), for a card `width` px
@@ -37,7 +37,7 @@ export function floatPose(offset: number, width: number) {
   const near = Math.min(a, 2);
   const round = (v: number, d = 100) => Math.round(v * d) / d;
   return {
-    x: round(offset * (width * 0.92 + GAP)),
+    x: round(offset * (width + GAP)),
     y: round(near * 26 + Math.sin(offset * Math.PI) * 10),
     rotate: round(Math.sin(offset * 1.3) * 2.5),
     scale: round(1 - near * 0.06, 1000),

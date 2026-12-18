@@ -24,15 +24,15 @@ import {
 } from "./contact-data";
 
 const label = "font-mono text-xs font-medium tracking-[0.18em] uppercase";
-/** On the black form card: white text is ~19:1, neutral-300 labels ~13:1, neutral-400 placeholders ~8:1 */
+/** On the card's white back: black text is ~19:1, neutral-700 labels ~10:1, neutral-500 placeholders ~4.8:1 */
 const formLabel =
-  "font-mono text-xs font-medium tracking-[0.18em] text-neutral-300 uppercase";
+  "font-mono text-xs font-medium tracking-[0.18em] text-neutral-700 uppercase";
 const formFocus =
-  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
-/** On the card's black back: a white focus ring */
+  "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
+/** On the card's white back: a black focus ring */
 const focusRing =
-  "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white";
-/** On the pink front: black text is 5.3:1; a black focus ring */
+  "rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
+/** On the white front: black text is 19:1; a black focus ring */
 const frontFocus =
   "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-black";
 
@@ -83,13 +83,13 @@ export function buildMailto(fields: {
 const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type Errors = Partial<Record<"email" | "message" | "consent", string>>;
 
-/** Error on the black card: red text (5.3:1, in both themes) with a square marker,
- *  so it isn't colour alone */
+/** Error on the white card: black text (19:1) after a pink square marker, so it reads at any size
+ *  and isn't shown by colour alone (the field's edge turns pink too) */
 function FieldError({ id, children }: { id: string; children: string }) {
   return (
     <p
       id={id}
-      className="flex items-center gap-2 text-sm font-medium text-[#ff0045]"
+      className="flex items-center gap-2 text-sm font-medium text-black"
     >
       <span aria-hidden="true" className="size-2 shrink-0 bg-[#ff0045]" />
       {children}
@@ -120,21 +120,21 @@ function Field({
   );
 }
 
-/** Underline is white/50 on black (≥3:1 for the field edge); invalid fields get the accent */
+/** Underline is black/55 on white (≥3:1 for the field edge); invalid fields get the accent */
 const input = cn(
-  "min-h-11 w-full border-b border-white/50 bg-transparent pt-2 pb-2 text-lg text-white placeholder:text-neutral-400",
-  "transition-colors hover:border-white focus:border-white",
+  "min-h-11 w-full border-b border-black/55 bg-transparent pt-2 pb-2 text-lg text-black placeholder:text-neutral-500",
+  "transition-colors hover:border-black focus:border-black",
   formFocus,
   "aria-[invalid=true]:border-b-2 aria-[invalid=true]:border-brand",
 );
 
 /**
- * Let's talk: the close, on black. Grey neurons drift slowly behind (contact-neurons.tsx, with a
- * pause button); in the middle, one pink card (after wildyriftian.com's framed panel: a dotted grid,
+ * Let's talk: the close, on black. Grey squares drift slowly behind (contact-neurons.tsx, with a
+ * pause button); in the middle, one white card (after wildyriftian.com's framed panel, kept plain:
  * mono corner labels, a big headline). "Start a conversation" flips it over in 3D; the back holds
  * the email (with copy), LinkedIn, Behance, and a form that opens the visitor's own email app
  * (nothing is sent anywhere else). "Back" flips it again. Focus moves to the side showing; the
- * hidden side is inert. Reduced motion: a fade instead of the flip, and still neurons. No JS: both
+ * hidden side is inert. Reduced motion: a fade instead of the flip, and still squares. No JS: both
  * sides simply show, one above the other.
  */
 export function Contact({
@@ -152,7 +152,7 @@ export function Contact({
   const headIn = headFocus === "in";
   const formFocus = useComesIntoFocus(form);
   const [ready, setReady] = useState(false); // JS is on: the card can flip
-  const [motion, setMotion] = useState(false); // motion allowed: the neurons drift
+  const [motion, setMotion] = useState(false); // motion allowed: the squares drift
   const [side, setSide] = useState<"front" | "back">("front");
   const [paused, setPaused] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -253,12 +253,12 @@ export function Contact({
             className="contact-flip relative z-[1] w-full max-w-4xl"
           >
             <div ref={faces} className="contact-faces grid gap-6">
-              {/* Front: the pink card */}
+              {/* Front: the white card (black on white, for contrast) */}
               <div
                 ref={head}
                 data-reveal={headFocus}
                 inert={ready && side === "back"}
-                className="contact-face contact-front contact-grid relative grid min-h-[26rem] place-items-center rounded-[20px] bg-[#ff0045] p-6 text-black sm:min-h-[30rem] sm:p-12"
+                className="contact-face contact-front relative grid min-h-[26rem] place-items-center rounded-[20px] border border-black/10 bg-white p-6 text-black sm:min-h-[30rem] sm:p-12"
               >
                 {/* Corner labels (the first is read; the rest are decoration) [DRAFT COPY] */}
                 <p
@@ -331,7 +331,7 @@ export function Contact({
               <div
                 ref={back}
                 inert={ready && side === "front"}
-                className="contact-face contact-back relative grid gap-10 rounded-[20px] border border-white/15 bg-neutral-950 p-6 text-white sm:p-10"
+                className="contact-face contact-back tone-light relative grid gap-10 rounded-[20px] border border-black/10 bg-white p-6 text-black sm:p-10"
               >
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   {/* [DRAFT COPY] */}
@@ -349,7 +349,7 @@ export function Contact({
                       className={cn(
                         label,
                         focusRing,
-                        "inline-flex min-h-11 items-center gap-2 rounded-full border border-white/40 px-4 transition-colors hover:border-white",
+                        "inline-flex min-h-11 items-center gap-2 rounded-full border border-black/30 px-4 transition-colors hover:border-black",
                       )}
                     >
                       <span aria-hidden="true">←</span> Back
@@ -360,7 +360,7 @@ export function Contact({
                 <div className="grid gap-12 lg:grid-cols-[1fr_1.4fr] lg:gap-16">
                   <div className="grid content-start gap-10">
                     <div className="grid gap-3">
-                      <p className={cn(label, "text-neutral-300")}>
+                      <p className={cn(label, "text-neutral-700")}>
                         <Decode text="Email" run={backIn} />
                       </p>
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -368,7 +368,7 @@ export function Contact({
                           href={`mailto:${EMAIL}`}
                           className={cn(
                             focusRing,
-                            "min-h-11 text-xl font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline sm:text-2xl",
+                            "min-h-11 text-lg font-medium [overflow-wrap:anywhere] underline-offset-4 hover:underline sm:text-[1.15rem]",
                           )}
                         >
                           <span className="sr-only">{EMAIL}</span>
@@ -381,7 +381,7 @@ export function Contact({
                           className={cn(
                             focusRing,
                             label,
-                            "inline-flex min-h-11 items-center gap-2 border border-white/60 px-3 transition-colors hover:bg-white hover:text-black",
+                            "inline-flex min-h-11 items-center gap-2 border border-black/50 px-3 transition-colors hover:bg-black hover:text-white",
                           )}
                         >
                           <span aria-hidden="true">
@@ -420,7 +420,7 @@ export function Contact({
                     aria-label="Start a conversation"
                     data-reveal={formFocus}
                     // On the card's black back, so every field and placeholder passes AA
-                    className="dark form-reveal grid content-start gap-8 bg-neutral-950 text-white"
+                    className="form-reveal grid content-start gap-8 bg-white text-black"
                   >
                     <div className="grid gap-8 sm:grid-cols-2 sm:gap-6">
                       <Field id={id("name")} text="Name">
@@ -474,7 +474,7 @@ export function Contact({
                       />
                     </Field>
                     <div className="grid gap-2">
-                      <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-neutral-300">
+                      <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-neutral-700">
                         <input
                           name="consent"
                           type="checkbox"
@@ -485,7 +485,7 @@ export function Contact({
                               : undefined
                           }
                           className={cn(
-                            "mt-0.5 size-6 shrink-0 accent-black",
+                            "mt-0.5 size-7 shrink-0 accent-black",
                             formFocus,
                           )}
                         />
@@ -501,7 +501,7 @@ export function Contact({
                     <button
                       type="submit"
                       className={cn(
-                        "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full border border-white/50 py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] text-white uppercase transition-colors hover:border-white",
+                        "group/go inline-flex min-h-12 w-fit items-center gap-4 rounded-full bg-black py-1 pr-1 pl-6 text-sm font-medium tracking-[0.12em] text-white uppercase transition-transform hover:scale-[1.02] motion-reduce:transition-none",
                         formFocus,
                       )}
                     >

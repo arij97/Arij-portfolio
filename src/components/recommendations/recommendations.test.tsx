@@ -1,33 +1,33 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { RECOMMENDATIONS } from "./recommendations-data";
-import { Recommendations } from "./recommendations";
+import { REC_HINT, Recommendations } from "./recommendations";
+import { COUNT, LOOP, PERIOD, cardTime, middleCard, offset, settledAt, slot } from "./warp/timeline";
+import { place } from "./warp/geometry";
+import { TONES } from "./warp/faces";
 
 afterEach(() => vi.unstubAllGlobals());
 
-/** Motion allowed: the deck. Reduced motion: the list. */
-function motion(reduced: boolean) {
+/** Reduced motion on or off; `wide` is the 768px query (the floating cards) */
+function media(reduced: boolean, wide = true) {
   vi.stubGlobal("matchMedia", (q: string) => ({
-    matches: q.includes("reduce") ? reduced : false,
+    matches: q.includes("reduce") ? reduced : q.includes("min-width") ? wide : false,
     addEventListener() {},
     removeEventListener() {},
   }));
 }
 
-/** Cards waiting behind the top of the deck are aria-hidden and inert, so find them by label */
-const card = (name: string) => {
-  const el = document.querySelector<HTMLElement>(`article[aria-label="Recommendation from ${name}"]`);
-  if (!el) throw new Error(`no card for ${name}`);
-  return el;
-};
+const section = () => screen.getByRole("region", { name: "What people say about me" });
+const cardFor = (name: string) => screen.getByRole("button", { name: `Read ${name}'s recommendation` });
 
 describe("content", () => {
-  test("four recommendations, Yessmine's added last", () => {
+  test("six recommendations, Feriel's and Badreddine's added last", () => {
     expect(RECOMMENDATIONS.map((r) => r.name)).toEqual([
       "Melissa Leffler",
       "Marcelo Paiva",
       "Ksontini Mohamed Elyes",
       "Yessmine Trabelsi",
+      "Feriel Ben Chedly",
+      "Badreddine Aniba",
     ]);
   });
 
@@ -35,147 +35,142 @@ describe("content", () => {
     for (const r of RECOMMENDATIONS) expect(r.text.join(" ")).toContain(r.pull);
   });
 
-  test("a labelled section with one card per recommender, in order", () => {
+  test("the hint counts the people and says what to do", () => {
+    expect(REC_HINT).toMatch(/^6 people/);
+    expect(REC_HINT).toMatch(/Pick a card/);
+  });
+
+});
+
+describe("the section", () => {
+  test("on the page's own background (no pink); the #recommendations anchor", () => {
+    media(false);
     render(<Recommendations />);
-    const section = screen.getByRole("region", { name: "Recommendations" });
-    expect(section).toHaveAttribute("id", "recommendations");
-    expect(within(section).getAllByRole("article", { hidden: true }).map((a) => a.getAttribute("aria-label"))).toEqual(
-      RECOMMENDATIONS.map((r) => `Recommendation from ${r.name}`),
+    expect(section()).toHaveAttribute("id", "recommendations");
+    expect(section()).toHaveClass("bg-white", "tone-light");
+    expect(section().className).not.toContain("ff0045");
+  });
+
+  test("the title is styled like every section title, read once, its letters filling in as you scroll", () => {
+    media(false);
+    render(<Recommendations />);
+    const h = screen.getByRole("heading", { level: 2 });
+    expect(h).toHaveAccessibleName("What people say about me");
+    expect(h).toHaveClass("font-display", "text-5xl", "uppercase", "sm:text-7xl");
+    const letters = h.querySelectorAll(".rec-fill");
+    expect(letters).toHaveLength("Whatpeoplesayaboutme".length);
+    expect(letters[0]!.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  test("reduced motion: every letter is simply filled", () => {
+    media(true);
+    render(<Recommendations />);
+    const letters = [...screen.getByRole("heading", { level: 2 }).querySelectorAll(".rec-fill")];
+    expect(letters.every((l) => l.hasAttribute("data-lit"))).toBe(true);
+  });
+});
+
+describe("the bent track (after the Warp Cards prompt)", () => {
+  test("a picture: the stage is hidden from screen readers", () => {
+    media(false);
+    render(<Recommendations />);
+    expect(screen.getByTestId("warp-stage")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("its own pause (WCAG 2.2.2), and none under reduced motion", () => {
+    media(false);
+    const { unmount } = render(<Recommendations />);
+    const pause = screen.getByRole("button", { name: "Pause the cards" });
+    fireEvent.click(pause);
+    expect(screen.getByRole("button", { name: "Play the cards" })).toHaveAttribute("aria-pressed", "true");
+    unmount();
+    media(true);
+    render(<Recommendations />);
+    expect(screen.queryByRole("button", { name: /the cards/ })).toBeNull();
+  });
+
+  test("one card per recommendation; each holds the middle, then the track moves on", () => {
+    expect(COUNT).toBe(RECOMMENDATIONS.length);
+    expect(offset(0)).toBe(0);
+    expect(offset(PERIOD * 2 + 0.5)).toBe(2);
+    expect(offset(LOOP)).toBe(0); // seamless
+    expect(middleCard(settledAt(3))).toBe(3);
+    expect(slot(1, 0)).toBe(1);
+    expect(slot(COUNT - 1, 0)).toBe(-1);
+    expect(cardTime(settledAt(2), 2)).toBeCloseTo(2, 5);
+  });
+
+  test("the middle card sits flat; the neighbours smaller, at ±474", () => {
+    expect(place(0)).toEqual({ x: 0, s: 1 });
+    expect(place(1).x).toBe(474);
+    expect(place(-1).s).toBeCloseTo(0.84);
+  });
+
+  test("card colours: black, pink, greys; no violet", () => {
+    expect(TONES.map((t) => t.bg)).not.toContain("#4b0489");
+    expect(TONES.length).toBeGreaterThanOrEqual(RECOMMENDATIONS.length);
+  });
+});
+
+describe("the name buttons", () => {
+  test("one real button per person, in a named list, in order", () => {
+    media(false);
+    render(<Recommendations />);
+    const list = within(section()).getByRole("list", { name: "Recommendations" });
+    expect(within(list).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(
+      RECOMMENDATIONS.map((r) => `Read ${r.name}'s recommendation`),
     );
-  });
-
-  test("little text on each card: the pull quote, name, role and relationship", () => {
-    render(<Recommendations />);
-    for (const r of RECOMMENDATIONS) {
-      const c = card(r.name);
-      expect(c.querySelector("blockquote")).toHaveTextContent(r.pull);
-      expect(within(c).getByText(r.name)).toBeInTheDocument();
-      expect(within(c).getByText(r.role)).toBeInTheDocument();
-      expect(within(c).getByText(r.relationship)).toBeInTheDocument();
-    }
-  });
-
-  test("no LinkedIn photos: initials are decorative", () => {
-    render(<Recommendations />);
-    expect(screen.queryAllByRole("img")).toHaveLength(0);
-    for (const r of RECOMMENDATIONS) expect(within(card(r.name)).getByText(r.initials)).toHaveAttribute("aria-hidden", "true");
-  });
-
-  test("no red glow behind the text any more (contrast)", () => {
-    render(<Recommendations />);
-    expect(screen.queryByTestId("rec-glow")).toBeNull();
-  });
-
-  test("the full text opens and closes with a real button, hidden while closed", async () => {
-    motion(true); // list: every card reachable
-    const user = userEvent.setup();
-    render(<Recommendations />);
-    const r = RECOMMENDATIONS[1];
-    const button = within(card(r.name)).getByRole("button", { name: `Read full recommendation from ${r.name}` });
-    expect(button).toHaveAttribute("aria-expanded", "false");
-    const panel = document.getElementById(button.getAttribute("aria-controls")!)!;
-    expect(panel).toHaveAttribute("inert");
-    await user.click(button);
-    expect(button).toHaveAttribute("aria-expanded", "true");
-    expect(panel).not.toHaveAttribute("inert");
-    expect(within(panel).getByText(r.text[3])).toBeInTheDocument();
-  });
-
-  test("the heading has the hero's focus square, writes in letter by letter, read once", () => {
-    render(<Recommendations />);
-    const heading = screen.getByRole("heading", { level: 2, name: "Recommendations" });
-    expect(heading.querySelectorAll(".rec-letter")).toHaveLength("Recommendations".length);
-    expect(screen.getByTestId("rec-square")).toHaveAttribute("aria-hidden", "true");
+    for (const r of RECOMMENDATIONS) expect(cardFor(r.name).className).toContain("focus-visible:outline");
   });
 });
 
-describe("the deck: one card at a time", () => {
-  test("shows the first recommendation on top; the others wait behind, hidden from screen readers", () => {
-    motion(false);
+describe("picking a card up", () => {
+  test("a click opens it sharp in the middle: the full text as real paragraphs, focus moved in", () => {
+    media(false);
     render(<Recommendations />);
-    expect(screen.getByTestId("rec-deck")).toHaveAttribute("data-mode", "deck");
-    expect(screen.getByTestId("rec-counter")).toHaveTextContent("01 / 04");
-    expect(card(RECOMMENDATIONS[0].name)).not.toHaveAttribute("aria-hidden");
-    for (const r of RECOMMENDATIONS.slice(1)) {
-      expect(card(r.name)).toHaveAttribute("aria-hidden", "true");
-      expect(card(r.name)).toHaveAttribute("inert");
-    }
+    const r = RECOMMENDATIONS[1]!;
+    fireEvent.click(cardFor(r.name));
+    const reader = screen.getByRole("region", { name: `Recommendation from ${r.name}` });
+    expect(reader).toHaveFocus();
+    for (const para of r.text) expect(within(reader).getByText(para).tagName).toBe("P");
+    expect(within(reader).getByText(r.name)).toBeInTheDocument();
+    expect(cardFor(r.name)).toHaveAttribute("aria-expanded", "true");
+    expect(section()).toHaveAttribute("data-open", "true");
   });
 
-  test("Next and Previous move through them, wrapping round, and announce the change", async () => {
-    motion(false);
-    const user = userEvent.setup();
+  test("← and → (buttons or arrow keys) move between them, with the count", () => {
+    media(false);
     render(<Recommendations />);
-    await user.click(screen.getByRole("button", { name: "Next recommendation" }));
-    expect(screen.getByTestId("rec-counter")).toHaveTextContent("02 / 04");
-    expect(card(RECOMMENDATIONS[1].name)).not.toHaveAttribute("aria-hidden");
-    expect(screen.getByTestId("rec-live")).toHaveTextContent(`2 of 4: ${RECOMMENDATIONS[1].name}`);
-    await user.click(screen.getByRole("button", { name: "Previous recommendation" }));
-    await user.click(screen.getByRole("button", { name: "Previous recommendation" }));
-    expect(screen.getByTestId("rec-counter")).toHaveTextContent("04 / 04");
+    fireEvent.click(cardFor(RECOMMENDATIONS[0]!.name));
+    expect(screen.getByText("01 / 06")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Next recommendation" }));
+    expect(screen.getByRole("region", { name: `Recommendation from ${RECOMMENDATIONS[1]!.name}` })).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId("rec-reader"), { key: "ArrowLeft" });
+    fireEvent.keyDown(screen.getByTestId("rec-reader"), { key: "ArrowLeft" });
+    expect(screen.getByText("06 / 06")).toBeInTheDocument();
   });
 
-  test("arrow keys move through the deck when focus is inside it", () => {
-    motion(false);
+  test("Back to all (or Esc) puts it down and returns focus to its card", () => {
+    media(false);
     render(<Recommendations />);
-    const deck = screen.getByTestId("rec-deck");
-    fireEvent.keyDown(deck, { key: "ArrowRight" });
-    expect(screen.getByTestId("rec-counter")).toHaveTextContent("02 / 04");
-    fireEvent.keyDown(deck, { key: "ArrowLeft" });
-    expect(screen.getByTestId("rec-counter")).toHaveTextContent("01 / 04");
-  });
-
-  test("a sideways swipe on the top card flips to the next one", () => {
-    motion(false);
-    render(<Recommendations />);
-    const top = card(RECOMMENDATIONS[0].name);
-    act(() => {
-      fireEvent.pointerDown(top, { clientX: 300, pointerType: "touch" });
-      fireEvent.pointerUp(top, { clientX: 150, pointerType: "touch" });
-    });
-    expect(screen.getByTestId("rec-counter")).toHaveTextContent("02 / 04");
-  });
-
-  test("fanned in perspective: the one before on the left, the one after on the right, the rest behind", () => {
-    motion(false);
-    render(<Recommendations />);
-    const pos = () => RECOMMENDATIONS.map((r) => card(r.name).dataset.pos);
-    expect(pos()).toEqual(["0", "1", "2", "-1"]);
-    fireEvent.keyDown(screen.getByTestId("rec-deck"), { key: "ArrowRight" });
-    expect(pos()).toEqual(["-1", "0", "1", "2"]);
-  });
-
-  test("clicking a side card brings it to the middle", async () => {
-    motion(false);
-    const user = userEvent.setup();
-    render(<Recommendations />);
-    // The side card itself is inert; its holder takes the click (mouse/touch only, keyboard uses the buttons)
-    await user.click(screen.getByTestId(`rec-pick-${RECOMMENDATIONS[3].name}`));
-    expect(screen.getByTestId("rec-counter")).toHaveTextContent("04 / 04");
-    expect(card(RECOMMENDATIONS[3].name)).toHaveAttribute("data-pos", "0");
-  });
-
-  test("the card in the middle stands out: an accent edge, a bigger mark and initials", () => {
-    motion(false);
-    render(<Recommendations />);
-    const top = card(RECOMMENDATIONS[0].name);
-    expect(top.querySelector(".rec-edge")).toHaveAttribute("aria-hidden", "true");
-    expect(within(top).getByText(RECOMMENDATIONS[0].initials).className).toContain("size-12");
-  });
-
-  test("controls are 44px targets", () => {
-    motion(false);
-    render(<Recommendations />);
-    for (const name of ["Next recommendation", "Previous recommendation"]) {
-      expect(screen.getByRole("button", { name }).className).toContain("size-11");
-    }
+    const r = RECOMMENDATIONS[2]!;
+    fireEvent.click(cardFor(r.name));
+    fireEvent.click(screen.getByRole("button", { name: "Back to all" }));
+    expect(screen.queryByTestId("rec-reader")).toBeNull();
+    expect(cardFor(r.name)).toHaveFocus();
+    fireEvent.click(cardFor(r.name));
+    fireEvent.keyDown(screen.getByTestId("rec-reader"), { key: "Escape" });
+    expect(screen.queryByTestId("rec-reader")).toBeNull();
+    expect(section()).toHaveAttribute("data-open", "false");
   });
 });
 
-test("reduced motion (or no JS yet): a plain list, every card readable, no deck controls", () => {
-  motion(true);
+test("the names sit on top of the cards, the one in the middle marked as current", () => {
+  media(false);
   render(<Recommendations />);
-  expect(screen.getByTestId("rec-deck")).toHaveAttribute("data-mode", "list");
-  for (const r of RECOMMENDATIONS) expect(card(r.name)).not.toHaveAttribute("aria-hidden");
-  expect(screen.queryByRole("button", { name: "Next recommendation" })).toBeNull();
+  const list = within(section()).getByRole("list", { name: "Recommendations" });
+  const stage = screen.getByTestId("warp-stage");
+  // the names come before the track
+  expect(list.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(cardFor(RECOMMENDATIONS[0]!.name)).toHaveAttribute("aria-current", "true");
 });

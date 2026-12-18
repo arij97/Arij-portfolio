@@ -7,23 +7,22 @@ import { LOGO_PATHS, LOGO_VIEWBOX } from "@/components/site-logo";
 import { cn } from "@/lib/utils";
 import { blends, heroScroll, orbit } from "./neural-math";
 import type { NeuralScene } from "./neural-scene";
+import { SLIDES, nextSlide } from "./screen-slides";
+import { clackAndBlip } from "./sound";
 
 /** [DRAFT COPY] The three glass tags orbiting the network, from Arij's own line */
 export const ORBIT_TAGS = ["Design", "Code", "AI"] as const;
 
-/** [DRAFT COPY] The keyboard's layers, labelled as it splits apart on scroll */
-export const LAYER_LABELS = [
-  { layer: "caps", title: "Keycaps", note: "Blur · Focus · Design · Code" },
-  { layer: "switches", title: "Switches", note: "Every key, lit in pink" },
-  { layer: "plate", title: "Plate", note: "Holds it all in place" },
-  { layer: "case", title: "Case", note: "Machined, made to last" },
+/** [DRAFT COPY] The computer's three keys, as real buttons laid over them */
+export const SCREEN_KEYS = [
+  { label: "Previous screen", dir: -1 },
+  { label: "First screen", dir: 0 },
+  { label: "Next screen", dir: 1 },
 ] as const;
-
-/** each label arrives a beat after the one above it */
-const smoothK = (v: number, k: number) => {
-  const x = Math.min(1, Math.max(0, (v - k * 0.12) / 0.5));
-  return x * x * (3 - 2 * x);
-};
+/** s: a picture change (blur → focus) */
+const CHANGE_S = 0.6;
+/** s into the intro the hero's own arrival starts (the eyes come first) */
+const INTRO_SHIFT = 2.4;
 
 const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
 
@@ -37,8 +36,14 @@ const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion:
  *  - Hero: the network floats above a dark reflective floor (a mirrored copy fading away), turning
  *    slowly and breathing; three small glass tags orbit it (Design, Code, AI). The pointer pushes
  *    particles aside and makes the nearest cell body fire a pink pulse through the structure.
- *  - Scrolling out of the hero: the network folds into a turning cube of particles with Arij's mark
- *    on its front face (and unfolds scrolling back up).
+ *  - Wide screens: a retro computer sits inside the network (screen-model.ts), leaning toward the
+ *    pointer; its screen shows Arij's work. Its keys (←, ●, →) have real buttons laid over them,
+ *    and the arrow keys work while the hero has focus; each press changes the picture through a
+ *    blur → focus pull, fires a pulse through the network and, if sound is on, clacks and blips.
+ *    A caption names the picture for screen readers. Sound is off until turned on.
+ *  - Scrolling out of the hero: the computer turns square to the camera and the camera flies into its
+ *    screen, the picture breaking into big pixels as the next section rises (phones: the network
+ *    folds into a turning cube of particles with Arij's mark instead).
  * Decorative (aria-hidden). "Pause motion" (in the hero) stops the turning, breathing, orbit and
  * pulses; the scroll still folds it. Only draws while the hero is on screen. Phones: fewer
  * particles, no reflection, dimmer behind the words. Reduced motion: one still frame of the network,
@@ -53,8 +58,35 @@ export function NeuralLayer() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const tags = useRef<(HTMLSpanElement | null)[]>([]);
   const floor = useRef<HTMLDivElement>(null);
-  const layerLabels = useRef<(HTMLSpanElement | null)[]>([]);
   const layer = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  const keyButtons = useRef<(HTMLButtonElement | null)[]>([]);
+  const [computer, setComputer] = useState(false);
+  const [sound, setSound] = useState(false);
+  const soundRef = useRef(false);
+  /** the picture showing (state: for the caption), and the change in flight (refs: for the frame) */
+  const [slide, setSlide] = useState(0);
+  const slideRef = useRef({ now: 0, from: 0, at: -1e9 });
+  const sceneRef = useRef<NeuralScene | null>(null);
+
+  useEffect(() => {
+    soundRef.current = sound;
+  }, [sound]);
+
+  /** A key: dir −1 / +1 steps the screen, 0 goes back to the first picture */
+  const press = (k: number) => {
+    const s = slideRef.current;
+    const dir = SCREEN_KEYS[k]!.dir;
+    const next = dir === 0 ? 0 : nextSlide(s.now, dir);
+    slideRef.current = { now: next, from: s.now, at: performance.now() };
+    setSlide(next);
+    sceneRef.current?.pressKey(k);
+    if (soundRef.current) clackAndBlip();
+  };
+  const pressRef = useRef(press);
+  useEffect(() => {
+    pressRef.current = press;
+  });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the portal needs document.body, after mount
@@ -64,6 +96,8 @@ export function NeuralLayer() {
 
   useEffect(() => {
     pausedRef.current = paused;
+    // the hero's morphing tiles pause with it (globals.css .morph-face)
+    document.documentElement.toggleAttribute("data-motion-paused", paused);
   }, [paused]);
 
   useEffect(() => {
@@ -81,6 +115,19 @@ export function NeuralLayer() {
     let t = 0; // monotonic intro time
     let last = performance.now();
     const born = performance.now();
+    let hasComputer = false;
+    /** when the intro started (it runs on the shared clock), or null when there was none */
+    let introBorn: number | null = null;
+    // the arrow keys change the screen while the hero (or a key over the model) has focus
+    const onKey = (e: KeyboardEvent) => {
+      if (!hasComputer || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
+      const inHero = (document.activeElement as Element | null)?.closest?.("#hero, [data-screen-keys]");
+      if (!inHero) return;
+      e.preventDefault();
+      pressRef.current(e.key === "ArrowLeft" ? 0 : 2);
+      kick();
+    };
+    window.addEventListener("keydown", onKey);
 
     const hero = () => document.getElementById("hero");
     const progress = () => {
@@ -97,9 +144,17 @@ export function NeuralLayer() {
       // hidden once the hero has scrolled away: nothing to draw
       box.style.visibility = p >= 1 ? "hidden" : "visible";
       if (p >= 1) return;
+      // after an intro (the eyes), everything here starts as the focus square opens on the hero:
+      // the sphere gathers, the computer drops in, the network grows round it
       const intro = pullClock.elapsed(now);
-      t = Math.max(t, intro ?? (now - born) / 1000 + 1.4);
-      const b = reduced ? { gather: 1, grow: 1, split: 0, shrink: 0, fold: 0 } : blends(t, 0, p);
+      if (intro !== null) introBorn = now - intro * 1000;
+      t = Math.max(t, introBorn !== null ? (now - introBorn) / 1000 - INTRO_SHIFT : (now - born) / 1000 + 1.4);
+      const b = reduced ? { gather: 1, grow: 1, square: 0, zoom: 0, pixel: 0, fold: 0 } : blends(t, 0, p);
+      // with the computer, scrolling flies into its screen; without it, the network folds into the cube
+      const withComputer = sceneRef.current !== null && hasComputer;
+      if (withComputer) b.fold = 0;
+      const sl = slideRef.current;
+      const change = reduced ? 1 : Math.min(1, (now - sl.at) / 1000 / CHANGE_S);
       if (!pausedRef.current && !reduced) {
         time += dt;
         turn += dt * 0.08;
@@ -107,29 +162,38 @@ export function NeuralLayer() {
       const small = window.innerWidth < 1024;
       // big and centred while the intro plays; it glides to its place as the network grows
       const center = reduced ? 0 : 1 - b.grow;
-      const dim = (small ? 0.55 : 1) + (1 - (small ? 0.55 : 1)) * center;
+      // faint behind the centred headline, so the words read first
+      const base = small ? 0.4 : 0.5;
+      const dim = base + (1 - base) * center;
       scene.render(
-        { ...b, time, turn, pointer: pausedRef.current || reduced ? null : pointer, dim, center, drop: reduced ? 99 : t },
+        {
+          ...b,
+          time,
+          turn,
+          pointer: pausedRef.current || reduced ? null : pointer,
+          dim,
+          center,
+          drop: reduced ? 99 : t,
+          slide: sl.now,
+          from: change >= 1 ? sl.now : sl.from,
+          change: change >= 1 ? 0 : change,
+        },
         dt,
       );
-      // the keyboard's layer labels: one column left of the whole stack, each at its layer's height
-      // (at least 40px apart, so they never overlap), a leader line reaching to its layer
-      const labelShow = b.split * (1 - b.shrink);
-      const spots = LAYER_LABELS.map((l) => (labelShow > 0.02 ? scene!.layerPoint(l.layer, b.split) : null));
-      const column = Math.min(...spots.map((s) => s?.x ?? Infinity));
-      let prevY = -Infinity;
-      layerLabels.current.forEach((el, k) => {
-        if (!el) return;
-        const at = spots[k];
-        if (!at || !Number.isFinite(column)) {
-          el.style.opacity = "0";
-          return;
-        }
-        const y = Math.max(at.y, prevY + 40);
-        prevY = y;
-        el.style.transform = `translate(${column.toFixed(1)}px, ${y.toFixed(1)}px) translate(-100%, -50%)`;
-        el.style.opacity = smoothK(labelShow, k).toFixed(3);
-      });
+      // the real buttons sit over the model's keys, while the hero is up and the intro is done
+      const ctl = controls.current;
+      if (ctl) {
+        const showKeys = withComputer && p < 0.04 && !document.documentElement.hasAttribute("data-pull-live");
+        ctl.style.visibility = showKeys ? "visible" : "hidden";
+        if (showKeys)
+          keyButtons.current.forEach((btn, k) => {
+            const at = scene!.keyPoint(k);
+            if (!btn || !at) return;
+            const s = Math.max(44, at.size);
+            btn.style.transform = `translate(${(at.x - s / 2).toFixed(1)}px, ${(at.y - s / 2).toFixed(1)}px)`;
+            btn.style.width = btn.style.height = `${s.toFixed(1)}px`;
+          });
+      }
       // the glass tags follow their orbits; they fade as the cube forms
       const a = scene.anchor();
       tags.current.forEach((el, k) => {
@@ -169,17 +233,29 @@ export function NeuralLayer() {
       if (cancelled) return;
       const small = window.innerWidth < 768;
       const ink = getComputedStyle(box).color || "#ffffff";
-      // the keyboard only where there's room beside the words; phones keep the network alone
-      const font = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
+      // the computer only where there's room beside the words; phones keep the network alone
+      const family = (sel: string, fallback: string) => {
+        const el = document.querySelector(sel);
+        return (el && getComputedStyle(el).fontFamily) || fallback;
+      };
+      const fonts = {
+        display: family("#hero h2", "Arial Narrow, sans-serif"),
+        mono: family("#hero-hint", "ui-monospace, monospace"),
+        sans: getComputedStyle(document.body).fontFamily || "system-ui, sans-serif",
+      };
+      // the retro computer is out of the hero for now (its code stays in screen-model.ts)
+      hasComputer = false;
       scene = createNeuralScene(cv, {
         count: small ? 1800 : 5200,
         mirror: !small,
         ink,
         logo: { paths: LOGO_PATHS, box: LOGO_VIEWBOX },
-        keyboard: window.innerWidth >= 1024 ? font : null,
+        computer: hasComputer ? fonts : null,
       });
       if (!scene) return; // no WebGL: the hero keeps its soft glow
+      sceneRef.current = scene;
       setLive(true);
+      setComputer(hasComputer);
       size();
       last = performance.now();
       if (reduced) {
@@ -197,6 +273,8 @@ export function NeuralLayer() {
       cancelled = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", size);
+      window.removeEventListener("keydown", onKey);
+      sceneRef.current = null;
       window.removeEventListener("scroll", kick);
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("pointerleave", onLeave);
@@ -220,9 +298,26 @@ export function NeuralLayer() {
     </button>
   );
 
+  const soundToggle = (
+    <button
+      type="button"
+      aria-pressed={sound}
+      onClick={() => setSound((v) => !v)}
+      hidden={!computer}
+      className={cn(
+        "absolute bottom-6 left-48 z-10 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 px-4 font-mono text-xs tracking-[0.18em] text-white/80 uppercase transition-colors hover:border-white hover:text-white sm:left-54",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+      )}
+    >
+      <span aria-hidden="true">{sound ? "🔊" : "🔈"}</span>
+      {sound ? "Sound on" : "Sound off"}
+    </button>
+  );
+
   return (
     <>
       {pause}
+      {soundToggle}
       {mounted &&
         createPortal(
           <div
@@ -235,29 +330,30 @@ export function NeuralLayer() {
             {/* the dark reflective floor: a faint horizon line where the reflection starts */}
             <div ref={floor} className="neural-floor absolute h-px opacity-0" />
             <canvas ref={canvas} className="absolute inset-0 block size-full" />
-            {LAYER_LABELS.map((l, k) => (
-              <span
-                key={l.layer}
+            {/* (the orbiting glass tags are off while the headline sits in the middle) */}
+          </div>,
+          document.body,
+        )}
+      {/* the computer's keys, as real buttons over the model (above the see-through hero) */}
+      {mounted &&
+        computer &&
+        createPortal(
+          <div ref={controls} data-screen-keys="" className="pointer-events-none fixed inset-0 z-[21]" style={{ visibility: "hidden" }}>
+            {SCREEN_KEYS.map((k, i) => (
+              <button
+                key={k.label}
                 ref={(el) => {
-                  layerLabels.current[k] = el;
+                  keyButtons.current[i] = el;
                 }}
-                className="neural-label absolute top-0 left-0 grid justify-items-end gap-0.5 pr-14 text-right opacity-0"
-              >
-                <b className="text-sm font-semibold text-white">{l.title}</b>
-                <span className="font-mono text-[11px] tracking-[0.12em] text-white/70 uppercase">{l.note}</span>
-              </span>
+                type="button"
+                aria-label={k.label}
+                onClick={() => press(i)}
+                className="screen-key pointer-events-auto absolute top-0 left-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0045]"
+              />
             ))}
-            {ORBIT_TAGS.map((t, k) => (
-              <span
-                key={t}
-                ref={(el) => {
-                  tags.current[k] = el;
-                }}
-                className="neural-glass absolute top-0 left-0 px-3 py-1.5 font-mono text-[11px] tracking-[0.2em] text-white uppercase opacity-0"
-              >
-                {t}
-              </span>
-            ))}
+            <p className="sr-only" aria-live="polite">
+              Screen {slide + 1} of {SLIDES.length}: {SLIDES[slide]!.caption}
+            </p>
           </div>,
           document.body,
         )}

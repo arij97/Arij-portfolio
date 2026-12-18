@@ -7,7 +7,7 @@ test("the middle card floats highest: upright, full size, in place", () => {
 test("the others float in a loose row: out to the side, lower, smaller, slightly tilted", () => {
   const right = floatPose(1, 400);
   const left = floatPose(-1, 400);
-  expect(right.x).toBe(400 * 0.92 + GAP); // side by side, with a gap
+  expect(right.x).toBe(400 + GAP); // side by side, with a wide gap
   expect(left.x).toBe(-right.x);
   expect(right.y).toBeGreaterThan(0);
   expect(left.y).toBe(right.y);

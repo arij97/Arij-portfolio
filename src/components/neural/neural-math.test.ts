@@ -43,17 +43,19 @@ test("the cube: a third of the particles draw the logo on the front face, the re
 });
 
 test("blends: the intro gathers then grows; the scroll folds; no intro means arrived", () => {
-  expect(blends(0, 0, 0)).toEqual({ gather: 0, grow: 0, split: 0, shrink: 0, fold: 0 });
+  expect(blends(0, 0, 0)).toEqual({ gather: 0, grow: 0, square: 0, zoom: 0, pixel: 0, fold: 0 });
   const mid = blends(1, 0, 0);
   expect(mid.gather).toBeGreaterThan(0.5);
   expect(mid.grow).toBe(0);
-  expect(blends(3.5, 0, 0)).toEqual({ gather: 1, grow: 1, split: 0, shrink: 0, fold: 0 });
-  expect(blends(null, 2, 0)).toEqual({ gather: 1, grow: 1, split: 0, shrink: 0, fold: 0 });
-  // scrolling: the keyboard splits first, then shrinks away, then the network folds
-  const s = blends(null, 2, 0.25);
-  expect(s.split).toBe(1);
-  expect(s.shrink).toBe(0);
-  expect(s.fold).toBe(0);
+  expect(blends(3.5, 0, 0)).toEqual({ gather: 1, grow: 1, square: 0, zoom: 0, pixel: 0, fold: 0 });
+  expect(blends(null, 2, 0)).toEqual({ gather: 1, grow: 1, square: 0, zoom: 0, pixel: 0, fold: 0 });
+  // scrolling: the computer turns square, then the camera flies into the screen, which breaks into pixels
+  const s = blends(null, 2, 0.2);
+  expect(s.square).toBe(1);
+  expect(s.zoom).toBeGreaterThan(0);
+  expect(s.zoom).toBeLessThan(1);
+  expect(s.pixel).toBe(0);
+  expect(blends(null, 2, 0.5).pixel).toBe(1);
   expect(blends(null, 2, 1).fold).toBe(1);
   expect(heroScroll(450, 900)).toBe(0.5);
   expect(heroScroll(2000, 900)).toBe(1);

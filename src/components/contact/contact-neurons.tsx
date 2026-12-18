@@ -12,8 +12,9 @@ const SIGNAL_EVERY = 1400; // ms between new signals, on average
 type Signal = { a: number; b: number; born: number };
 
 /**
- * Let's talk background: grey neurons drifting very slowly over the black, linking up when they
- * come close; now and then a pink signal runs along a link. Moving the mouse near one makes it fire.
+ * Let's talk background: small grey squares drifting very slowly over the black, joined by faint
+ * straight lines when they come close; now and then a small pink square runs along a line. Moving the
+ * mouse near one makes it fire (it turns pink, a square frame growing out of it).
  * Decorative (aria-hidden, never catches clicks). Runs only while on screen and not paused; with
  * reduced motion it's drawn once, still.
  */
@@ -68,9 +69,9 @@ export function ContactNeurons({ paused }: { paused: boolean }) {
 
     const draw = (now: number) => {
       ctx.clearRect(0, 0, w, h);
-      ctx.lineCap = "round";
+      ctx.lineCap = "butt";
       const pairs = links(field, REACH);
-      // links: faint axons, slightly curved
+      // links: faint straight lines between the squares
       for (const [a, b] of pairs) {
         const p = field[a]!;
         const q = field[b]!;
@@ -79,41 +80,22 @@ export function ContactNeurons({ paused }: { paused: boolean }) {
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
-        ctx.quadraticCurveTo((p.x + q.x) / 2 + (q.y - p.y) * 0.12, (p.y + q.y) / 2 - (q.x - p.x) * 0.12, q.x, q.y);
+        ctx.lineTo(q.x, q.y);
         ctx.stroke();
       }
-      // neurons: a cell body and its dendrites
+      // squares: small and grey; one that fires turns pink, a square frame growing out from it
       field.forEach((n, i) => {
         const f = (now - (fired.get(i) ?? -Infinity)) / 700;
         const hot = f >= 0 && f < 1 ? 1 - f : 0;
-        ctx.strokeStyle = `rgba(${GREY}, ${0.28 + hot * 0.3})`;
-        ctx.lineWidth = 1;
-        for (const d of n.dendrites) {
-          const ang = d.angle + n.rot;
-          const len = d.length * (1 + hot * 0.25);
-          const ex = n.x + Math.cos(ang) * len;
-          const ey = n.y + Math.sin(ang) * len;
-          ctx.beginPath();
-          ctx.moveTo(n.x, n.y);
-          ctx.lineTo(ex, ey);
-          const mx = n.x + Math.cos(ang) * len * 0.6;
-          const my = n.y + Math.sin(ang) * len * 0.6;
-          ctx.moveTo(mx, my);
-          ctx.lineTo(mx + Math.cos(ang + d.fork) * len * 0.4, my + Math.sin(ang + d.fork) * len * 0.4);
-          ctx.stroke();
-        }
-        ctx.fillStyle = hot > 0 ? `rgba(${PINK}, ${0.5 + hot * 0.5})` : `rgba(${GREY}, 0.45)`;
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, 2.6, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillStyle = hot > 0 ? `rgba(${PINK}, ${0.5 + hot * 0.5})` : `rgba(${GREY}, 0.4)`;
+        ctx.fillRect(n.x - 3, n.y - 3, 6, 6);
         if (hot > 0) {
+          const r = 5 + f * 16;
           ctx.strokeStyle = `rgba(${PINK}, ${hot * 0.6})`;
-          ctx.beginPath();
-          ctx.arc(n.x, n.y, 4 + f * 16, 0, Math.PI * 2);
-          ctx.stroke();
+          ctx.strokeRect(n.x - r, n.y - r, r * 2, r * 2);
         }
       });
-      // signals: a pink point running along a link
+      // signals: a small pink square running along a link
       signals = signals.filter((s) => now - s.born < SIGNAL_MS);
       for (const s of signals) {
         const p = field[s.a];
@@ -121,14 +103,10 @@ export function ContactNeurons({ paused }: { paused: boolean }) {
         if (!p || !q) continue;
         const t = (now - s.born) / SIGNAL_MS;
         const e = t * t * (3 - 2 * t);
-        const cx = (p.x + q.x) / 2 + (q.y - p.y) * 0.12 * (s.a < s.b ? 1 : -1);
-        const cy = (p.y + q.y) / 2 - (q.x - p.x) * 0.12 * (s.a < s.b ? 1 : -1);
-        const x = (1 - e) * (1 - e) * p.x + 2 * (1 - e) * e * cx + e * e * q.x;
-        const y = (1 - e) * (1 - e) * p.y + 2 * (1 - e) * e * cy + e * e * q.y;
+        const x = p.x + (q.x - p.x) * e;
+        const y = p.y + (q.y - p.y) * e;
         ctx.fillStyle = `rgba(${PINK}, ${0.9 * Math.sin(Math.PI * t)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 2.2, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(x - 2, y - 2, 4, 4);
       }
       return pairs;
     };

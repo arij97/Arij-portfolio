@@ -42,7 +42,7 @@ test("five capability areas, in order, with their skills", () => {
 test("Prompt Engineering is listed (confirmed by Arij)", () => {
   vi.stubGlobal("matchMedia", undefined);
   render(<Skills />);
-  expect(within(panels()[3]).getByText("Prompt Engineering")).toBeInTheDocument();
+  expect(within(panels()[3]).getByText("Prompt engineering")).toBeInTheDocument();
 });
 
 
@@ -257,17 +257,17 @@ describe("daily toolkit: a yard of boxes", () => {
   });
 });
 
-test("each card's drawing is a small network of neurons, one per skill, joined by axons; no dots", () => {
+test("each card's drawing is a small network of squares, one per skill, joined by straight lines; no neurons, no dots", () => {
   media({ wide: true, reduced: false });
   render(<Skills />);
   const drawings = [...section().querySelectorAll("svg")].filter((svg) => svg.querySelector(".wcard-ring"));
   expect(drawings.length).toBeGreaterThan(0);
   for (const svg of drawings) {
-    const neurons = svg.querySelectorAll(".wcard-neuron");
-    expect(neurons.length).toBeGreaterThan(0);
-    for (const n of neurons) expect(n.querySelectorAll(".wcard-dendrite").length).toBeGreaterThanOrEqual(3);
-    expect(svg.querySelectorAll(".wcard-line")).toHaveLength(neurons.length - 1);
-    expect(svg.querySelectorAll(".wcard-dust")).toHaveLength(0);
+    const squares = svg.querySelectorAll("rect.wcard-star");
+    expect(squares.length).toBeGreaterThan(0);
+    expect(svg.querySelectorAll("circle")).toHaveLength(0);
+    expect(svg.querySelectorAll(".wcard-neuron, .wcard-dendrite, .wcard-dust")).toHaveLength(0);
+    expect(svg.querySelectorAll(".wcard-line")).toHaveLength(squares.length - 1);
     expect(svg).toHaveAttribute("aria-hidden", "true");
   }
 });

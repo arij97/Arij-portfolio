@@ -175,8 +175,9 @@ export function cubePoints(n: number, s: number, logo: readonly [number, number]
  * The scene's three blends, from the intro's clock and the scroll.
  *  gather  0..1 cloud → sphere (the intro's FOCUS)
  *  grow    0..1 sphere → network
- *  split   0..1 the keyboard splitting into its layers (the first stretch of the scroll)
- *  shrink  0..1 the keyboard shrinking away
+ *  square  0..1 the computer turning square to the camera (the first stretch of the scroll)
+ *  zoom    0..1 flying straight into its screen
+ *  pixel   0..1 the picture breaking into big pixels
  *  fold    0..1 network → cube (scrolling out of the hero)
  * `intro` is seconds since the intro started (null when there was no intro: everything has
  * arrived); `arrived` is seconds since the page could show the network without an intro.
@@ -186,8 +187,9 @@ export function blends(intro: number | null, arrived: number, scroll: number) {
   return {
     gather: smooth(t / 1.4),
     grow: smooth((t - 1.2) / 1.8),
-    split: smooth((scroll - 0.03) / 0.2),
-    shrink: smooth((scroll - 0.28) / 0.22),
+    square: smooth((scroll - 0.02) / 0.16),
+    zoom: smooth((scroll - 0.1) / 0.32),
+    pixel: smooth((scroll - 0.28) / 0.2),
     fold: smooth((scroll - 0.4) / 0.4),
   };
 }

@@ -8,11 +8,10 @@
 
 import {
   AdditiveBlending,
+  Matrix4,
   DirectionalLight,
   HemisphereLight,
-  Matrix4,
   PMREMGenerator,
-  Ray,
   BufferAttribute,
   BufferGeometry,
   Color,
@@ -31,8 +30,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { BODY_W, KEYS } from "./key-layout";
-import { CAP_TOP, createKeyboard, type KeyboardModel, type LayerName } from "./keyboard-model";
+import { CASE, SCREEN, createComputer, type ComputerModel, type Fonts } from "./screen-model";
 import { cloudPoints, cubePoints, growNetwork, networkPoints, spherePoints, type Vec3 } from "./neural-math";
 
 const FOV = 35;
@@ -52,12 +50,16 @@ export type Frame = {
   dim: number;
   /** 0..1 the intro's big, centred network (1) → its place in the hero (0) */
   center: number;
-  /** seconds into the intro: the keyboard's caps drop in (large once it's all arrived) */
+  /** seconds into the intro: the computer drops in and its screen powers on */
   drop: number;
-  /** 0..1 the keyboard splitting into its layers (scrolling) */
-  split: number;
-  /** 0..1 the keyboard shrinking away as the network folds into the cube */
-  shrink: number;
+  /** scrolling: 0..1 turning square to the camera, flying into the screen, breaking into pixels */
+  square: number;
+  zoom: number;
+  pixel: number;
+  /** the screen: the picture showing, the one it's changing from, and 0..1 through the change */
+  slide: number;
+  from: number;
+  change: number;
 };
 
 export type NeuralScene = {
@@ -65,8 +67,10 @@ export type NeuralScene = {
   render: (f: Frame, dt?: number) => void;
   /** Where a point in the network's space lands on screen (css px), for the glass tags */
   project: (p: Vec3) => { x: number; y: number; behind: boolean };
-  /** Where a keyboard layer's label goes (css px), or null without a keyboard */
-  layerPoint: (name: LayerName, split: number) => { x: number; y: number } | null;
+  /** Where the computer's key k is on screen (css px), or null without the computer */
+  keyPoint: (k: number) => { x: number; y: number; size: number } | null;
+  /** A key pressed (the model's keys or the buttons over them): it goes down and fires a pulse */
+  pressKey: (k: number) => void;
   /** where the network sits on screen (css px): its centre, radius, and the floor line's height */
   anchor: () => { x: number; y: number; r: number; floor: number };
   dispose: () => void;
@@ -83,6 +87,10 @@ const vertex = /* glsl */ `
   uniform float uPush;
   uniform vec3 uCarveR;
   uniform float uCarve;
+  uniform mat4 uToComp;
+  uniform mat4 uFromComp;
+  uniform vec3 uCompHalf;
+  uniform float uHide;
   uniform vec3 uPulse;
   uniform float uPulseT;
   varying float vAlpha;
@@ -97,6 +105,15 @@ const vertex = /* glsl */ `
     vec3 cq = p / uCarveR;
     float cl = length(cq);
     if (cl < 1.0) p = mix(p, p / max(cl, 0.001), uCarve);
+    // nothing in front of the computer: a particle between it and the camera goes behind its case
+    // (which then hides it), so the screen and keys stay clear
+    if (uHide > 0.5) {
+      vec3 c = (uToComp * vec4(p, 1.0)).xyz;
+      if (abs(c.x) < uCompHalf.x && abs(c.y) < uCompHalf.y && c.z > -uCompHalf.z) {
+        c.z = -uCompHalf.z - 2.0;
+        p = (uFromComp * vec4(c, 1.0)).xyz;
+      }
+    }
     // a slow breath, so the structure feels alive (frozen while paused)
     p += 0.012 * vec3(sin(uTime * 0.8 + aSeed * 6.28), cos(uTime * 0.7 + aSeed * 4.0), sin(uTime * 0.6 + aSeed * 9.0));
     // the pointer pushes particles aside
@@ -168,8 +185,8 @@ export function createNeuralScene(
     mirror: boolean;
     ink: string;
     logo: { paths: readonly string[]; box: readonly number[] };
-    /** the keyboard in the middle of the network (wide screens), drawn in this font */
-    keyboard: string | null;
+    /** the computer in the middle of the network (wide screens), drawn in these fonts */
+    computer: Fonts | null;
   },
 ): NeuralScene | null {
   let renderer: WebGLRenderer;
@@ -187,12 +204,12 @@ export function createNeuralScene(
   stage.add(group);
   scene.add(stage);
 
-  // the keyboard, lit like a product shot: a soft room for reflections, a key light from above-left
-  let kb: KeyboardModel | null = null;
+  // the computer, lit like a product shot: a soft room for reflections, a key light from above-left
+  let kb: ComputerModel | null = null;
   const kbGroup = new Group();
   let envTex: { dispose: () => void } | null = null;
-  if (opts.keyboard) {
-    kb = createKeyboard(opts.keyboard);
+  if (opts.computer) {
+    kb = createComputer(opts.computer, opts.logo);
     kbGroup.add(kb.group);
     stage.add(kbGroup);
     const pmrem = new PMREMGenerator(renderer);
@@ -205,13 +222,12 @@ export function createNeuralScene(
     key.position.set(-0.6, 1.4, 1.0);
     scene.add(key, new HemisphereLight(0xffffff, 0x1a1012, 0.55));
   }
-  const hover = new Float32Array(KEYS.length);
-  const springs = KEYS.map(() => ({ x: 0, v: 0 }));
-  let lastKey = -1;
+  /** the computer's size in the stage (its width), and when each key was last pressed */
+  const CS = 1.55 / CASE.w;
+  const pressedAt = [-9, -9, -9];
+  let clock = 0;
+  let pendingPulse = -1;
   const lean = { x: 0, y: 0, vx: 0, vy: 0 };
-  const inv = new Matrix4();
-  const kbRay = new Ray();
-  const kbPlane = new Plane(new Vector3(0, 1, 0), -CAP_TOP);
 
   const n = opts.count;
   const net = growNetwork(1);
@@ -252,6 +268,10 @@ export function createNeuralScene(
     uPush: { value: 0 },
     uCarveR: { value: new Vector3(0.7, 0.5, 0.5) },
     uCarve: { value: 0 },
+    uToComp: { value: new Matrix4() },
+    uFromComp: { value: new Matrix4() },
+    uCompHalf: { value: new Vector3(CASE.w / 2 + 1.5, CASE.h / 2 + 1.5, CASE.d / 2) },
+    uHide: { value: 0 },
     uPulse: { value: new Vector3() },
     uPulseT: { value: -1 },
     uInk: { value: new Color(opts.ink) },
@@ -305,12 +325,12 @@ export function createNeuralScene(
     camera.aspect = w / h;
     camera.position.set(0, 0, h / 2 / Math.tan(((FOV / 2) * Math.PI) / 180));
     camera.updateProjectionMatrix();
-    // wide: on the right, beside the words; phones: centred, lower, behind them
+    // centred behind the centred headline, wide and soft
     const wide = w >= 1024;
     hero = {
-      r: wide ? Math.min(w * 0.21, h * 0.32) : Math.min(w * 0.42, h * 0.28),
-      x: wide ? w * 0.22 : 0,
-      y: wide ? h * 0.02 : -h * 0.16,
+      r: wide ? Math.min(w * 0.3, h * 0.4) : Math.min(w * 0.46, h * 0.3),
+      x: 0,
+      y: 0,
     };
     // the intro: big, in the middle of the screen
     intro = { r: Math.min(w * 0.46, h * 0.46), x: 0, y: 0 };
@@ -321,12 +341,27 @@ export function createNeuralScene(
   };
   let hero = { r: 200, x: 0, y: 0 };
   let intro = { r: 300, x: 0, y: 0 };
-  /** Place the network between its intro spot and its hero spot */
-  const place = (c: number) => {
+  /** Place the network between its intro spot and its hero spot; then, scrolling, fly into the screen */
+  const place = (c: number, zoom: number) => {
     const k = c * c * (3 - 2 * c);
     R = hero.r + (intro.r - hero.r) * k;
+    let x = hero.x + (intro.x - hero.x) * k;
+    let y = hero.y + (intro.y - hero.y) * k;
+    let z = 0;
+    if (kb && zoom > 0) {
+      // the screen's glass ends up on the focal plane, centred, a little wider than the window
+      const fill = (1.12 * w) / (SCREEN.w * CS);
+      const z1 = zoom * zoom * (3 - 2 * zoom);
+      const Rz = R + (fill - R) * z1;
+      const sy = kbGroup.position.y + (SCREEN.y + 0) * CS;
+      const sz = (CASE.d / 2 + 1.2) * CS;
+      x = x + (0 - x) * z1;
+      y = y + (-sy * Rz - y) * z1;
+      z = -sz * Rz * z1;
+      R = Rz;
+    }
     stage.scale.setScalar(R);
-    stage.position.set(hero.x + (intro.x - hero.x) * k, hero.y + (intro.y - hero.y) * k, 0);
+    stage.position.set(x, y, z);
     for (const m of [material, mirrorMat]) {
       m.uniforms.uScale!.value = R;
       m.uniforms.uFloor!.value = stage.position.y - R * 1.15;
@@ -334,13 +369,14 @@ export function createNeuralScene(
   };
 
   const render = (f: Frame, dt = 1 / 60) => {
-    place(f.center);
+    clock += dt;
     group.rotation.set(0.16 + f.fold * 0.32, f.turn + f.fold * Math.PI * 0.9, 0);
-    // with the keyboard, the network spreads into a wide shell round it (a sphere again as it folds)
+    // with the computer, the network spreads into a wide shell round it (a sphere again as it folds)
     const shell = kb ? f.grow * (1 - f.fold) : 0;
-    group.scale.set(1 + 0.6 * shell, 1 + 0.05 * shell, 1 + 0.35 * shell);
+    group.scale.set(1 + 0.5 * shell, 1 + 0.25 * shell, 1 + 0.35 * shell);
     if (kb) {
-      // the keyboard leans toward the pointer on a light spring, tips toward us, and floats
+      // the computer leans toward the pointer on a light spring, turned a little toward the words,
+      // and floats; scrolling turns it square to the camera
       const px = f.pointer ? (f.pointer.x / w) * 2 - 1 : 0;
       const py = f.pointer ? (f.pointer.y / h) * 2 - 1 : 0;
       const hdt = Math.min(dt, 1 / 30);
@@ -348,12 +384,17 @@ export function createNeuralScene(
       lean.vy += ((py - lean.y) * 38 - lean.vy * 8.5) * hdt;
       lean.x += lean.vx * hdt;
       lean.y += lean.vy * hdt;
-      const show = Math.min(1, Math.max(0, (f.drop - 0.05) / 0.45)) * (1 - f.shrink);
-      kbGroup.scale.setScalar(Math.max(0.0001, (1.85 / BODY_W) * show));
-      kbGroup.position.set(0, -0.1 + Math.sin(f.time * 0.9) * 0.012, 0);
-      kbGroup.rotation.set(0.62 - 0.22 * f.split + lean.y * 0.07, -0.08 - 0.42 * f.split + lean.x * 0.14, Math.sin(f.time * 0.55) * 0.01 - lean.x * 0.03);
-      kbGroup.visible = show > 0.001;
+      const free = 1 - f.square;
+      kbGroup.scale.setScalar(CS);
+      kbGroup.position.set(0, -0.04 + Math.sin(f.time * 0.9) * 0.012 * free, 0);
+      kbGroup.rotation.set((0.1 + lean.y * 0.07) * free, (-0.42 + lean.x * 0.16) * free, (Math.sin(f.time * 0.55) * 0.012 - lean.x * 0.02) * free);
+      const press = pressedAt.map((t) => {
+        const s = clock - t;
+        return s < 0 ? 0 : s < 0.07 ? s / 0.07 : Math.exp(-(s - 0.07) * 11);
+      });
+      kb.update({ drop: f.drop, time: f.time, press, slide: f.slide, from: f.from, change: f.change, pixel: f.pixel });
     }
+    place(f.center, f.zoom);
     stage.updateMatrixWorld();
     // the pointer, in the network's own space (on the plane through its centre)
     let push = 0;
@@ -382,51 +423,24 @@ export function createNeuralScene(
         }
       }
     }
-    // keys rise under the pointer (their neighbours a touch), each on a springy settle; a newly
-    // hovered key fires the nearest cell of the network
-    if (kb) {
-      let hx = Infinity;
-      let hz = Infinity;
-      if (f.pointer && f.split < 0.05 && kbGroup.visible) {
-        ray.setFromCamera(new Vector2((f.pointer.x / w) * 2 - 1, -(f.pointer.y / h) * 2 + 1), camera);
-        inv.copy(kb.group.matrixWorld).invert();
-        kbRay.copy(ray.ray).applyMatrix4(inv);
-        if (kbRay.intersectPlane(kbPlane, hit)) {
-          hx = hit.x;
-          hz = hit.z;
+    // a pressed key fires the nearest cell of the network
+    if (kb && pendingPulse >= 0) {
+      const at = kbGroup.localToWorld(kb.keyPoint(pendingPulse, new Vector3()));
+      group.worldToLocal(at);
+      let best: Vec3 | null = null;
+      let bestD = Infinity;
+      for (const sm of net.somas) {
+        const d = Math.hypot(sm[0] - at.x, sm[1] - at.y, sm[2] - at.z);
+        if (d < bestD) {
+          bestD = d;
+          best = sm;
         }
       }
-      const on = Number.isFinite(hx) ? kb.keyAt(hx, hz) : -1;
-      const hdt = Math.min(dt, 1 / 30);
-      for (let i = 0; i < KEYS.length; i++) {
-        const k = KEYS[i]!;
-        const out = Math.hypot(Math.max(0, Math.abs(hx - k.x) - k.w / 2), Math.max(0, Math.abs(hz - k.z) - k.d / 2));
-        const target = i === on ? 1 : Number.isFinite(out) ? 0.3 * Math.max(0, 1 - out / 1.4) : 0;
-        const sp = springs[i]!;
-        sp.v += ((target - sp.x) * 190 - sp.v * 19) * hdt;
-        sp.x += sp.v * hdt;
-        hover[i] = sp.x;
+      if (best) {
+        pulse = { at: new Vector3(...best), start: f.time };
+        lastPulse = f.time;
       }
-      if (on >= 0 && on !== lastKey && f.grow > 0.6) {
-        const k = KEYS[on]!;
-        const at = kb.group.localToWorld(new Vector3(k.x, CAP_TOP, k.z));
-        group.worldToLocal(at);
-        let best: Vec3 | null = null;
-        let bestD = Infinity;
-        for (const sm of net.somas) {
-          const d = Math.hypot(sm[0] - at.x, sm[1] - at.y, sm[2] - at.z);
-          if (d < bestD) {
-            bestD = d;
-            best = sm;
-          }
-        }
-        if (best) {
-          pulse = { at: new Vector3(...best), start: f.time };
-          lastPulse = f.time;
-        }
-      }
-      lastKey = on;
-      kb.update({ drop: f.drop, split: f.split, hover });
+      pendingPulse = -1;
     }
     const pt = pulse ? (f.time - pulse.start) / 1.1 : -1;
     if (pt > 1) pulse = null;
@@ -438,15 +452,26 @@ export function createNeuralScene(
       u.uTime!.value = f.time;
       u.uDim!.value = f.dim;
       u.uBoost!.value = 1 + f.center * 0.7; // bigger while it's the intro's centrepiece
-      u.uCarve!.value = kb ? f.grow * (1 - f.shrink) : 0;
-      // the cocoon, in the network's own (shell-scaled) space
-      (u.uCarveR!.value as Vector3).set(1.08 / group.scale.x, 0.5 / group.scale.y, 0.72 / group.scale.z);
+      u.uCarve!.value = kb ? f.grow : 0;
+      // the cocoon round the computer, in the network's own (shell-scaled) space
+      (u.uCarveR!.value as Vector3).set(1.08 / group.scale.x, 0.98 / group.scale.y, 1.2 / group.scale.z);
+      u.uDim!.value = f.dim * (1 - f.zoom); // the network falls away as the camera flies in
+      if (kb) {
+        // the network's own space → the computer's (cm), and back, for keeping its front clear
+        kbGroup.updateMatrixWorld();
+        const to = u.uToComp!.value as Matrix4;
+        to.copy(kbGroup.matrixWorld).invert().multiply(group.matrixWorld);
+        (u.uFromComp!.value as Matrix4).copy(to).invert();
+        u.uHide!.value = 1;
+      }
       u.uPush!.value += (push - u.uPush!.value) * 0.12;
       if (push) (u.uPointer!.value as Vector3).copy(local);
       if (pulse) (u.uPulse!.value as Vector3).copy(pulse.at);
       u.uPulseT!.value = pt;
     }
-    lineMat.opacity = 0.34 * f.grow * (1 - f.fold) * f.dim;
+    // the branch lines would cross the computer: only drawn without it
+    lineMat.opacity = kb ? 0 : 0.34 * f.grow * (1 - f.fold) * f.dim;
+    lines.visible = !kb;
     renderer.render(scene, camera);
   };
 
@@ -464,12 +489,16 @@ export function createNeuralScene(
     render,
     project,
     anchor: () => ({ x: w / 2 + stage.position.x, y: h / 2 - stage.position.y, r: R, floor: h / 2 - (stage.position.y - R * 1.15) }),
-    layerPoint: (name, split) => {
-      if (!kb || !kbGroup.visible) return null;
-      kb.layerAnchor(name, split, v);
-      kb.group.localToWorld(v);
+    keyPoint: (k) => {
+      if (!kb) return null;
+      kb.keyPoint(k, v);
+      kbGroup.localToWorld(v);
       v.project(camera);
-      return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h };
+      return { x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, size: 3.8 * CS * R };
+    },
+    pressKey: (k) => {
+      pressedAt[k] = clock;
+      pendingPulse = k;
     },
     dispose: () => {
       kb?.dispose();

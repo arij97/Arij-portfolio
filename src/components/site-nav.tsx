@@ -17,6 +17,18 @@ export const NAV_ITEMS = [
   { label: "Let's talk", href: "#contact" },
 ] as const;
 
+/** Arij's CV as a PDF (a copy of cv/Arij-Ben-Hammadi-CV.pdf, checked: no phone number, no age) */
+export const CV_HREF = "/cv/arij-ben-hammadi-cv.pdf";
+
+/** A small download arrow, after the CV link (decorative) */
+function DownloadIcon({ className }: { className?: string }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className={className} fill="none" stroke="currentColor" strokeWidth="1.6">
+      <path d="M10 3v10M5.5 8.5 10 13l4.5-4.5M4 16.5h12" strokeLinecap="square" />
+    </svg>
+  );
+}
+
 /** The plain links in the bar: everything but Work (it opens its panel) and Let's talk (the button) */
 const LINKS = NAV_ITEMS.filter((i) => i.href !== "#work" && i.href !== "#contact");
 
@@ -171,6 +183,13 @@ export function SiteNav({ visible }: { visible: boolean }) {
                   </a>
                 </li>
               ))}
+              {/* The CV: downloads the PDF [DRAFT COPY] */}
+              <li>
+                <a href={CV_HREF} download onClick={close} aria-label="Download CV (PDF)" className={cn(item, "gap-1.5")}>
+                  CV
+                  <DownloadIcon className="size-4" />
+                </a>
+              </li>
             </ul>
           </nav>
 
@@ -251,6 +270,22 @@ export function SiteNav({ visible }: { visible: boolean }) {
                       </a>
                     </li>
                   ))}
+                  {/* [DRAFT COPY] */}
+                  <li>
+                    <a
+                      href={CV_HREF}
+                      download
+                      onClick={close}
+                      aria-label="Download CV (PDF)"
+                      className={cn(
+                        focusRing,
+                        "flex min-h-12 items-center gap-3 rounded-[10px] px-3 text-2xl font-medium hover:bg-[var(--nav-fill)]",
+                      )}
+                    >
+                      CV
+                      <DownloadIcon className="size-6 text-[#ff0045]" />
+                    </a>
+                  </li>
                 </ul>
               </nav>
             )}

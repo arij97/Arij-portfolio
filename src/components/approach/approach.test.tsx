@@ -1,188 +1,125 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { STEPS } from "./approach-data";
+import { act, render, screen, within } from "@testing-library/react";
+import { STEPS, TILE_SLOTS } from "./approach-data";
 import { Approach } from "./approach";
 
-/** Reduced motion on (not pinned: the steps simply stack) or off (the pinned card track) */
-const motion = (reduced: boolean) =>
-  vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduce") && reduced }));
+/** Reduced motion on or off; `wide` is the 768px query (the sideways scene) */
+const media = (reduced: boolean, wide = true) =>
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: q.includes("reduce") ? reduced : q.includes("min-width") ? wide : false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+
+class IO {
+  static all: IO[] = [];
+  targets: Element[] = [];
+  constructor(public cb: IntersectionObserverCallback) {
+    IO.all.push(this);
+  }
+  observe(el: Element) {
+    this.targets.push(el);
+  }
+  unobserve() {}
+  disconnect() {}
+  enter(el: Element, passed = false) {
+    const entry = { target: el, isIntersecting: !passed, boundingClientRect: { top: passed ? -500 : 100 } };
+    act(() => this.cb([entry as unknown as IntersectionObserverEntry], this as unknown as IntersectionObserver));
+  }
+}
+beforeEach(() => {
+  IO.all = [];
+  vi.stubGlobal("IntersectionObserver", IO);
+});
 afterEach(() => vi.unstubAllGlobals());
 
 const section = () => screen.getByRole("region", { name: "Approach" });
-/** The five steps (direct children only, not their proof tags) */
+/** The five steps (direct children of the list) */
 const steps = () =>
   [...screen.getByRole("list", { name: "How I work" }).children].filter((el) => el.tagName === "LI") as HTMLElement[];
 
-test("the #approach anchor the nav links to, with its own heading", () => {
+test("the #approach anchor the nav links to, its title styled like Skills and the Daily toolkit", () => {
+  media(false);
   render(<Approach />);
   expect(section()).toHaveAttribute("id", "approach");
+  const h = screen.getByRole("heading", { level: 2, name: "Approach" });
+  expect(h).toHaveClass("font-display", "text-5xl", "font-extrabold", "uppercase", "sm:text-7xl");
 });
 
-test("five steps, in order, as an ordered list", () => {
+test("five steps, in order, each with a real heading: number and name", () => {
+  media(true);
   render(<Approach />);
-  const list = screen.getByRole("list", { name: "How I work" });
-  expect(list.tagName).toBe("OL");
-  expect(steps().map((li) => within(li).getByRole("heading", { level: 3 }).textContent)).toEqual([
-    "Understand the problem",
-    "Explore possibilities",
-    "Design the experience",
-    "Prototype and experiment",
-    "Build and refine",
+  expect(screen.getByRole("list", { name: "How I work" }).tagName).toBe("OL");
+  expect(steps().map((li) => within(li).getByRole("heading", { level: 3 }).textContent?.replace(/[()]/g, "").trim())).toEqual([
+    "01 · Understand the problem",
+    "02 · Explore possibilities",
+    "03 · Design the experience",
+    "04 · Prototype and experiment",
+    "05 · Build and refine",
   ]);
 });
 
-test("each step says how, with proof from the work", () => {
+test("each step: a statement with its key word in pink, a fuller paragraph, and its tiles as a list", () => {
+  media(true);
   render(<Approach />);
   steps().forEach((li, i) => {
-    // (duo cards also draw decorative, hidden copies of the words: at least one real one)
-    expect(within(li).getAllByText(STEPS[i]!.line).length).toBeGreaterThan(0);
-    for (const p of STEPS[i]!.proof) expect(within(li).getByText(p)).toBeInTheDocument();
+    const s = STEPS[i]!;
+    expect(within(li).getByText(s.statement[1])).toHaveClass("text-[#ff0045]");
+    expect(within(li).getByText(s.line)).toBeInTheDocument();
+    const tiles = within(li).getByRole("list", { name: new RegExp(`^${s.title}: methods, tools`) });
+    expect(within(tiles).getAllByRole("listitem").map((t) => t.textContent)).toEqual([...s.proof]);
   });
 });
 
-test("AI-native workflow is named in the intro and the prototyping step", () => {
-  render(<Approach />);
-  expect(within(section()).getByText(/with AI in the loop/)).toBeInTheDocument();
-  expect(within(steps()[3]!).getByText("Claude, Cursor")).toBeInTheDocument();
+test("the copy stays true to the CV: no design system claimed, AI named in the prototyping step", () => {
+  const all = JSON.stringify(STEPS);
+  expect(all).not.toMatch(/design system/i);
+  expect(STEPS[3]!.proof).toEqual(expect.arrayContaining(["Claude", "Cursor", "AI prototyping"]));
+  // every step's tiles fit the grid's free cells
+  for (const s of STEPS) expect(s.proof.length).toBeLessThanOrEqual(TILE_SLOTS.length);
 });
 
-describe("the wheel of cards", () => {
-  test("with motion it's pinned: a tall run the track sticks inside while the scroll moves it", () => {
-    motion(false);
+describe("the sideways scene (wide screens, motion allowed)", () => {
+  test("a tall scene whose stage holds on screen while the track moves sideways", () => {
+    media(false, true);
     render(<Approach />);
-    const run = screen.getByTestId("approach-run");
-    expect(run).toHaveAttribute("data-pinned", "true");
-    expect(run.style.height).toMatch(/vh$/);
-    expect(run.firstElementChild!.className).toContain("sticky");
-    expect(section()).toHaveAttribute("data-pull", "on");
-    // the first step starts in the middle
-    expect(steps().map((s) => s.dataset.active)).toEqual(["true", "false", "false", "false", "false"]);
+    expect(section()).toHaveAttribute("data-mode", "track");
+    const scene = screen.getByTestId("approach-scene");
+    expect(scene.style.height).toMatch(/svh$/);
+    expect(scene.querySelector(".approach-stage")).toHaveClass("sticky", "h-svh", "overflow-hidden");
   });
 
-  test("reduced motion: not pinned, no tall run; the steps simply stack, all sharp", () => {
-    motion(true);
-    render(<Approach />);
-    const run = screen.getByTestId("approach-run");
-    expect(run).toHaveAttribute("data-pinned", "false");
-    expect(run.style.height).toBe("");
-    expect(section()).not.toHaveAttribute("data-pull");
-    expect(steps().every((s) => s.dataset.active === undefined)).toBe(true);
-  });
-
-  test("each step's number is big, pink and decorative, in a clipped station ready to roll in", () => {
+  test("each step is two panels: the statement, then the tile grid with the step's word (decorative)", () => {
+    media(false, true);
     render(<Approach />);
     steps().forEach((li, i) => {
-      const n = li.querySelector(".approach-card [data-station]")!;
-      expect(n).toHaveAttribute("aria-hidden", "true");
-      expect(n.className).toContain("text-brand");
-      expect(n.className).toContain("overflow-hidden");
-      expect(n.querySelector(".approach-roll")).toHaveTextContent(String(i + 1).padStart(2, "0"));
-      expect(n.closest(".approach-card")!.querySelector("h3")).not.toBeNull();
+      expect(li.querySelectorAll("[data-panel]")).toHaveLength(2);
+      const word = li.querySelector(".approach-word")!;
+      expect(word).toHaveTextContent(STEPS[i]!.word);
+      expect(word).toHaveAttribute("aria-hidden", "true");
     });
   });
 
-  test("the proof chips know their order, so they come into focus one after another", () => {
+  test("the turning tile and the progress line are decorative; nothing to press, nothing plays on its own", () => {
+    media(false, true);
     render(<Approach />);
-    const chips = [...steps()[1]!.querySelectorAll<HTMLElement>(".approach-chip, [data-proof]")];
-    expect(chips.map((c) => c.style.getPropertyValue("--i"))).toEqual(["0", "1", "2"]);
+    expect(section().querySelector(".approach-tumbler")).toHaveAttribute("aria-hidden", "true");
+    expect(section().querySelector(".approach-progress")!.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(within(section()).queryByRole("button")).toBeNull();
+    expect(section().innerHTML).not.toMatch(/4b0489|rounded-full/);
   });
 
-  test("tabs name the five steps; the current one is pressed; choosing one turns the wheel to it", () => {
-    render(<Approach />);
-    const nav = screen.getByRole("navigation", { name: "Steps" });
-    const tabs = within(nav).getAllByRole("button");
-    expect(tabs.map((t) => t.textContent)).toEqual(["Understand", "Explore", "Design", "Prototype", "Build"]);
-    expect(tabs.map((t) => t.getAttribute("aria-pressed"))).toEqual(["true", "false", "false", "false", "false"]);
-    fireEvent.click(tabs[3]!);
-    expect(tabs[3]).toHaveAttribute("aria-pressed", "true");
-  });
-
-  test("tabs carry the full step in their name, and the arrow keys move between them", () => {
-    render(<Approach />);
-    const tabs = within(screen.getByRole("navigation", { name: "Steps" })).getAllByRole("button");
-    expect(tabs[0]).toHaveAccessibleName("Understand: Understand the problem");
-    fireEvent.keyDown(tabs[0]!, { key: "ArrowRight" });
-    expect(tabs[1]).toHaveFocus();
-    expect(tabs[1]).toHaveAttribute("aria-pressed", "true");
-    fireEvent.keyDown(tabs[1]!, { key: "End" });
-    expect(tabs[4]).toHaveAttribute("aria-pressed", "true");
-  });
-
-  test("with motion, a chain of five neurons above the wheel: walked steps lit, the current one firing", () => {
-    motion(false);
-    render(<Approach />);
-    const chain = document.querySelector(".approach-chain")!;
-    expect(chain).toHaveAttribute("aria-hidden", "true");
-    const cells = () => [...chain.querySelectorAll<SVGElement>(".approach-chain-cell")].map((c) => c.dataset.state);
-    expect(cells()).toEqual(["current", "ahead", "ahead", "ahead", "ahead"]);
-    fireEvent.click(within(screen.getByRole("navigation", { name: "Steps" })).getAllByRole("button")[2]!);
-    expect(cells()).toEqual(["passed", "passed", "current", "ahead", "ahead"]);
-  });
-
-  test("reduced motion: no chain (nothing turns)", () => {
-    motion(true);
-    render(<Approach />);
-    expect(document.querySelector(".approach-chain")).toBeNull();
-  });
-
-  test("on a white background, with no blur or pink outline on any card", () => {
-    motion(false);
-    render(<Approach />);
-    expect(section().className).toContain("bg-white");
-    for (const s of steps()) expect(s.style.filter).toBe("");
-  });
-
-  test("the middle card is black, the next one violet: both keep their colours in both themes", () => {
-    motion(false);
-    render(<Approach />);
-    const card = (i: number) => steps()[i]!.querySelector(".approach-card")!;
-    expect(card(0).className).toContain("bg-black");
-    expect(card(1).className).toContain("bg-[#4b0489]");
-    expect(card(0).className).toContain("tone-fixed");
-    expect(card(2).className).toContain("bg-neutral-100"); // a clear, light grey
-    expect(card(0).className).toContain("rounded-none"); // sharp corners
-  });
 });
 
-describe("the duo cards (wide screens, with motion): each step opens like a book", () => {
-  const wideMotion = () =>
-    vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("min-width"), addEventListener() {}, removeEventListener() {} }));
+test("phones: no sideways scroll; the steps stack, statement then tiles", () => {
+  media(false, false);
+  render(<Approach />);
+  expect(section()).toHaveAttribute("data-mode", "stack");
+  expect(screen.getByTestId("approach-scene").style.height).toBe("");
+  expect(section().querySelector(".approach-stage")).toBeNull();
+});
 
-  test("folded: a real heading and paragraph on the cover; the proof page hidden and inert", () => {
-    wideMotion();
-    render(<Approach />);
-    const li = steps()[0]!;
-    expect(li.querySelector(".duo-card")).toHaveAttribute("data-state", "folded");
-    expect(within(li).getByRole("heading", { level: 3, name: STEPS[0]!.title })).toBeInTheDocument();
-    const proof = li.querySelector(".duo-right")!;
-    expect(proof).toHaveAttribute("aria-hidden", "true");
-    expect(proof).toHaveAttribute("inert");
-    // the decorative inside page and blurred copies are hidden from assistive tech
-    expect(li.querySelector(".duo-inside")).toHaveAttribute("aria-hidden", "true");
-    for (const c of li.querySelectorAll(".duo-blur")) expect(c).toHaveAttribute("aria-hidden", "true");
-  });
-
-  test("the Open button (keyboard and screen readers) opens the middle step and closes it again", () => {
-    wideMotion();
-    render(<Approach />);
-    const li = steps()[0]!;
-    const open = within(li).getByRole("button", { name: /Open Understand the problem/ });
-    expect(open).toHaveAttribute("aria-expanded", "false");
-    expect(open).toHaveAttribute("aria-controls", li.querySelector(".duo-right")!.id);
-    fireEvent.click(open);
-    expect(open).toHaveAttribute("aria-expanded", "true");
-    expect(open).toHaveAccessibleName(/Close Understand the problem/);
-    expect(li.querySelector(".duo-right")).toHaveAttribute("aria-hidden", "false");
-    expect(within(li).getByRole("list", { name: "Where this shows up" })).toBeInTheDocument();
-    fireEvent.click(open);
-    expect(open).toHaveAttribute("aria-expanded", "false");
-  });
-
-  test("a card off to the side comes to the middle first, rather than opening", () => {
-    wideMotion();
-    render(<Approach />);
-    const third = within(steps()[2]!).getByRole("button", { name: /Open Design the experience/ });
-    fireEvent.click(third);
-    expect(steps()[2]).toHaveAttribute("data-active", "true");
-    expect(third).toHaveAttribute("aria-expanded", "false");
-  });
+test("reduced motion: the steps simply stack", () => {
+  media(true);
+  render(<Approach />);
+  expect(section()).toHaveAttribute("data-mode", "stack");
 });

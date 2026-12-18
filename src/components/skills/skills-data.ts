@@ -12,12 +12,12 @@ export type Area = {
 export const AREAS: readonly Area[] = [
   {
     title: "Product Design",
-    skills: ["UX", "UI", "Interaction Design", "UX Research"],
+    skills: ["UX", "UI", "Interaction design", "UX research"],
     proof: "User research, personas, rapid prototyping and testing: the exploration that turns ambiguity into decisions.",
   },
   {
     title: "Design Systems",
-    skills: ["Components", "Accessibility", "Design Tokens"],
+    skills: ["Components", "Accessibility", "Design tokens"],
     proof: "Foundations, components and tokens with Figma variables + Style Dictionary, documented and wired up in Storybook with engineering.",
   },
   {
@@ -27,13 +27,13 @@ export const AREAS: readonly Area[] = [
   },
   {
     title: "AI & Innovation",
-    skills: ["AI-assisted workflows", "AI prototyping", "Prompt Engineering"],
+    skills: ["AI-assisted workflows", "AI prototyping", "Prompt engineering"],
     proof: "Prompt to prototype: vibe coding to prototype fast and validate before committing. KORA · Cortex, and generative AI at EY Canada.",
   },
   {
     title: "Collaboration",
-    skills: ["Product Thinking", "Cross-functional Collaboration"],
-    proof: "Coordinating multidisciplinary teams and leading workshops at Cimpress",
+    skills: ["Product thinking", "Cross-functional collaboration"],
+    proof: "Coordinating multidisciplinary teams and leading workshops at Cimpress.",
   },
 ];
 

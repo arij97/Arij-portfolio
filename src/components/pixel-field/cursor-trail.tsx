@@ -1,24 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { along, beadSpots, followTrail, makeDendrites, pathLength, polar, type Pt } from "./neuron-math";
+import { along, beadSpots, followTrail, pathLength, type Pt } from "./neuron-math";
 
 const PINK = "255, 0, 69"; // #ff0045
-/** The cell body's radius, px: small, so it sits round the system cursor without hiding what's under it */
-export const SOMA_RADIUS = 5;
-/** Points in the axon's path: how far it can trail behind a quick move */
-export const AXON_POINTS = 16;
-/** The strongest the neuron's lines ever get: present, never louder than the page */
-export const NEURON_OPACITY = 0.6;
+/** Half the cursor square's side, px: small, so it sits round the system cursor without hiding what's under it */
+export const SQUARE_HALF = 5;
+/** Points in the trail's path: how far it can trail behind a quick move */
+export const TRAIL_POINTS = 16;
+/** The strongest the squares ever get: present, never louder than the page */
+export const TRAIL_OPACITY = 0.6;
 const FOLLOW = 0.42; // how quickly the axon catches up with the pointer, per frame
-const PULSE_MS = 520; // a firing pulse, soma to axon tip
+const PULSE_MS = 520; // a firing pulse, along the trail
 const INTERACTIVE = 'a, button, [role="button"], input, select, textarea, summary, label';
 
 /**
- * The cursor, as a neuron: a small pink cell body at the pointer, dendrites branching round it, and
- * an axon trailing behind along the pointer's path, beaded with myelin and ending in terminals.
- * When you stop, the axon draws itself back in. Over anything clickable the dendrites reach out;
- * entering it or pressing fires a pulse down the axon. The system cursor stays as it is.
+ * The cursor, as squares: a small pink square at the pointer, and a trail of smaller squares behind
+ * it along the pointer's path, fading out. When you stop, the trail draws itself back in. Over
+ * anything clickable the square grows a little; entering it or pressing sends a pulse down the trail
+ * and a square frame out from the cursor. The system cursor stays as it is.
  * Fixed over the page (above content, below the header), never catches clicks; mouse and pen only;
  * off with reduced motion; hidden from screen readers. Draws only while something is changing.
  */
@@ -31,7 +31,6 @@ export function CursorTrail() {
     if (!canvas || !ctx) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const dendrites = makeDendrites();
     let head: Pt | null = null;
     let trail: Pt[] = [];
     let shown = 0; // 0..1, fades in on the first move and out when the pointer leaves
@@ -44,15 +43,6 @@ export function CursorTrail() {
 
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(draw);
-    };
-
-    const line = (a: Pt, b: Pt, width: number, alpha: number) => {
-      ctx.strokeStyle = `rgba(${PINK}, ${alpha})`;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y);
-      ctx.lineTo(b.x, b.y);
-      ctx.stroke();
     };
 
     function draw() {
@@ -74,84 +64,35 @@ export function CursorTrail() {
       reach += ((over ? 1 : 0) - reach) * 0.2;
       const pulse = (now - fired) / PULSE_MS; // 0..1 while firing
       const firing = pulse >= 0 && pulse <= 1;
-      const a = NEURON_OPACITY * shown;
+      const a = TRAIL_OPACITY * shown;
       const c = trail[0]!;
-      ctx!.lineCap = "round";
+      const sq = (x: number, y: number, half: number, alpha: number) => {
+        ctx!.fillStyle = `rgba(${PINK}, ${alpha})`;
+        ctx!.fillRect(x - half, y - half, half * 2, half * 2);
+      };
 
-      // The axon: a smooth curve through the recent path, beaded with myelin, ending in terminals
+      // The trail: small squares along the recent path, smaller and fainter towards the end
       const L = pathLength(trail);
       if (L > 6) {
-        ctx!.strokeStyle = `rgba(${PINK}, ${a * 0.75})`;
-        ctx!.lineWidth = 1.4;
-        ctx!.beginPath();
-        ctx!.moveTo(c.x, c.y);
-        for (let i = 1; i < trail.length - 1; i++) {
-          const m = { x: (trail[i]!.x + trail[i + 1]!.x) / 2, y: (trail[i]!.y + trail[i + 1]!.y) / 2 };
-          ctx!.quadraticCurveTo(trail[i]!.x, trail[i]!.y, m.x, m.y);
-        }
-        ctx!.lineTo(trail[trail.length - 1]!.x, trail[trail.length - 1]!.y);
-        ctx!.stroke();
         for (const d of beadSpots(L)) {
-          const { p, angle } = along(trail, d);
-          line(polar(p, angle + Math.PI, 4), polar(p, angle, 4), 3.4, a * 0.55);
-        }
-        const tip = along(trail, L);
-        const dir = along(trail, Math.max(0, L - 4)).angle;
-        for (const turn of [-0.55, 0, 0.55]) {
-          const end = polar(tip.p, dir + turn, 6 * Math.min(1, L / 40));
-          line(tip.p, end, 1, a * 0.7);
-          ctx!.fillStyle = `rgba(${PINK}, ${a * 0.8})`;
-          ctx!.beginPath();
-          ctx!.arc(end.x, end.y, 1.4, 0, Math.PI * 2);
-          ctx!.fill();
+          const { p } = along(trail, d);
+          const k = 1 - d / L;
+          sq(p.x, p.y, 1.5 + 2 * k, a * (0.25 + 0.5 * k));
         }
         if (firing) {
-          // the signal, a bright point running down the axon
+          // the pulse, a bright square running down the trail
           const { p } = along(trail, pulse * L);
-          ctx!.fillStyle = `rgba(${PINK}, ${shown * (1 - pulse * 0.6)})`;
-          ctx!.beginPath();
-          ctx!.arc(p.x, p.y, 2.6, 0, Math.PI * 2);
-          ctx!.fill();
+          sq(p.x, p.y, 3, shown * (1 - pulse * 0.6));
         }
       }
 
-      // The dendrites: they lean back as you move and reach out over anything clickable
-      const lean = trail[1] ? Math.atan2(trail[1].y - c.y, trail[1].x - c.x) : 0;
-      const pull = Math.min(1, L / 60) * 0.25;
-      for (const den of dendrites) {
-        const len = den.length * (1 + reach * 0.35);
-        const toward = Math.sin(lean - den.angle) * pull;
-        const angle = den.angle + toward;
-        const start = polar(c, angle, SOMA_RADIUS - 1);
-        const end = polar(c, angle + den.bend, len);
-        const ctrl = polar(c, angle - den.bend * 0.5, len * 0.55);
-        ctx!.strokeStyle = `rgba(${PINK}, ${a * 0.8})`;
-        ctx!.lineWidth = 1.3;
-        ctx!.beginPath();
-        ctx!.moveTo(start.x, start.y);
-        ctx!.quadraticCurveTo(ctrl.x, ctrl.y, end.x, end.y);
-        ctx!.stroke();
-        for (const b of den.branches) {
-          const from = polar(c, angle + den.bend * b.at, len * b.at);
-          line(from, polar(from, b.angle + toward, b.length * (1 + reach * 0.4)), 0.9, a * 0.6);
-        }
-      }
-
-      // The soma and its nucleus; a ring swells out of it as it fires
-      ctx!.fillStyle = `rgba(${PINK}, ${a})`;
-      ctx!.beginPath();
-      ctx!.arc(c.x, c.y, SOMA_RADIUS + reach, 0, Math.PI * 2);
-      ctx!.fill();
-      ctx!.fillStyle = `rgba(75, 4, 137, ${a})`; // violet #4b0489
-      ctx!.beginPath();
-      ctx!.arc(c.x, c.y, 1.8, 0, Math.PI * 2);
-      ctx!.fill();
+      // The cursor's square (a touch bigger over anything clickable); a square frame grows out as it fires
+      sq(c.x, c.y, SQUARE_HALF + reach * 1.5, a);
       if (firing) {
+        const r = SQUARE_HALF + 3 + pulse * 14;
         ctx!.strokeStyle = `rgba(${PINK}, ${a * (1 - pulse)})`;
         ctx!.lineWidth = 1;
-        ctx!.beginPath();
-        ctx!.arc(c.x, c.y, SOMA_RADIUS + 3 + pulse * 14, 0, Math.PI * 2);
-        ctx!.stroke();
+        ctx!.strokeRect(c.x - r, c.y - r, r * 2, r * 2);
       }
 
       const settled =
@@ -168,7 +109,7 @@ export function CursorTrail() {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType !== "mouse" && e.pointerType !== "pen") return;
       const p = { x: e.clientX, y: e.clientY };
-      if (!head) trail = Array.from({ length: AXON_POINTS }, () => ({ ...p }));
+      if (!head) trail = Array.from({ length: TRAIL_POINTS }, () => ({ ...p }));
       head = p;
       present = true;
       const el = e.target instanceof Element ? e.target.closest(INTERACTIVE) : null;

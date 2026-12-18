@@ -1,7 +1,7 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { PROJECTS } from "./work/projects";
-import { NAV_ITEMS, SiteNav } from "./site-nav";
+import { CV_HREF, NAV_ITEMS, SiteNav } from "./site-nav";
 
 const EXPECTED = [
   ["Work", "#work"],
@@ -31,6 +31,7 @@ test("one white glass bar: the home mark, Work, the section links, the theme tog
     "#about",
     "#approach",
     "#build",
+    CV_HREF,
   ]);
   expect(screen.getByRole("button", { name: /Switch to (light|dark) theme/ })).toBeInTheDocument();
 });
@@ -104,12 +105,12 @@ describe("Work opens the bar into a panel of the projects", () => {
 });
 
 describe("on phones, Menu opens the bar into every link", () => {
-  test("Menu shows all six links; choosing one closes it", async () => {
+  test("Menu shows all six links, then the CV; choosing one closes it", async () => {
     const user = userEvent.setup();
     render(<SiteNav visible />);
     await user.click(screen.getByRole("button", { name: "Menu" }));
     const menu = screen.getByRole("navigation", { name: "Menu" });
-    expect(within(menu).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(EXPECTED.map((e) => e[1]));
+    expect(within(menu).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([...EXPECTED.map((e) => e[1]), CV_HREF]);
     await user.click(within(menu).getByRole("link", { name: "Approach" }));
     expect(panel()).toHaveAttribute("data-open", "false");
   });
@@ -143,15 +144,15 @@ describe("the glass bar on scroll", () => {
     render(<SiteNav visible />);
     const shell = screen.getByTestId("nav-bar").parentElement!;
     expect(shell).toHaveAttribute("data-tucked", "false");
-    const scrollTo = async (y: number) => {
+    const scrollTo = (y: number) => {
       Object.defineProperty(window, "scrollY", { value: y, configurable: true });
       window.dispatchEvent(new Event("scroll"));
-      await new Promise((r) => setTimeout(r, 40));
     };
-    await scrollTo(800);
-    expect(shell).toHaveAttribute("data-tucked", "true");
-    await scrollTo(600);
-    expect(shell).toHaveAttribute("data-tucked", "false");
+    // (it reads the scroll on the next frame: wait for the result, however busy the machine is)
+    scrollTo(800);
+    await waitFor(() => expect(shell).toHaveAttribute("data-tucked", "true"));
+    scrollTo(600);
+    await waitFor(() => expect(shell).toHaveAttribute("data-tucked", "false"));
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 
@@ -166,4 +167,17 @@ describe("the glass bar on scroll", () => {
     expect(shell).toHaveAttribute("data-tucked", "false");
     Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
+});
+
+test("a CV link in the bar and in the phone menu: downloads the PDF, and says so", async () => {
+  const user = userEvent.setup();
+  render(<SiteNav visible />);
+  const inBar = within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Download CV (PDF)" });
+  await user.click(screen.getByRole("button", { name: "Menu" }));
+  const inMenu = within(screen.getByRole("navigation", { name: "Menu" })).getByRole("link", { name: "Download CV (PDF)" });
+  for (const a of [inBar, inMenu]) {
+    expect(a).toHaveAttribute("href", CV_HREF);
+    expect(a).toHaveAttribute("download");
+  }
+  expect(CV_HREF).toMatch(/\.pdf$/);
 });

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Intro } from "./intro";
 import { PULL_DURATION } from "./focus-pull";
+import { EYES_S } from "./eyes";
 import { pullClock } from "./pull-clock";
 
 let reducedMotion = false;
@@ -21,7 +22,8 @@ afterEach(() => {
 const wait = (seconds: number) => act(() => vi.advanceTimersByTime(seconds * 1000 + 20));
 const intro = () => screen.queryByTestId("intro");
 /** Long enough for the pull to end on its own, even if no frame ever ran */
-const landAll = () => wait(PULL_DURATION + 0.5);
+// the eyes look around first (EYES_S), then the focus pull plays
+const landAll = () => wait(PULL_DURATION + EYES_S - 1.2 + 0.5);
 
 /** The hero the visitor lands on (rendered by the page, outside Intro). */
 function WithHero() {
@@ -56,7 +58,7 @@ test("not a gate: the page scrolls and takes clicks from the start", () => {
   expect(intro()!.className).toContain("pointer-events-none");
 });
 
-test("ends on its own in about two seconds: removed, hero landed, logo and Skip to content shown", () => {
+test("ends on its own after the eyes and the focus pull: removed, hero landed, logo and Skip to content shown", () => {
   render(<WithHero />);
   expect(screen.queryByRole("link", { name: "Arij Ben Hammadi, home" })).toBeNull();
   expect(screen.queryByRole("link", { name: "Skip to content" })).toBeNull();
@@ -108,4 +110,12 @@ test("arriving on a #link (e.g. #work): no intro, the page goes straight there",
   window.history.replaceState(null, "", "/#work");
   render(<WithHero />);
   expect(intro()).toBeNull();
+});
+
+test("two eyes look about the room and blink (decorative, hidden from screen readers)", () => {
+  render(<WithHero />);
+  const eyes = screen.getByTestId("intro-eyes");
+  expect(eyes.closest('[aria-hidden="true"]')).not.toBeNull();
+  expect(eyes.querySelectorAll("[data-eye]")).toHaveLength(2);
+  expect(eyes.querySelectorAll("[data-pupil]")).toHaveLength(2);
 });

@@ -1,16 +1,20 @@
-import { HeroFocus } from "@/components/hero-focus";
-import { NeuralLayer } from "@/components/neural/neural-layer";
+import { HeroAgents } from "@/components/hero-agents";
+import { HeroDeck } from "@/components/hero-deck";
+import { MorphTile } from "@/components/morph-tile";
+import { MotionPause } from "@/components/motion-pause";
 
-/** Headline type: big, plain, condensed; sized to hold the left side and leave the right open. */
+/** Headline type: big, plain, condensed, centred. */
 const HEADLINE =
-  "font-display text-[clamp(4.25rem,13vw,12rem)] lg:text-[clamp(4.25rem,8.6vw,10.5rem)] leading-[0.86] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
+  "font-display text-[clamp(3.6rem,12vw,11.5rem)] leading-[0.9] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
 
 /**
- * Hero, right after the intro hands off: the text on the left, Arij's neural network on the right
- * (three.js, neural/neural-layer.tsx: it sits on a fixed layer behind the hero, so the hero itself
- * is see-through). The headline, big, with a
- * movable focus square that starts on "FO" (HeroFocus), the hint and Arij's own copy,
- * all left-aligned. (The capability cards live in Skills.) On phones the text takes the full width.
+ * Hero, right after the intro hands off (after vandslab.com's hero, in Arij's style): everything
+ * centred on plain black, the headline huge on two lines, each split by a square tile that turns
+ * through a pink square, four squares and her mark (morph-tile.tsx). Then Arij's own copy, and along the
+ * bottom a fan of cards, one per part of the page, with her CV over it (hero-deck.tsx).
+ * Three AI agents build it in front of you once, as the intro hands over (hero-agents.tsx): the
+ * parts they build are marked data-build-part. "Pause motion" stops the turning tiles.
+ * On phones the text takes the full width.
  */
 export function Hero() {
   return (
@@ -18,47 +22,42 @@ export function Hero() {
       id="hero"
       tabIndex={-1}
       aria-label="Hero"
-      className="tone-dark relative z-20 outline-none flex min-h-svh flex-col items-start justify-center bg-transparent px-4 pt-28 pb-24 text-left sm:px-10"
+      className="tone-dark relative z-20 flex min-h-svh flex-col items-center justify-end overflow-x-clip bg-black px-4 pt-28 text-center outline-none sm:px-10"
     >
-      {/* The neural network behind the words, and its Pause motion button */}
-      <NeuralLayer />
       {/* The page's h1: Arij's name, for screen readers and search (always present, unlike the intro) */}
       <h1 className="sr-only">Arij Ben Hammadi</h1>
-      {/* A drop of accent shadow on the right, in the empty space: soft, blurred, subtle.
-          Out of focus on purpose, so the sharp headline is the focus. Settles in on landing
-          (globals.css .hero-drop). The text below is positioned so it draws above it. */}
-      <div
-        data-testid="hero-drop"
-        aria-hidden="true"
-        className="hero-drop pointer-events-none absolute inset-0 overflow-hidden"
-      />
-
+      {/* (kept empty: the soft glow that once sat here is gone, the hero is plain black) */}
+      <div data-testid="hero-drop" aria-hidden="true" className="hero-drop pointer-events-none absolute inset-0 overflow-hidden" />
       {/* As this part leaves the screen it softens and sinks back while the next section rises
           over it (globals.css .hero-exit, .sheet-rise): focus handed on, not cut */}
-      <div className="hero-exit relative z-10 flex w-full max-w-5xl flex-col items-start lg:max-w-[56%]">
-        <HeroFocus className={HEADLINE} hintId="hero-hint">
-          {/* The space keeps "blur to" apart for screen readers */}
-          From blur{" "}
+      <div data-hero-build="static" className="hero-exit relative z-10 flex w-full max-w-6xl flex-col items-center">
+        <h2 className={HEADLINE}>
+          {/* Each line split by a turning tile (decorative); the spaces keep the words apart for
+              screen readers, which hear "From blur to focus." */}
+          <span data-build-part="line-1" className="inline-block">
+            From <MorphTile /> blur
+          </span>{" "}
           <br />
-          {/* The movable focus square starts on "FO" (hero-focus.tsx) */}
-          to <span className="hero-fo">fo</span>cus.
-        </HeroFocus>
-
-        {/* What the square does, said plainly. [DRAFT COPY] */}
-        <p id="hero-hint" className="relative mt-5 font-mono text-[11px] tracking-[0.1em] text-muted-foreground uppercase sm:text-[13px] sm:tracking-[0.16em]">
-          <span aria-hidden="true" className="mr-2 inline-block size-2 bg-brand align-middle" />
-          Move the square to blur or focus
-        </p>
-
+          <span data-build-part="line-2" className="inline-block">
+            to <MorphTile offset={0.6} /> focus.
+          </span>
+        </h2>
         {/* Arij's own copy: bigger and easy to read */}
-        <div className="relative mt-10 max-w-[44ch] space-y-4 leading-relaxed">
-          <p className="text-xl font-medium text-foreground sm:text-2xl">I turn blurred ideas into clear, working experiences.</p>
-          <p className="text-lg text-muted-foreground sm:text-xl">
-            I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the
-            first pixel to the final build, I make things happen.
-          </p>
+        <div className="relative mt-10 grid max-w-[44ch] justify-items-center gap-4 leading-relaxed">
+          <div data-build-part="copy" className="grid gap-4">
+            <p className="text-xl font-medium text-foreground sm:text-2xl">I turn blurred ideas into clear, working experiences.</p>
+            <p className="text-lg text-muted-foreground sm:text-xl">
+              I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the
+              first pixel to the final build, I make things happen.
+            </p>
+          </div>
         </div>
+        {/* The deck: a card per part of the page, and the CV over it */}
+        <HeroDeck />
+        {/* The three agents who build the hero, once (decorative) */}
+        <HeroAgents />
       </div>
+      <MotionPause />
     </section>
   );
 }

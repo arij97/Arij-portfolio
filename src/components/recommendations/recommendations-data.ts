@@ -57,4 +57,29 @@ export const RECOMMENDATIONS: readonly Recommendation[] = [
       "I had the pleasure of working with Arij at EY, and I truly appreciated our collaboration. She is a talented and dedicated UX professional with a strong user-centered mindset, great attention to detail, and a creative approach to problem-solving. She is also a supportive teammate with a positive attitude and great communication skills. I highly recommend her and wish her all the best in her future endeavors!",
     ],
   },
+  {
+    name: "Feriel Ben Chedly",
+    initials: "FB",
+    role: "Senior UX/UI Designer",
+    relationship: "Worked with Arij on the same team at EY",
+    pull: "I worked with Arij at EY, and she was a fantastic colleague and collaborator.",
+    text: [
+      "I worked with Arij at EY, and she was a fantastic colleague and collaborator. She was always willing to help and find practical solutions to the challenges we faced even when project constraints made things difficult.",
+      "She is technically skilled, and a strong communicator. She’s someone I could rely on whenever I had a question, and she worked especially well with international teams across different backgrounds and roles, including developers, QA, and business analysts.",
+      "A plus point is she’s curious about new technologies and great at finding fresh ways to use existing tools to make work easier.",
+      "I would really recommend her!",
+    ],
+  },
+  {
+    name: "Badreddine Aniba",
+    initials: "BA",
+    role: "Product Designer · Design Systems @ ClearCompany",
+    relationship: "Worked with Arij on the same team at ClearCompany",
+    pull: "She has a great ability to approach challenges with fresh ideas while keeping a strong focus on the quality of her work.",
+    text: [
+      "I had the pleasure of working with Arij and really appreciated her creativity and attention to detail. She has a great ability to approach challenges with fresh ideas while keeping a strong focus on the quality of her work.",
+      "She is thoughtful in her approach, detail-oriented, and always brings a creative perspective to the table. Her dedication and ability to turn ideas into well-considered design solutions make her a valuable person to work with.",
+      "It was a pleasure collaborating with her, and I highly recommend her to any team looking for a talented and creative design professional.",
+    ],
+  },
 ];

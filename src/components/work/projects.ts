@@ -1,4 +1,5 @@
-// Selected work, most to least important (agreed order). Copy from Arij's previous site.
+// Selected work, most to least important (agreed order): the three featured cases (TA, Cortex,
+// AI-RE), then Avidia, EY Canada, EY Luxembourg and Deraya. Copy from Arij's previous site and CV.
 // featured = proves the "design + code" headline; medium = adds a new reason (AI, enterprise);
 // compact = range.
 
@@ -34,15 +35,6 @@ export const PROJECTS: readonly Project[] = [
     page: "/work/talent-acquisition",
   },
   {
-    title: "ClearCompany · Design System",
-    short: "System",
-    tag: "Design systems · Design engineering",
-    weight: "featured",
-    blur: "Fragmented UI and inconsistent components across the product, slowing design and engineering.",
-    explore: "Audited every surface and partnered with developers to see how components were really built.",
-    focus: "One system (foundations, components and tokens) in Storybook, with Figma variables + Style Dictionary.",
-  },
-  {
     // [DRAFT COPY] for Arij to review
     title: "KORA · Cortex",
     short: "Cortex",
@@ -56,6 +48,36 @@ export const PROJECTS: readonly Project[] = [
       alt: "Cortex's Neuro Lens scoring a sample screen: a cog-fit of 64, with attention, contrast, hierarchy and memory bars and ranked findings",
     },
     page: "/work/cortex",
+  },
+  {
+    // [DRAFT COPY] from Arij's AI-RE case study canvas. [OPEN: AI-RE] role, timeline and results.
+    title: "AI-RE · Real estate workspace",
+    short: "AI-RE",
+    tag: "Product redesign · AI assistant · Accessibility",
+    weight: "featured",
+    blur: "Project directors juggle permits, budgets and contractors across several tools. The MVP gathered them in one place, but every screen asked for equal attention, so the urgent things were easy to miss.",
+    explore: "Audited the MVP, built three proto-personas and mapped a permit renewal end to end to find where urgent work got lost and why the assistant's answers were hard to trust.",
+    focus: "A calmer workspace: what needs attention first, assistant answers that cite their documents and turn into tasks, status in words not colour, and WCAG 2.2 AA across 16 screens.",
+    shot: {
+      src: "/work/ai-re/dashboard.jpg",
+      alt: "AI-RE's redesigned dashboard: key figures, a projects table with status as a dot and a word, and the tasks due soon",
+    },
+    page: "/work/ai-re",
+  },
+  {
+    // [DRAFT COPY] from Arij's Avidia canvas. [OPEN: Avidia] role, timeline and outcome.
+    title: "Avidia · HR mobile app",
+    short: "HR",
+    tag: "Mobile UX · HR self-service · Accessibility",
+    weight: "medium",
+    blur: "The employee app worked, but it was hard to read, hard to tap and easy to get wrong: light text on gradients, tiny targets, status in colour alone, payroll figures that didn't add up.",
+    explore: "Audited more than 30 screens against WCAG 2.2 AA and usability heuristics, and walked the leave request step by step to find where people stalled.",
+    focus: "Leave, approvals and pay in fewer steps: one “Request leave” button, errors that suggest the fix, net pay that adds up, and every screen at WCAG 2.2 AA with 44 px targets.",
+    shot: {
+      src: "/work/avidia/cover.jpg",
+      alt: "Three of Avidia's redesigned phone screens: home with leave balances, a leave request catching a wrong time, and payroll with net pay and how it adds up",
+    },
+    page: "/work/avidia",
   },
   {
     title: "EY Canada · GenAI Data Modernization",

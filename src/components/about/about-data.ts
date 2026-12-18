@@ -49,7 +49,7 @@ export const NODES: readonly { key: string; title: string; text: string; x: numb
 ];
 
 /** [DRAFT COPY] The game's hint, before any neuron is connected */
-export const HINT = "Connect the neurons to see how I think: click one, or drag from my photo to it.";
+export const HINT = "Connect the ideas to see how I think: click one, or drag from my photo to it.";
 
 /** [DRAFT COPY] With all four connected */
 export const DONE =

@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { AskAboutProject } from "./ask-about-project";
+import { FolderClip } from "./folder-clip";
 import { PROJECTS, type Project } from "./projects";
 import { WorkShot } from "./work-shot";
 
@@ -159,9 +160,9 @@ function follow(e: PointerEvent<HTMLElement>) {
 }
 
 /**
- * The sheets' colours, in turn: white, black, pink (pink leads; text on it is black, 5.3:1).
- * Fixed tones (.tone-fixed), so the stack reads the same in both themes. Muted text: neutral-600
- * on white is 7.8:1, neutral-400 on black 8.6:1; on pink everything is black.
+ * Every sheet is white with black text (16:1; muted text neutral-600, 7.8:1), the same in both themes
+ * (.tone-fixed), so nothing on a sheet ever struggles for contrast. The featured ones are held by a
+ * black binder clip (folder-clip.tsx) and say "Featured" in words.
  */
 const TONES = [
   {
@@ -170,20 +171,6 @@ const TONES = [
     ink: "text-black",
     muted: "text-neutral-600",
     button: "border-black hover:bg-black hover:text-white focus-visible:outline-black",
-  },
-  {
-    sheet: "bg-black text-white",
-    line: "border-white/25",
-    ink: "text-white",
-    muted: "text-neutral-400",
-    button: "border-white hover:bg-white hover:text-black focus-visible:outline-white",
-  },
-  {
-    sheet: "bg-[#ff0045] text-black",
-    line: "border-black/30",
-    ink: "text-black",
-    muted: "text-black",
-    button: "border-black hover:bg-black hover:text-[#ff0045] focus-visible:outline-black",
   },
 ] as const;
 
@@ -304,9 +291,10 @@ export function WorkList() {
 
   return (
     <div data-testid="work-path" className="work-stack relative">
-      <ol aria-label="Projects" className="grid gap-16 pt-10 md:gap-[18vh]">
+      <ol aria-label="Projects" className="grid gap-16 pt-10 md:gap-[18vh]" style={{ "--tabs": PROJECTS.length } as CSSProperties}>
         {PROJECTS.map((p, i) => {
           const t = TONES[i % TONES.length]!;
+          const featured = p.weight === "featured";
           return (
             <li
               key={p.title}
@@ -323,12 +311,19 @@ export function WorkList() {
               <article
                 onClick={() => show(i)}
                 onPointerMove={follow}
+                data-featured={featured}
                 className={cn(
-                  "work-sheet-body tone-fixed relative grid cursor-pointer content-start gap-8 border p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:gap-10 lg:p-10",
+                  "work-sheet-body tone-fixed relative grid cursor-pointer content-start border",
+                  featured
+                    ? "gap-8 border-t-[6px] p-5 sm:p-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] md:gap-10 lg:p-10"
+                    : "gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-8 lg:p-8",
                   t.sheet,
                   t.line,
+                  featured && "border-t-[#ff0045]",
                 )}
               >
+                {/* Featured: a black binder clip holds the folder (three.js; decorative, the sheet says "Featured") */}
+                {featured && <FolderClip className="pointer-events-none absolute -top-[104px] right-12 z-20 hidden sm:block" />}
                 {/* The folder tab (decorative: the number is also in the sheet) */}
                 <span
                   aria-hidden="true"
@@ -353,10 +348,24 @@ export function WorkList() {
 
                 <div className="grid content-start gap-6">
                   <div className={cn("flex items-baseline justify-between gap-4", label, t.muted)}>
-                    <span className={t.ink}>{pad3(i + 1)}</span>
+                    <span className={cn("flex items-center gap-3", t.ink)}>
+                      {pad3(i + 1)}
+                      {/* said in words too, not only by the pink tab */}
+                      {featured && (
+                        <span className="inline-flex items-center gap-1.5 bg-[#ff0045] px-2 py-1 text-black">
+                          <span aria-hidden="true" className="size-1.5 bg-current" />
+                          Featured
+                        </span>
+                      )}
+                    </span>
                     <span className="text-right">{p.tag}</span>
                   </div>
-                  <h3 className="font-display text-4xl leading-[0.9] font-extrabold uppercase [font-stretch:75%] sm:text-5xl lg:text-6xl">
+                  <h3
+                    className={cn(
+                      "font-display leading-[0.9] font-extrabold uppercase [font-stretch:75%]",
+                      featured ? "text-4xl sm:text-5xl lg:text-6xl" : "text-3xl sm:text-4xl lg:text-5xl",
+                    )}
+                  >
                     {p.title}
                   </h3>
                   <Story project={p} short ink={t.ink} muted={t.muted} />
@@ -383,7 +392,7 @@ export function WorkList() {
                 <WorkShot
                   project={p}
                   featured={p.weight === "featured"}
-                  className="work-item-shot aspect-[16/10] w-full self-center"
+                  className={cn("work-item-shot w-full self-center", featured ? "aspect-[16/10]" : "aspect-[16/9]")}
                 />
               </article>
             </li>
