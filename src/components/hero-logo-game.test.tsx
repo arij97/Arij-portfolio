@@ -5,9 +5,9 @@ import { SurpriseDialog, GUESSES } from "./surprise-dialog";
 
 /** jsdom has no WebGL, so the card never gets ready: mark it ready by hand, as the scene does */
 function ready() {
-  const host = screen.getByTestId("hero-logo");
+  const host = screen.getByTestId("hero-room");
   act(() => {
-    host.dataset.logoReady = "true";
+    host.dataset.roomReady = "true";
   });
 }
 

@@ -45,8 +45,8 @@ export function influence(dx: number, dy: number): number {
   return Math.max(0, 1 - d / 2.2) ** 2;
 }
 
-/** s the card sits there before it turns itself over, if nobody touches it */
-export const IDLE_S = 8;
+/** s the card sits there, the grid reacting to the pointer, before it turns itself over (a click or tap turns it sooner) */
+export const AUTO_FLIP_S = 3;
 /** s the reveal takes */
 export const REVEAL_S = 1.6;
 

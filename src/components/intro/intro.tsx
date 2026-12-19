@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { cn } from "@/lib/utils";
-import { cardSize, gridLayout, IDLE_S, isLabelled, labelAt, REVEAL_S, revealFrame } from "./intro-grid";
+import { cardSize, gridLayout, AUTO_FLIP_S, isLabelled, labelAt, REVEAL_S, revealFrame } from "./intro-grid";
 import { IntroScene, type IntroControl } from "./intro-scene";
 import { pullClock } from "./pull-clock";
 
@@ -31,7 +31,7 @@ const small = "font-mono text-[11px] tracking-[0.14em] uppercase";
  * the logo and nav appear.
  *
  * A gate, so it's kept kind: a "Skip intro" button, Esc or a scroll jumps straight to the page, and
- * left alone for a few seconds the card flips itself (WCAG 2.2.2). The page behind is inert until it's
+ * the card flips itself after about three seconds (WCAG 2.2.2), so nobody has to find the card. The page behind is inert until it's
  * gone. Reduced motion, or arriving on a #link: no intro at all.
  */
 export function Intro() {
@@ -75,24 +75,19 @@ export function Intro() {
     return () => held.forEach((el) => el.removeAttribute("inert"));
   }, [phase]);
 
-  // The gate: Esc or a scroll skips; left alone, the card flips itself
+  // The gate: the card turns itself over after a few seconds (a click or tap, Enter or Space does it sooner);
+  // Esc or a scroll skips the intro. The timer doesn't wait on the pointer: the flip is automatic.
   useEffect(() => {
     if (phase !== "gate") return;
-    let idle = window.setTimeout(flip, IDLE_S * 1000);
-    const wake = () => {
-      window.clearTimeout(idle);
-      idle = window.setTimeout(flip, IDLE_S * 1000);
-    };
-    const onKey = (e: KeyboardEvent) => (e.key === "Escape" ? skip() : wake());
+    const auto = window.setTimeout(flip, AUTO_FLIP_S * 1000);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
     const onWheel = () => skip();
     window.addEventListener("keydown", onKey);
     window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("pointermove", wake, { passive: true });
     return () => {
-      window.clearTimeout(idle);
+      window.clearTimeout(auto);
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("pointermove", wake);
     };
   }, [phase, flip, skip]);
 
@@ -218,14 +213,17 @@ export function Intro() {
                   {!gl && (
                     <>
                       <span className="size-3 bg-[#ff0045]" />
-                      <span className="font-display text-[2.6rem] leading-[0.95] font-extrabold uppercase [font-stretch:75%]">
-                        Arij
-                        <br />
-                        Ben
-                        <br />
-                        Hammadi
-                      </span>
-                      <span className={cn(small, "text-[#ff0045]")}>Flip to enter →</span>
+                      {/* two square eyes (decorative) */}
+                      <svg aria-hidden="true" viewBox="0 0 100 40" className="w-full">
+                        {[10, 56].map((x) => (
+                          <g key={x}>
+                            <rect x={x} y="2" width="34" height="30" fill="#fff" />
+                            <rect x={x + 10} y="10" width="14" height="14" fill="#0a0a0a" />
+                            <rect x={x + 18} y="11.5" width="4" height="4" fill="#ff0045" />
+                          </g>
+                        ))}
+                      </svg>
+                      <span className={cn(small, "text-white/80")}>Design engineer</span>
                     </>
                   )}
                 </button>

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 export const AGENTS = [
   { id: "research", name: "Research agent", doing: "Typing the headline", done: "Headline set", tag: "bg-white text-black", arrow: "var(--color-white)", edge: "var(--color-black)" },
   { id: "design", name: "Design agent", doing: "Placing the copy", done: "Copy placed", tag: "bg-[#ff0045] text-black", arrow: "#ff0045", edge: "var(--color-black)" },
-  { id: "code", name: "Code agent", doing: "Floating the logo", done: "Logo floating", tag: "border border-white bg-black text-white", arrow: "var(--color-black)", edge: "var(--color-white)" },
+  { id: "code", name: "Code agent", doing: "Opening the room", done: "Room open", tag: "border border-white bg-black text-white", arrow: "var(--color-black)", edge: "var(--color-white)" },
 ] as const;
 
 /** s: when each part of the build happens (one run, about four seconds, then never again) */
@@ -14,7 +14,7 @@ export const BUILD = {
   line1: [0.5, 0.75],
   line2: [1.35, 0.75],
   copy: [1.75, 0.6],
-  /** the logo fades up (start, how long) */
+  /** the room fades up (start, how long) */
   deal: [2.4, 1.2],
   /** the cursors leave */
   out: 4.0,
@@ -30,7 +30,7 @@ const ms = (s: number) => Math.round(s * 1000);
 /**
  * The hero, built in front of you by three AI agents (after multiplayer cursors in a design tool):
  * once the intro has handed over, a Research agent types the headline line by line, a Design agent
- * drags Arij's copy into place, and a Code agent floats the 3D logo in beside it. Each cursor carries a sharp name tag with what it's doing; when the hero is built they leave.
+ * drags Arij's copy into place, and a Code agent opens the 3D room behind it. Each cursor carries a sharp name tag with what it's doing; when the hero is built they leave.
  * Plays once, in about four seconds, never again (so nothing keeps moving: WCAG 2.2.2), and any
  * click, key, scroll or touch finishes it at once. It only moves what the hero already shows: the
  * parts are marked data-build-part in hero.tsx, and screen readers get the hero's own text, never
@@ -97,7 +97,7 @@ export function HeroAgents() {
     const copy = part("copy");
     const logos = part("logos");
     const [l1, l2, cp, dk] = [box(line1), box(line2), box(copy), box(logos)];
-    /** s: when the logo is in */
+    /** s: when the room is in */
     const dealt = BUILD.deal[0] + BUILD.deal[1];
     const typed = (el: HTMLElement | null) => Math.max(4, (el?.textContent ?? "").replace(/\s+/g, "").length + 2);
 
@@ -134,7 +134,7 @@ export function HeroAgents() {
       0.7 + BUILD.copy[1],
     );
 
-    // 3. Code floats the logo in: it fades up beside the text while its cursor sweeps across the hero
+    // 3. Code opens the room: it fades up behind the text while its cursor sweeps across the hero
     play(logos, [{ opacity: 0 }, { opacity: 1 }], BUILD.deal[0], BUILD.deal[1], "ease-out");
     play(
       code,

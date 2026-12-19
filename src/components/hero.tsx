@@ -1,20 +1,31 @@
-import { HeroAgents } from "@/components/hero-agents";
-import { HeroLogoGame } from "@/components/hero-logo-game";
-import { MorphTile } from "@/components/morph-tile";
-import { MotionPause } from "@/components/motion-pause";
+import { HeroPattern } from "@/components/hero-pattern";
+import { HeroHopper } from "@/components/hero-hopper";
+import { ScrollCue } from "@/components/scroll-cue";
 
-/** Headline type: big, plain, condensed, centred. */
-const HEADLINE =
-  "font-display text-[clamp(3.6rem,12vw,11.5rem)] lg:text-[clamp(4rem,7.6vw,9.5rem)] text-left leading-[0.9] font-extrabold tracking-tight text-foreground uppercase [font-stretch:75%]";
+/** The headline's letters, one span each, so the writing square can bring them into focus one by one (decorative: the heading carries the words) */
+function Letters({ text }: { text: string }) {
+  return (
+    <>
+      {[...text].map((c, i) =>
+        c === " " ? (
+          " "
+        ) : (
+          <span key={i} className="hero-letter" aria-hidden="true">
+            {c}
+          </span>
+        ),
+      )}
+    </>
+  );
+}
 
 /**
- * Hero, right after the intro hands off (after vandslab.com's hero, in Arij's style): everything
- * left-aligned on plain black (the text on the left, the 3D logo on the right on a desktop and above the text on a phone), the headline huge on two lines, each split by a square tile that turns
- * through a pink square, four squares and her mark (morph-tile.tsx). Then Arij's own copy. Behind it
- * all, one big puffy 3D KORA logo floats (hero-logo.tsx).
- * Three AI agents build it in front of you once, as the intro hands over (hero-agents.tsx): the
- * parts they build are marked data-build-part. "Pause motion" stops the turning tiles and the logo.
- * On phones the text takes the full width.
+ * Hero, after dakshgajjar.com's: a plain white screen (fixed colours, the same in either theme), one huge
+ * heavy headline in black, tight and left-aligned, each line coming into focus out of a soft
+ * blur in turn (globals.css .hero-line); the first line rests a little soft, the second sharp: from
+ * blur to focus. Arij's own copy sits small at the bottom left and "Scroll to enter" is at the bottom
+ * right. The site's focus square writes the headline: it hops from letter to letter and each comes into
+ * focus as it lands, then it rests at the end (hero-hopper.tsx), and the site's grid pattern fades in very faintly on the right of a desktop screen (hero-pattern.tsx). Real text throughout, so it reads and zooms like any page. The page's h1 stays for screen readers.
  */
 export function Hero() {
   return (
@@ -22,42 +33,38 @@ export function Hero() {
       id="hero"
       tabIndex={-1}
       aria-label="Hero"
-      className="tone-dark relative z-20 flex min-h-svh flex-col items-start justify-end overflow-x-clip bg-black px-4 pt-28 text-left outline-none sm:px-10"
+      className="tone-fixed relative z-20 flex min-h-svh flex-col justify-center overflow-x-clip bg-white px-4 pt-28 pb-20 text-[#0a0a0a] outline-none sm:px-10 sm:pb-24"
     >
-      {/* The page's h1: Arij's name, for screen readers and search (always present, unlike the intro) */}
+      {/* The other side: the site's grid pattern, very faint, on the right of a desktop screen (decorative) */}
+      <HeroPattern />
+      {/* The page's h1: Arij's name, for screen readers and search (always present) */}
       <h1 className="sr-only">Arij Ben Hammadi</h1>
-      {/* (kept empty: the soft glow that once sat here is gone, the hero is plain black) */}
-      <div data-testid="hero-drop" aria-hidden="true" className="hero-drop pointer-events-none absolute inset-0 overflow-hidden" />
-      {/* As this part leaves the screen it softens and sinks back while the next section rises
-          over it (globals.css .hero-exit, .sheet-rise): focus handed on, not cut */}
-      <div data-hero-build="static" className="hero-exit relative z-10 flex w-full flex-1 flex-col items-start justify-start pt-4 pb-20 text-left sm:pt-8 lg:justify-center lg:pt-0 lg:pb-32">
-        {/* The floating 3D logo: beside the text on a desktop, above it on a phone (a button too: it opens the surprise popover; the Code agent floats it in) */}
-        <HeroLogoGame data-build-part="logos" className="pointer-events-none relative -z-10 mb-6 h-[32svh] w-full lg:absolute lg:-top-28 lg:right-[calc(50%-50vw)] lg:bottom-0 lg:mb-0 lg:h-auto lg:w-[52vw]" />
-        <h2 className={HEADLINE}>
-          {/* Each line split by a turning tile (decorative); the spaces keep the words apart for
-              screen readers, which hear "From blur to focus." */}
-          <span data-build-part="line-1" className="inline-block">
-            From <MorphTile /> blur
+      {/* The writing square: the focus square hops along the headline and brings each letter into focus (decorative) */}
+      <HeroHopper />
+      {/* The headline, and Arij's own copy right under it */}
+      <div className="hero-exit relative z-10 grid gap-8 sm:gap-14">
+        {/* Archivo, heavy, uppercase, tight, the size of the screen's width */}
+        <h2 aria-label="From blur to focus." className="font-display text-[clamp(3.4rem,14.7vw,17rem)] leading-[0.78] font-extrabold tracking-[-0.085em] text-[#0a0a0a] uppercase [font-stretch:100%]">
+          <span className="hero-line" style={{ "--i": 0, "--rest-blur": "3px", "--rest-opacity": 0.82 } as React.CSSProperties}>
+            <Letters text="From blur" />
           </span>{" "}
-          <br />
-          <span data-build-part="line-2" className="inline-block">
-            to <MorphTile offset={0.6} /> focus.
+          <span className="hero-line" style={{ "--i": 1 } as React.CSSProperties}>
+            <Letters text="to focus." />
           </span>
         </h2>
-        {/* Arij's own copy: bigger and easy to read */}
-        <div className="relative mt-10 grid max-w-[44ch] justify-items-start gap-4 leading-relaxed sm:max-w-none">
-          <div data-build-part="copy" className="grid gap-4">
-            <p className="text-xl font-medium text-foreground sm:text-2xl sm:whitespace-nowrap">I turn blurred ideas into clear, working experiences.</p>
-            <p className="max-w-[44ch] text-lg text-muted-foreground sm:text-xl">
-              I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the
-              first pixel to the final build, I make things happen.
-            </p>
-          </div>
+        <div className="grid max-w-[44ch] gap-3 leading-snug sm:max-w-[52ch]">
+          <p className="text-xl font-medium text-[#0a0a0a] sm:text-2xl sm:whitespace-nowrap">I turn blurred ideas into clear, working experiences.</p>
+          <p className="text-base text-[#525252] sm:text-xl">
+            I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the first
+            pixel to the final build, I make things happen.
+          </p>
         </div>
-        {/* The three agents who build the hero, once (decorative) */}
-        <HeroAgents />
       </div>
-      <MotionPause />
+
+      {/* The cue, bottom right */}
+      <div className="absolute right-4 bottom-6 z-10 sm:right-10 sm:bottom-8">
+        <ScrollCue />
+      </div>
     </section>
   );
 }

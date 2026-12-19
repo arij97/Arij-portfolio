@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cardSize, influence, isLabelled, revealFrame } from "./intro-grid";
+import { gazeToward, glanceAt, openAt, stepGaze } from "./eyes";
 
 export type IntroControl = {
   /** performance.now() when the card was flipped; null while it waits */
@@ -19,8 +20,12 @@ type Props = {
   onUnavailable: () => void;
 };
 
-/** Text on the card's two faces, drawn once on a canvas. */
-function faceTexture(THREE: typeof import("three"), kind: "front" | "back", cw: number, ch: number, sans: string, mono: string) {
+/**
+ * The card's front, drawn live: a black card with two square eyes that look about the room, follow the
+ * pointer while it moves and blink now and then (eyes.ts). `paint` redraws it for the eyes' openness
+ * (1 open .. 0 shut) and gaze (−1..1); the texture is flagged for upload each time.
+ */
+function eyeFront(THREE: typeof import("three"), cw: number, ch: number, mono: string) {
   const k = 2;
   const cv = document.createElement("canvas");
   cv.width = cw * k;
@@ -28,32 +33,63 @@ function faceTexture(THREE: typeof import("three"), kind: "front" | "back", cw: 
   const g = cv.getContext("2d")!;
   g.scale(k, k);
   const pad = 22;
-  if (kind === "front") {
+  const eyeW = cw * 0.34;
+  const eyeH = eyeW * 0.88;
+  const paint = (open: number, gx: number, gy: number) => {
     g.fillStyle = "#0a0a0a";
     g.fillRect(0, 0, cw, ch);
     g.fillStyle = "#ff0045";
     g.fillRect(0, 0, cw, 6);
     g.fillRect(pad, pad + 6, 12, 12);
-    g.fillStyle = "#ffffff";
-    g.textBaseline = "alphabetic";
-    g.font = `800 ${Math.round(cw * 0.15)}px ${sans}`;
-    const name = ["ARIJ", "BEN", "HAMMADI"];
-    name.forEach((line, i) => g.fillText(line, pad, ch * 0.5 + i * cw * 0.15));
+    for (const cx of [cw * 0.29, cw * 0.71]) {
+      const cy = ch * 0.5;
+      const hh = Math.max(0.04, open) * eyeH;
+      g.save();
+      g.beginPath();
+      g.rect(cx - eyeW / 2, cy - hh / 2, eyeW, hh);
+      g.fillStyle = "#ffffff";
+      g.fill();
+      g.clip();
+      // the pupil, looking where the gaze says, and a pink glint
+      const px = cx + gx * eyeW * 0.2;
+      const py = cy + gy * eyeH * 0.17;
+      const ps = eyeW * 0.4;
+      g.fillStyle = "#0a0a0a";
+      g.fillRect(px - ps / 2, py - ps / 2, ps, ps);
+      g.fillStyle = "#ff0045";
+      g.fillRect(px + ps * 0.12, py - ps * 0.38, ps * 0.22, ps * 0.22);
+      g.restore();
+    }
     g.fillStyle = "rgba(255,255,255,0.78)";
     g.font = `500 11px ${mono}`;
-    g.fillText("DESIGN ENGINEER", pad, ch * 0.5 - cw * 0.17);
-    g.fillStyle = "#ff0045";
-    g.fillText("FLIP TO ENTER  →", pad, ch - pad);
-  } else {
-    g.fillStyle = "#ff0045";
-    g.fillRect(0, 0, cw, ch);
-    g.fillStyle = "#000000";
-    const s = Math.round(cw * 0.2);
-    g.fillRect((cw - s) / 2, (ch - s) / 2, s, s);
-    g.font = `500 11px ${mono}`;
-    g.textAlign = "center";
-    g.fillText("BLUR TO FOCUS", cw / 2, ch - pad);
-  }
+    g.textBaseline = "alphabetic";
+    g.textAlign = "left";
+    g.fillText("DESIGN ENGINEER", pad, ch - pad);
+    tex.needsUpdate = true;
+  };
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  paint(1, 0, 0);
+  return { tex, paint };
+}
+
+/** The back of the card, drawn once. */
+function backTexture(THREE: typeof import("three"), cw: number, ch: number, mono: string) {
+  const k = 2;
+  const cv = document.createElement("canvas");
+  cv.width = cw * k;
+  cv.height = ch * k;
+  const g = cv.getContext("2d")!;
+  g.scale(k, k);
+  g.fillStyle = "#ff0045";
+  g.fillRect(0, 0, cw, ch);
+  g.fillStyle = "#000000";
+  const s = Math.round(cw * 0.2);
+  g.fillRect((cw - s) / 2, (ch - s) / 2, s, s);
+  g.font = `500 11px ${mono}`;
+  g.textAlign = "center";
+  g.fillText("BLUR TO FOCUS", cw / 2, ch - 22);
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -73,7 +109,7 @@ function stackOf(cls: string): string {
 /**
  * The intro's three.js layer, over the page's own grid of cells: a pink tint rises under the pointer
  * and ripples out over the cells around it (the cells' pink squares swell with it), and a black
- * card stands in the middle. It tilts toward the pointer; once flipped it turns over, grows past
+ * card with two blinking square eyes stands in the middle. It tilts toward the pointer; once flipped it turns over, grows past
  * the screen's edges and the cover fades off the page. Decorative: the real button is in intro.tsx.
  */
 export function IntroScene({ w, h, cols, rows, cell, control, onUnavailable }: Props) {
@@ -122,7 +158,6 @@ export function IntroScene({ w, h, cols, rows, cell, control, onUnavailable }: P
 
       // The card
       const { cw, ch } = cardSize(w, h);
-      const sans = stackOf("font-display");
       const mono = stackOf("font-mono");
       const side = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, toneMapped: false });
       const front = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, toneMapped: false });
@@ -130,11 +165,13 @@ export function IntroScene({ w, h, cols, rows, cell, control, onUnavailable }: P
       const card = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, 6), [side, side, side, side, front, back]);
       scene.add(card);
       const textures: InstanceType<typeof THREE.CanvasTexture>[] = [];
+      let painter: ReturnType<typeof eyeFront> | null = null;
       // Fonts first, so the type on the faces is the site's own
       void document.fonts?.ready.then(() => {
         if (cancelled) return;
-        const f = faceTexture(THREE, "front", cw, ch, sans, mono);
-        const b = faceTexture(THREE, "back", cw, ch, sans, mono);
+        painter = eyeFront(THREE, cw, ch, mono);
+        const f = painter.tex;
+        const b = backTexture(THREE, cw, ch, mono);
         textures.push(f, b);
         front.map = f;
         front.color.set(0xffffff);
@@ -145,19 +182,30 @@ export function IntroScene({ w, h, cols, rows, cell, control, onUnavailable }: P
       });
 
       let pointer: { x: number; y: number } | null = null;
+      let pointerAt = 0;
       const onMove = (e: PointerEvent) => {
         pointer = e.pointerType === "mouse" ? { x: e.clientX, y: e.clientY } : null;
+        pointerAt = performance.now();
       };
       window.addEventListener("pointermove", onMove, { passive: true });
       const onLeave = () => (pointer = null);
       document.documentElement.addEventListener("pointerleave", onLeave);
 
       const tilt = { x: 0, y: 0 };
+      let gaze = { x: 0, y: 0 };
       let raf = 0;
-      let last = performance.now();
+      const t0 = performance.now();
+      let last = t0;
       const frame = (now: number) => {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
+        // The eyes: they follow the pointer while it moves, otherwise dart about, blinking now and then
+        if (painter) {
+          const t = (now - t0) / 1000;
+          const steer = pointer && now - pointerAt < 1200 && t < 2.2 ? gazeToward(pointer.x, pointer.y, w, h) : glanceAt(t);
+          gaze = stepGaze(gaze, steer, dt);
+          painter.paint(openAt(t), gaze.x, gaze.y);
+        }
         const k = 1 - Math.exp(-dt * 10);
         // Hover ripple
         for (const t of tints) {

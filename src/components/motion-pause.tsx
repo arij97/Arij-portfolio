@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 /**
- * "Pause motion", bottom left of the hero (phones: top left, clear of the cards): stops the turning tiles in the headlines across the page
+ * "Pause motion", top right of the hero: stops the turning tiles in the headlines across the page
  * (html[data-motion-paused], globals.css .morph-face), since they'd otherwise turn for as long as
  * the page is open (WCAG 2.2.2). Hidden under reduced motion, where nothing turns.
  */
@@ -26,7 +26,7 @@ export function MotionPause() {
       aria-pressed={paused}
       onClick={() => setPaused((p) => !p)}
       hidden={!motion}
-      className="absolute top-24 left-4 z-30 sm:top-auto sm:bottom-6 inline-flex min-h-11 items-center gap-2 border border-white/40 px-4 font-mono text-xs tracking-[0.18em] text-white/80 uppercase transition-colors hover:border-white hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-10"
+      className="absolute top-24 right-4 z-30 inline-flex min-h-11 items-center gap-2 border border-[#0a0a0a] bg-white px-4 font-mono text-xs tracking-[0.18em] text-[#0a0a0a] uppercase transition-colors hover:bg-[#0a0a0a] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff0045] sm:right-10"
     >
       <span aria-hidden="true">{paused ? "▶" : "❚❚"}</span>
       {paused ? "Play motion" : "Pause motion"}
