@@ -120,7 +120,7 @@ function Mark({ tool }: { tool: GroupTool }) {
     <span
       data-mark="initials"
       aria-hidden="true"
-      className="flex size-6 shrink-0 items-center justify-center border border-current font-mono text-[10px] tracking-wider"
+      className="flex size-6 shrink-0 items-center justify-center border border-current font-mono text-[11px] tracking-wider"
     >
       {tool.initials}
     </span>

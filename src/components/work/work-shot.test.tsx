@@ -17,7 +17,7 @@ const withShot = (p: Project): Project => ({ ...p, shot: { src: "/work/sample.jp
 
 describe("no screenshot yet: an animated placeholder", () => {
   test("a black frame with a picture icon that comes into focus, decorative only", () => {
-    render(<WorkShot project={PROJECTS[0]} />);
+    render(<WorkShot project={{ ...PROJECTS[0]!, shot: undefined }} />);
     const ph = screen.getByTestId("shot-placeholder");
     expect(ph.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(ph.closest('[data-testid="work-preview"]')).toHaveClass("bg-black");

@@ -23,8 +23,9 @@ function Points({ items }: { items: readonly string[] }) {
 
 /**
  * The Talent Acquisition case study, its own page (/work/talent-acquisition). In-house work, so no
- * screenshots: the story is told Blur → Explore → Focus with diagrams drawn in code (the hiring loop
- * and its AI touchpoints, the screening setup, its states and edge cases), then how it was made.
+ * working files: the story is told Blur → Explore → Focus with diagrams drawn in code (the hiring loop
+ * and its AI touchpoints, the screening setup, its states and edge cases), then three screens from
+ * the product's public website (sample data), then how it was made.
  */
 export function TaCase() {
   const c = TA;
@@ -185,6 +186,33 @@ export function TaCase() {
             </p>
             <p className="max-w-[60ch] text-lg leading-relaxed text-white/90">{c.principle.body}</p>
           </blockquote>
+        </section>
+
+        {/* The product today: three screens from the public website */}
+        <section aria-labelledby="case-product" className="grid gap-8">
+          <div className="grid gap-3">
+            <p className={cn(label, "text-neutral-600")}>From clearcompany.com</p>
+            <h2 id="case-product" className={h2}>
+              {c.product.heading}
+            </h2>
+            <p className="max-w-[64ch] border-l-[3px] border-brand pl-4 text-lg leading-relaxed text-neutral-700">{c.product.note}</p>
+          </div>
+          <div className="grid items-start gap-10 md:grid-cols-2 md:gap-x-8">
+            {c.product.screens.map((s, i) => (
+              <figure key={s.title} className={cn("grid content-start gap-3", i === 2 && "md:col-span-2")}>
+                <div className="overflow-hidden rounded-[14px] border border-black/10 bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- public screenshots, already sized */}
+                  <img src={s.src} alt={s.alt} width={s.w} height={s.h} loading="lazy" className={cn("mx-auto block h-auto w-full", s.w < 400 && "max-w-[20rem]")} />
+                </div>
+                <figcaption className="flex gap-3 text-base leading-relaxed text-neutral-700">
+                  <span className={cn(label, "shrink-0 pt-1 text-neutral-950")}>{String(i + 1).padStart(2, "0")}</span>
+                  <span>
+                    <strong className="font-medium text-neutral-950">{s.title}.</strong> {s.caption}
+                  </span>
+                </figcaption>
+              </figure>
+            ))}
+          </div>
         </section>
 
         {/* How it was made */}

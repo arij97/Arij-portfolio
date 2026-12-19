@@ -1,115 +1,147 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { SiteNav } from "@/components/site-nav";
 import { cn } from "@/lib/utils";
-import { EYES_S, gazeToward, glanceAt, openAt, stepGaze } from "./eyes";
-import { PULL_DURATION, pullFrame } from "./focus-pull";
+import { cardSize, gridLayout, IDLE_S, isLabelled, labelAt, REVEAL_S, revealFrame } from "./intro-grid";
+import { IntroScene, type IntroControl } from "./intro-scene";
 import { pullClock } from "./pull-clock";
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**
- * pull — the intro plays over the real hero (about three seconds)
- * gone — the intro is removed for good
+ * gate   — the grid and the card wait for a flip
+ * reveal — the card turns over, fills the screen and the cover fades off the page
+ * gone   — the intro is removed for good
  */
-type Phase = "pull" | "gone";
+type Phase = "gate" | "reveal" | "gone";
 
-/** Any of these ends the intro at once: the visitor wants the page, not the show. */
-const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
+/** The page behind the intro: kept out of reach of keys and screen readers while the card waits. */
+const BEHIND = 'main > :not([data-testid="intro"]):not(.nav-shell), body > footer';
 
-const small = "font-mono text-xs tracking-[0.3em] uppercase";
+const small = "font-mono text-[11px] tracking-[0.14em] uppercase";
 
 /**
- * Top of the home page, in about four and a half seconds. The first paint is a plain screen with two
- * eyes in the middle, looking about the room in quick glances (following the pointer if it moves),
- * blinking now and then (eyes.ts), while a FOCUS readout counts to 100% (a focus reading, not a
- * loader: it waits on nothing). Then they look straight at you, blink, and the focus pull plays
- * (timings in focus-pull.ts, starting at EYES_S). Then the cover fades away, the hero's agents start
- * building it (hero-agents.tsx), and the logo and nav appear. Not a gate: no scroll lock, the overlay ignores the pointer, and any scroll,
- * click, touch or key (Esc included) jumps straight to the end. Decorative: screen readers get the
- * hero's own h1. Reduced motion, or arriving on a #link: no intro at all.
+ * Top of the home page. The first screen is a grid of square cells, white and pale grey, the white
+ * ones labelled with what I do and where (a pink square beside each), and one black card in the
+ * middle. The cells react to the pointer (a pink tint and a swelling square, rippling outwards: three.js,
+ * intro-scene.tsx). Flip the card (click, tap, Enter or Space) and it turns over, grows to fill the
+ * screen and the cover fades away; then the hero's agents start building it (hero-agents.tsx) and
+ * the logo and nav appear.
+ *
+ * A gate, so it's kept kind: a "Skip intro" button, Esc or a scroll jumps straight to the page, and
+ * left alone for a few seconds the card flips itself (WCAG 2.2.2). The page behind is inert until it's
+ * gone. Reduced motion, or arriving on a #link: no intro at all.
  */
 export function Intro() {
-  const [phase, setPhase] = useState<Phase>("pull");
+  const [phase, setPhase] = useState<Phase>("gate");
   const [logoReached, setLogoReached] = useState(false);
+  const [layout, setLayout] = useState<{ w: number; h: number } | null>(null);
+  const [gl, setGl] = useState(true);
   const showLogo = logoReached || phase === "gone";
   const cover = useRef<HTMLDivElement>(null);
-  const readout = useRef<HTMLParagraphElement>(null);
-  const percent = useRef<HTMLSpanElement>(null);
-  const eyes = useRef<SVGSVGElement>(null);
+  const control = useRef<IntroControl>({ revealAt: null });
 
-  // The intro: every frame writes the eyes, the readout and the fade through refs.
+  const flip = useCallback(() => setPhase((p) => (p === "gate" ? "reveal" : p)), []);
+  const skip = useCallback(() => setPhase("gone"), []);
+  const unavailable = useCallback(() => setGl(false), []);
+
+  // Skipped at once for reduced motion or a #link; otherwise measure the screen for the grid
   useEffect(() => {
-    if (phase !== "pull") return;
     if (prefersReducedMotion() || window.location.hash) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
       setPhase("gone");
       return;
     }
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setLayout({ w: window.innerWidth, h: window.innerHeight }));
+    };
+    setLayout({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+    };
+  }, []);
+
+  // The page behind waits, out of reach, until the intro is gone
+  useEffect(() => {
+    if (phase === "gone") return;
+    const held = Array.from(document.querySelectorAll<HTMLElement>(BEHIND));
+    held.forEach((el) => el.setAttribute("inert", ""));
+    return () => held.forEach((el) => el.removeAttribute("inert"));
+  }, [phase]);
+
+  // The gate: Esc or a scroll skips; left alone, the card flips itself
+  useEffect(() => {
+    if (phase !== "gate") return;
+    let idle = window.setTimeout(flip, IDLE_S * 1000);
+    const wake = () => {
+      window.clearTimeout(idle);
+      idle = window.setTimeout(flip, IDLE_S * 1000);
+    };
+    const onKey = (e: KeyboardEvent) => (e.key === "Escape" ? skip() : wake());
+    const onWheel = () => skip();
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("pointermove", wake, { passive: true });
+    return () => {
+      window.clearTimeout(idle);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("pointermove", wake);
+    };
+  }, [phase, flip, skip]);
+
+  // The reveal: the card turns and grows (intro-scene.tsx reads the same clock); here the cover fades
+  useEffect(() => {
+    if (phase !== "reveal") return;
     const root = document.documentElement;
     const start = performance.now();
-    pullClock.start(start);
+    control.current.revealAt = start;
+    // the hero's cards come into their fan as the cover fades, so start their clock a little ahead
+    pullClock.start(start - 600);
     root.dataset.pullLive = "";
     let frame = 0;
     let logo = false;
-    let last = start;
-    let gaze = { x: 0, y: 0 };
-    let pointer: { x: number; y: number; at: number } | null = null;
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== "touch") pointer = { x: e.clientX, y: e.clientY, at: performance.now() };
-    };
-    window.addEventListener("pointermove", onMove, { passive: true });
-    const end = () => setPhase("gone");
     const tick = (now: number) => {
-      const t = Math.max(0, (now - start) / 1000);
-      const dt = Math.min(0.05, (now - last) / 1000);
-      last = now;
-      // the eyes look around first; the focus pull starts once they've looked straight at you
-      const f = pullFrame(t - EYES_S + 1.2);
-      const pct = Math.round(100 * Math.min(1, t / EYES_S));
-      if (percent.current) percent.current.textContent = `${String(pct).padStart(2, "0")}%`;
-      const eyeSvg = eyes.current;
-      if (eyeSvg) {
-        // they follow the pointer while it moves, otherwise dart about; last of all, straight at you
-        const steer = pointer && now - pointer.at < 1200 && t < 2.2 ? gazeToward(pointer.x, pointer.y, window.innerWidth, window.innerHeight) : glanceAt(t);
-        gaze = stepGaze(gaze, steer, dt);
-        const open = openAt(t);
-        eyeSvg.querySelectorAll<SVGGElement>("[data-eye]").forEach((g) => (g.style.transform = `scaleY(${Math.max(0.04, open).toFixed(3)})`));
-        eyeSvg.querySelectorAll<SVGGElement>("[data-pupil]").forEach((g) => (g.style.transform = `translate(${(gaze.x * 40).toFixed(2)}px, ${(gaze.y * 26).toFixed(2)}px)`));
-        eyeSvg.style.opacity = String(Math.max(0, 1 - f.lens * 2.5));
-      }
-      if (readout.current) readout.current.style.opacity = String(f.readout);
-      // the cover simply fades away, showing the hero (the agents build it once it's gone)
-      if (cover.current) cover.current.style.opacity = String(1 - f.lens);
+      const f = revealFrame(Math.max(0, (now - start) / 1000));
+      if (cover.current) cover.current.style.opacity = String(f.cover);
       if (f.landed) root.dataset.landed = "";
       if (f.logo && !logo) {
         logo = true;
         setLogoReached(true);
       }
-      if (f.done) return end();
+      if (f.done) return skip();
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
-    // Nothing can stay stuck: the intro ends on time even if frames stall
-    const timeout = window.setTimeout(end, (PULL_DURATION + EYES_S - 1.2 + 0.4) * 1000);
-    SKIP_EVENTS.forEach((type) => window.addEventListener(type, end, { passive: true }));
+    // Nothing can stay stuck: it ends on time even if frames stall
+    const timeout = window.setTimeout(skip, (REVEAL_S + 0.4) * 1000);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("wheel", skip, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timeout);
-      SKIP_EVENTS.forEach((type) => window.removeEventListener(type, end));
-      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("wheel", skip);
       pullClock.stop();
       delete root.dataset.pullLive;
     };
-  }, [phase]);
+  }, [phase, skip]);
 
   // Gone: the hero's own arrival plays (or has played), the header shows.
   useEffect(() => {
     if (phase !== "gone") return;
     document.documentElement.dataset.landed = "";
   }, [phase]);
+
+  const grid = layout ? gridLayout(layout.w, layout.h) : null;
+  const card = layout ? cardSize(layout.w, layout.h) : null;
 
   return (
     <>
@@ -125,37 +157,91 @@ export function Intro() {
       <SiteNav visible={showLogo} />
 
       {phase !== "gone" && (
-        // Decorative and see-through to the pointer: the page under it works from the start
         <div
           data-intro-pull=""
           data-testid="intro"
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 overflow-hidden text-foreground"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Welcome"
+          className={cn("fixed inset-0 z-40 overflow-hidden text-black", phase === "reveal" && "pointer-events-none")}
         >
-          {/* The cover: a plain screen with the eyes; it fades away to show the hero */}
-          <div ref={cover} data-testid="intro-scene" className="intro-cover absolute inset-0 bg-background">
-            {/* Two square eyes, looking about the room and blinking, then straight at you */}
-            <svg
-              ref={eyes}
-              data-testid="intro-eyes"
-              viewBox="0 0 400 170"
-              className="absolute top-1/2 left-1/2 w-[min(72vw,34rem)] -translate-x-1/2 -translate-y-1/2 overflow-visible text-foreground"
-            >
-              {[108, 292].map((cx, k) => (
-                <g key={cx} data-eye={k} className="intro-eye">
-                  {/* square eyes, sharp like the focus square */}
-                  <rect x={cx - 70} y={25} width={140} height={120} fill="#fff" stroke="currentColor" strokeWidth={5} />
-                  <g data-pupil="">
-                    <rect x={cx - 24} y={61} width={48} height={48} fill="#0a0a0a" />
-                    <rect x={cx + 6} y={67} width={11} height={11} fill="#ff0045" />
-                  </g>
-                </g>
-              ))}
-            </svg>
-            {/* A focus reading, not a loader: it counts with the particles coming into focus. [DRAFT COPY] */}
-            <p ref={readout} className={cn(small, "absolute inset-x-4 bottom-8 text-center text-foreground")}>
-              Focus <span ref={percent} className="tabular-nums">00%</span>
-            </p>
+          {/* The cover: the grid and the card; it fades away to show the hero */}
+          <div ref={cover} data-testid="intro-scene" className="intro-cover absolute inset-0 bg-white">
+            {grid && layout && card && (
+              <>
+                {/* The cells (decorative): the cells' pink squares swell with the hover (--h, set from intro-scene.tsx) */}
+                <div
+                  aria-hidden="true"
+                  data-testid="intro-grid"
+                  className="absolute inset-0 grid content-start"
+                  style={{ gridTemplateColumns: `repeat(${grid.cols}, ${grid.cell}px)`, gridAutoRows: `${grid.cell}px` }}
+                >
+                  {Array.from({ length: grid.cols * grid.rows }, (_, i) => {
+                    const col = i % grid.cols;
+                    const row = Math.floor(i / grid.cols);
+                    const white = isLabelled(col);
+                    return (
+                      <div
+                        key={i}
+                        data-intro-cell=""
+                        className={cn(
+                          "box-border flex items-center justify-center gap-2 border-r-2 border-b-2 border-[#e2e2e2] px-3",
+                          white ? "bg-white" : "bg-[#f8f8f8]",
+                        )}
+                      >
+                        {white && (
+                          <>
+                            <span className="size-1.5 shrink-0 bg-[#ff0045] [transform:scale(calc(1+var(--h,0)*1.8))]" />
+                            <span className={cn(small, "text-center text-[#2a2a2a]")}>{labelAt(col, row, grid.cols)}</span>
+                          </>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* three.js: the hover ripple and the card */}
+                {gl && <IntroScene w={layout.w} h={layout.h} cols={grid.cols} rows={grid.rows} cell={grid.cell} control={control} onUnavailable={unavailable} />}
+
+                {/* The real control: the card's own size and place. Without WebGL it is the card. */}
+                <button
+                  type="button"
+                  onClick={flip}
+                  data-testid="intro-card"
+                  aria-label="Flip the card to enter the portfolio"
+                  style={{ width: card.cw, height: card.ch }}
+                  className={cn(
+                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-6 focus-visible:outline-[#ff0045]",
+                    gl ? "bg-transparent" : "flex flex-col justify-between bg-[#0a0a0a] p-5 text-left text-white",
+                  )}
+                >
+                  {!gl && (
+                    <>
+                      <span className="size-3 bg-[#ff0045]" />
+                      <span className="font-display text-[2.6rem] leading-[0.95] font-extrabold uppercase [font-stretch:75%]">
+                        Arij
+                        <br />
+                        Ben
+                        <br />
+                        Hammadi
+                      </span>
+                      <span className={cn(small, "text-[#ff0045]")}>Flip to enter →</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={skip}
+                  className={cn(
+                    small,
+                    "absolute bottom-4 left-4 min-h-11 bg-white px-4 text-black outline-2 outline-black hover:bg-black hover:text-white focus-visible:outline-offset-2 focus-visible:outline-[#ff0045]",
+                  )}
+                >
+                  Skip intro
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}

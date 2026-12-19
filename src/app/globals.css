@@ -2154,3 +2154,11 @@ html[data-theme="dark"] {
 .text-brand-ink {
   color: var(--brand-ink);
 }
+
+/* Recommendations' warp track on phones: zoomed in on the middle card (warp-track.tsx) */
+@media (max-width: 639px) {
+  .warp-zoom {
+    width: 230%;
+    margin-left: -65%;
+  }
+}

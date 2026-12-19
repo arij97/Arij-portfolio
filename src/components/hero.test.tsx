@@ -1,5 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { DECK, fanPose } from "./hero-deck";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Hero } from "./hero";
 
 test("headline is the hero heading, read as one phrase", () => {
@@ -36,10 +35,10 @@ describe("the agents who build the hero", () => {
     expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(1);
   });
 
-  test("they build only what the hero already shows: both headline lines, the copy and the cards", () => {
+  test("they build only what the hero already shows: both headline lines, the copy and the floating logos", () => {
     render(<Hero />);
     const parts = [...document.querySelectorAll("[data-build-part]")].map((el) => el.getAttribute("data-build-part"));
-    expect(parts).toEqual(["line-1", "line-2", "copy", "deck"]);
+    expect(parts).toEqual(["logos", "line-1", "line-2", "copy"]);
   });
 
   test("without the browser's animations (or with reduced motion) the hero is simply there", () => {
@@ -76,7 +75,7 @@ describe("accent shadow drop, on the right", () => {
   });
 });
 
-test("everything centred, the headline huge with a turning tile in each line (no focus square face)", () => {
+test("everything left-aligned, the headline huge with a turning tile in each line (no focus square face)", () => {
   render(<Hero />);
   const h2 = screen.getByRole("heading", { level: 2, name: "From blur to focus." });
   expect(h2.className).toContain("text-[clamp(3.6rem,12vw,11.5rem)]");
@@ -87,7 +86,7 @@ test("everything centred, the headline huge with a turning tile in each line (no
     expect(t.querySelectorAll(".morph-face")).toHaveLength(3); // pink square, four squares, logo
   }
   expect(screen.queryByRole("group", { name: "Keychain" })).toBeNull();
-  expect(screen.getByRole("region", { name: "Hero" })).toHaveClass("items-center", "text-center");
+  expect(screen.getByRole("region", { name: "Hero" })).toHaveClass("items-start", "text-left");
   expect(screen.queryByRole("link", { name: /See my work/ })).toBeNull(); // the Work card took its place
   expect(screen.queryByRole("tablist")).toBeNull();
 });
@@ -98,27 +97,15 @@ test("the page's h1 (Arij's name) lives in the hero, so it's there after the int
   expect(h1).toHaveClass("sr-only");
 });
 
-describe("the deck of cards (after muhammadsaadiqbal.com)", () => {
-  test("five cards in page order, each a real link to its section, in a named nav", () => {
+describe("the floating 3D logo", () => {
+  test("they sit behind the text in the hero: decorative, no cards, no 'Explore the page' nav", () => {
     render(<Hero />);
-    const nav = screen.getByRole("navigation", { name: "Explore the page" });
-    const links = within(nav).getAllByRole("link");
-    expect(links.map((a) => a.getAttribute("href"))).toEqual(["#work", "#recommendations", "#approach", "#about", "#contact"]);
-    // the name is the title alone: the number and the squares are decorative
-    expect(links.map((a) => a.textContent?.replace(/\d+$/, ""))).toEqual(DECK.map((c) => c.title));
-    for (const a of links) {
-      expect(a).toHaveAccessibleName(DECK[links.indexOf(a)]!.title);
-      expect(a.className).toContain("focus-visible:outline");
-    }
-  });
-
-  test("fanned: tilted out from the middle, the outer cards lower; the middle one straight", () => {
-    const poses = DECK.map((_, k) => fanPose(k, DECK.length));
-    expect(poses[2]).toEqual({ off: 0, rotate: 0, drop: 0 });
-    expect(poses[0]!.rotate).toBeLessThan(0);
-    expect(poses[4]!.rotate).toBeGreaterThan(0);
-    expect(poses[0]!.drop).toBeGreaterThan(poses[1]!.drop);
-    expect(poses[0]!.drop).toBe(poses[4]!.drop);
+    const logos = screen.getByTestId("hero-logo");
+    expect(screen.getByTestId("hero-logo-canvas")).toHaveAttribute("aria-hidden", "true");
+    expect(logos.className).toContain("pointer-events-none");
+    expect(logos.className).toContain("-z-10");
+    expect(screen.queryByRole("navigation", { name: "Explore the page" })).toBeNull();
+    expect(document.querySelector("[data-deck-card]")).toBeNull();
   });
 });
 

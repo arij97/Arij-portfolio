@@ -16,6 +16,7 @@ test("told Blur → Explore → Focus, then how it was made, then the outcome", 
     "The problem",
     "Research",
     "AI screening",
+    TA.product.heading,
     "Built with AI",
     TA.outcome,
   ]);
@@ -35,9 +36,14 @@ test("the screening: three rules, every status and the edge cases", () => {
   for (const e of TA.screening.edges) expect(screen.getByText(e.name)).toBeInTheDocument();
 });
 
-test("nothing internal: no screenshots, customer names, internal tools or roadmap", () => {
+test("nothing internal: only the three public-site screens, and no customer names, internal tools or roadmap", () => {
   render(<TaCase />);
-  expect(document.querySelectorAll("img")).toHaveLength(0);
+  // the screens come from clearcompany.com's public pages, with sample data, and the page says so
+  const imgs = [...document.querySelectorAll("img")];
+  expect(imgs).toHaveLength(3);
+  for (const img of imgs) expect(img.getAttribute("src")).toMatch(/^\/work\/ta\/(agents|interview|dashboard)\.jpg$/);
+  expect(screen.getByText(/come from ClearCompany's public website/)).toBeInTheDocument();
+  expect(document.body.textContent).not.toMatch(/@\w+\.\w+|\d{3}-\d{3}-\d{4}/); // no emails or phone numbers, even made-up ones
   expect(document.body.textContent).not.toMatch(
     /ClearCare|OmniFlow|Fork & Flame|Ironwood|Northwind|NinjaHire|Chrysalis|Cecile|boilerplate|2027|Trust Layer|FR-\d|credits|Jordan Lewis/i,
   );

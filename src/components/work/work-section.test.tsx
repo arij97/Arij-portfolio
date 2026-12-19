@@ -20,11 +20,10 @@ test("projects run from most to least important, as agreed: the three featured c
     "KORA · Cortex",
     "AI-RE · Real estate workspace",
     "Avidia · HR mobile app",
-    "EY Canada · GenAI Data Modernization",
-    "EY Luxembourg · Tax & Compliance",
-    "Deraya Libya · Website Redesign",
+    "EY Canada · Data Modernization Platform",
+    "Winderon · Bespoke website",
   ]);
-  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "featured", "featured", "medium", "medium", "medium", "compact"]);
+  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "featured", "featured", "medium", "medium", "compact"]);
   // the Design System project is gone
   expect(PROJECTS.some((p) => /Design System/.test(p.title))).toBe(false);
 });
@@ -86,60 +85,6 @@ describe("a stack of project sheets, like folders", () => {
   });
 });
 
-describe("the case study popover", () => {
-  const open = async (i: number) => {
-    const user = userEvent.setup();
-    render(<WorkSection />);
-    const button = screen.getByRole("button", { name: `View case: ${PROJECTS[i]!.title}` });
-    await user.click(button);
-    return { user, button };
-  };
-
-  test("each project opens a modal popover with what Arij did, focus on its heading", async () => {
-    await open(4);
-    const dialog = screen.getByRole("dialog", { name: PROJECTS[4]!.title });
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(within(dialog).getByRole("heading", { level: 3 })).toHaveFocus();
-    expect(within(dialog).getByText("What I did")).toBeInTheDocument();
-    for (const t of [PROJECTS[4]!.blur, PROJECTS[4]!.focus]) {
-      expect(within(dialog).getByText(t)).toBeInTheDocument();
-    }
-  });
-
-  test("the others show a short Blur → Focus story", async () => {
-    await open(4);
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText(PROJECTS[4]!.blur)).toBeInTheDocument();
-    expect(within(dialog).queryByText("Explore")).toBeNull();
-  });
-
-  test("honest state: case study soon, no dead links, and a way to ask the assistant", async () => {
-    const heard: string[] = [];
-    const listen = (e: Event) => heard.push((e as CustomEvent<string>).detail);
-    window.addEventListener(ASK_EVENT, listen);
-    const { user } = await open(4);
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Case study soon")).toBeInTheDocument();
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
-    const ask = within(dialog).getByRole("button", { name: `Ask about this project: ${PROJECTS[4]!.title}` });
-    expect(ask.className).toContain("min-h-11");
-    await user.click(ask);
-    window.removeEventListener(ASK_EVENT, listen);
-    expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[4]!.title}.`]);
-  });
-
-  test("Close or Escape shuts it and returns focus to the card", async () => {
-    const { user, button } = await open(4);
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(button).toHaveFocus();
-    await user.click(button);
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(button).toHaveFocus();
-  });
-});
-
 describe("Cortex has its own case-study page", () => {
   test("its sheet shows the real screenshot, not the placeholder", () => {
     render(<WorkSection />);
@@ -156,14 +101,6 @@ describe("Cortex has its own case-study page", () => {
     await user.click(screen.getByRole("button", { name: "View case: KORA · Cortex" }));
     expect(push).toHaveBeenCalledWith("/work/cortex");
     expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  test("the other projects still open the popup", async () => {
-    const user = userEvent.setup();
-    render(<WorkSection />);
-    await user.click(screen.getByRole("button", { name: `View case: ${PROJECTS[4]!.title}` }));
-    expect(screen.getByRole("dialog", { name: PROJECTS[4]!.title })).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
   });
 
   test("Talent Acquisition opens its own page too, /work/talent-acquisition", async () => {

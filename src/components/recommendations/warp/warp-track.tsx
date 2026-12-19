@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent, type Ref } from "react";
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type PointerEvent,
+  type Ref,
+} from "react";
 import { cn } from "@/lib/utils";
 import type { Recommendation } from "../recommendations-data";
 import { createEngine, type Engine } from "./engine";
@@ -44,7 +51,12 @@ export function WarpTrack({
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
   const clock = useRef(0);
-  const tween = useRef<{ from: number; to: number; at: number; then?: () => void } | null>(null);
+  const tween = useRef<{
+    from: number;
+    to: number;
+    at: number;
+    then?: () => void;
+  } | null>(null);
   const run = useRef({ playing: true, inView: false, held, reduced: false });
   const middle = useRef(0);
   const report = useRef(onMiddle);
@@ -66,14 +78,19 @@ export function WarpTrack({
   useEffect(() => {
     const cv = canvas.current;
     if (!cv) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
+    const reduced =
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
     run.current.reduced = reduced;
     setMotion(!reduced);
     let cancelled = false;
     let raf = 0;
     let io: IntersectionObserver | null = null;
     const fonts = Promise.race([
-      Promise.all(['600 20px Geist', '500 28px Geist', '500 12px "IBM Plex Mono"'].map((f) => document.fonts?.load(f))),
+      Promise.all(
+        ["600 20px Geist", "500 28px Geist", '500 12px "IBM Plex Mono"'].map(
+          (f) => document.fonts?.load(f),
+        ),
+      ),
       new Promise((done) => setTimeout(done, 3000)),
     ]).catch(() => undefined);
     void fonts.then(() => {
@@ -86,7 +103,9 @@ export function WarpTrack({
       e.draw(clock.current);
       setReady(true);
       if (reduced) return;
-      io = new IntersectionObserver(([entry]) => (run.current.inView = !!entry?.isIntersecting));
+      io = new IntersectionObserver(
+        ([entry]) => (run.current.inView = !!entry?.isIntersecting),
+      );
       io.observe(cv);
       let last = performance.now();
       const frame = (now: number) => {
@@ -96,7 +115,8 @@ export function WarpTrack({
         const tw = tween.current;
         if (tw) {
           const k = Math.min(1, (now - tw.at) / (GLIDE_S * 1000));
-          const ease = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+          const ease =
+            k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
           clock.current = tw.from + (tw.to - tw.from) * ease;
           e.draw(clock.current);
           if (k >= 1) {
@@ -108,7 +128,8 @@ export function WarpTrack({
           return;
         }
         const r = run.current;
-        const paused = document.documentElement.hasAttribute("data-motion-paused");
+        const paused =
+          document.documentElement.hasAttribute("data-motion-paused");
         if (!r.playing || !r.inView || r.held || paused) return;
         clock.current += dt;
         e.draw(clock.current);
@@ -147,7 +168,8 @@ export function WarpTrack({
 
   /** A click on the track: the middle card opens; a side card glides to the middle first */
   const onClick = (ev: PointerEvent<HTMLDivElement>) => {
-    const box = ev.currentTarget.getBoundingClientRect();
+    const zoom = ev.currentTarget.querySelector(".warp-zoom");
+    const box = (zoom ?? ev.currentTarget).getBoundingClientRect();
     const x = ((ev.clientX - box.left) / box.width) * STAGE - STAGE / 2;
     const mid = middleCard(clock.current);
     const n = recs.length;
@@ -160,7 +182,13 @@ export function WarpTrack({
       clock.current = to;
       engine.current?.draw(to);
       onOpen(k);
-    } else tween.current = { from: clock.current, to, at: performance.now(), then: () => onOpen(k) };
+    } else
+      tween.current = {
+        from: clock.current,
+        to,
+        at: performance.now(),
+        then: () => onOpen(k),
+      };
   };
 
   return (
@@ -172,15 +200,24 @@ export function WarpTrack({
         data-ready={ready}
         onPointerUp={onClick}
         className="relative mx-auto w-full max-w-[1080px] cursor-pointer overflow-hidden"
-        style={{ aspectRatio: `${STAGE} / ${SHOWN_H}` }}
       >
-        <canvas
-          ref={canvas}
-          width={BUFFER}
-          height={BUFFER}
-          className="absolute left-0 w-full"
-          style={{ top: `${(-(STAGE - SHOWN_H) / 2 / SHOWN_H) * 100}%`, height: `${(STAGE / SHOWN_H) * 100}%` }}
-        />
+        {/* phones: zoomed in on the middle card (the stage drawn 2.3× the screen's width, centred), so
+            its quote is big enough to read; the bent neighbours run off the edges */}
+        <div
+          className="warp-zoom relative"
+          style={{ aspectRatio: `${STAGE} / ${SHOWN_H}` }}
+        >
+          <canvas
+            ref={canvas}
+            width={BUFFER}
+            height={BUFFER}
+            className="absolute left-0 w-full"
+            style={{
+              top: `${(-(STAGE - SHOWN_H) / 2 / SHOWN_H) * 100}%`,
+              height: `${(STAGE / SHOWN_H) * 100}%`,
+            }}
+          />
+        </div>
       </div>
       {motion && (
         <button

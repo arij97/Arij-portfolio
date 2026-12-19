@@ -137,7 +137,7 @@ export function AiReCase() {
                     <span
                       className={cn(
                         label,
-                        "px-2 py-1 text-[10px]",
+                        "px-2 py-1 text-[11px]",
                         f.severity === "High" ? "bg-neutral-950 text-white" : f.severity === "Medium" ? "border border-neutral-950" : "text-neutral-700",
                       )}
                     >
@@ -210,23 +210,23 @@ export function AiReCase() {
                 </p>
                 <dl className="grid gap-3 text-sm leading-relaxed">
                   <div className="grid gap-0.5">
-                    <dt className={cn(label, "text-[10px] text-neutral-600")}>Doing</dt>
+                    <dt className={cn(label, "text-[11px] text-neutral-600")}>Doing</dt>
                     <dd>{s.doing}</dd>
                   </div>
                   <div className="grid gap-0.5">
-                    <dt className={cn(label, "text-[10px] text-neutral-600")}>Thinking</dt>
+                    <dt className={cn(label, "text-[11px] text-neutral-600")}>Thinking</dt>
                     <dd className="italic">{s.thinking}</dd>
                   </div>
                   <div className="grid gap-0.5">
-                    <dt className={cn(label, "text-[10px] text-neutral-600")}>Feeling</dt>
+                    <dt className={cn(label, "text-[11px] text-neutral-600")}>Feeling</dt>
                     <dd className="font-medium">{s.feeling}</dd>
                   </div>
                   <div className="grid gap-0.5 border-t border-black/15 pt-3">
-                    <dt className={cn(label, "text-[10px] text-neutral-600")}>Pain point (MVP)</dt>
+                    <dt className={cn(label, "text-[11px] text-neutral-600")}>Pain point (MVP)</dt>
                     <dd className="text-neutral-700">{s.pain}</dd>
                   </div>
                   <div className="grid gap-0.5 bg-[#ffe5ec] p-3">
-                    <dt className={cn(label, "text-[10px] text-neutral-950")}>Opportunity → feature</dt>
+                    <dt className={cn(label, "text-[11px] text-neutral-950")}>Opportunity → feature</dt>
                     <dd>{s.opportunity}</dd>
                   </div>
                 </dl>

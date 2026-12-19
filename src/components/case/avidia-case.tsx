@@ -251,7 +251,7 @@ export function AvidiaCase() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {c.principles.map(([name, body, from]) => (
                 <div key={name} className="grid content-start gap-2 border border-black/15 bg-white p-5">
-                  <p className={cn(label, "text-[10px] text-neutral-600")}>{from}</p>
+                  <p className={cn(label, "text-[11px] text-neutral-600")}>{from}</p>
                   <h4 className="text-lg font-medium">{name}</h4>
                   <p className="leading-relaxed text-neutral-700">{body}</p>
                 </div>

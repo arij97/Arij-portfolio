@@ -225,7 +225,7 @@ export function Recommendations() {
                 <p>
                   <span className="font-medium">{rec.name}</span>
                   <span className="text-neutral-700"> · {rec.role}</span>
-                  <span className={cn(label, "block pt-1 text-[10px] text-neutral-700")}>{rec.relationship}</span>
+                  <span className={cn(label, "block pt-1 text-[11px] text-neutral-700")}>{rec.relationship}</span>
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 border-t border-neutral-950/15 pt-4">

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 export const AGENTS = [
   { id: "research", name: "Research agent", doing: "Typing the headline", done: "Headline set", tag: "bg-white text-black", arrow: "var(--color-white)", edge: "var(--color-black)" },
   { id: "design", name: "Design agent", doing: "Placing the copy", done: "Copy placed", tag: "bg-[#ff0045] text-black", arrow: "#ff0045", edge: "var(--color-black)" },
-  { id: "code", name: "Code agent", doing: "Dealing the cards", done: "Cards dealt", tag: "border border-white bg-black text-white", arrow: "var(--color-black)", edge: "var(--color-white)" },
+  { id: "code", name: "Code agent", doing: "Floating the logo", done: "Logo floating", tag: "border border-white bg-black text-white", arrow: "var(--color-black)", edge: "var(--color-white)" },
 ] as const;
 
 /** s: when each part of the build happens (one run, about four seconds, then never again) */
@@ -14,15 +14,13 @@ export const BUILD = {
   line1: [0.5, 0.75],
   line2: [1.35, 0.75],
   copy: [1.75, 0.6],
-  /** the cards, one after another (start, each card's flight; the next leaves DEAL_GAP later) */
-  deal: [2.4, 0.55],
+  /** the logo fades up (start, how long) */
+  deal: [2.4, 1.2],
   /** the cursors leave */
   out: 4.0,
   end: 4.4,
 } as const;
 
-/** s between one card leaving the deck and the next */
-const DEAL_GAP = 0.12;
 
 type Phase = "static" | "wait" | "build" | "done";
 type Box = { x: number; y: number; w: number; h: number };
@@ -32,7 +30,7 @@ const ms = (s: number) => Math.round(s * 1000);
 /**
  * The hero, built in front of you by three AI agents (after multiplayer cursors in a design tool):
  * once the intro has handed over, a Research agent types the headline line by line, a Design agent
- * drags Arij's copy into place, and a Code agent deals the cards into their fan along the bottom. Each cursor carries a sharp name tag with what it's doing; when the hero is built they leave.
+ * drags Arij's copy into place, and a Code agent floats the 3D logo in beside it. Each cursor carries a sharp name tag with what it's doing; when the hero is built they leave.
  * Plays once, in about four seconds, never again (so nothing keeps moving: WCAG 2.2.2), and any
  * click, key, scroll or touch finishes it at once. It only moves what the hero already shows: the
  * parts are marked data-build-part in hero.tsx, and screen readers get the hero's own text, never
@@ -97,11 +95,10 @@ export function HeroAgents() {
     const line1 = part("line-1");
     const line2 = part("line-2");
     const copy = part("copy");
-    const deck = part("deck");
-    const cards = [...(deck?.querySelectorAll<HTMLElement>("[data-deck-card]") ?? [])];
-    const [l1, l2, cp, dk] = [box(line1), box(line2), box(copy), box(cards[Math.floor(cards.length / 2)] ?? deck)];
-    /** s: when the last card lands */
-    const dealt = BUILD.deal[0] + (cards.length - 1) * DEAL_GAP + BUILD.deal[1];
+    const logos = part("logos");
+    const [l1, l2, cp, dk] = [box(line1), box(line2), box(copy), box(logos)];
+    /** s: when the logo is in */
+    const dealt = BUILD.deal[0] + BUILD.deal[1];
     const typed = (el: HTMLElement | null) => Math.max(4, (el?.textContent ?? "").replace(/\s+/g, "").length + 2);
 
     // 1. Research types the headline, a line at a time (the clip follows its cursor)
@@ -137,25 +134,15 @@ export function HeroAgents() {
       0.7 + BUILD.copy[1],
     );
 
-    // 3. Code deals the cards from below into their fan, one after another
-    cards.forEach((card, k) => {
-      play(
-        card,
-        [
-          { transform: "translateX(-50%) translateY(140%) rotate(0deg)", opacity: 0 },
-          { transform: card.style.transform, opacity: 1 },
-        ],
-        BUILD.deal[0] + k * DEAL_GAP,
-        BUILD.deal[1],
-      );
-    });
+    // 3. Code floats the logo in: it fades up beside the text while its cursor sweeps across the hero
+    play(logos, [{ opacity: 0 }, { opacity: 1 }], BUILD.deal[0], BUILD.deal[1], "ease-out");
     play(
       code,
       [
-        { transform: `translate(${(dk.x + dk.w + 220).toFixed(1)}px, ${(dk.y + 160).toFixed(1)}px)`, opacity: 0, offset: 0 },
-        { transform: at(dk, -1.4, 0.25), opacity: 1, offset: 0.3 },
-        { transform: at(dk, 2.2, 0.25), opacity: 1, offset: 0.75 },
-        { transform: at(dk, 0.6, 0.1), opacity: 1, offset: 1 },
+        { transform: `translate(${(dk.x + dk.w + 220).toFixed(1)}px, ${(dk.y + dk.h * 0.55).toFixed(1)}px)`, opacity: 0, offset: 0 },
+        { transform: at(dk, 0.7, 0.45), opacity: 1, offset: 0.3 },
+        { transform: at(dk, 0.25, 0.35), opacity: 1, offset: 0.75 },
+        { transform: at(dk, 0.45, 0.28), opacity: 1, offset: 1 },
       ],
       BUILD.deal[0] - 0.5,
       dealt - BUILD.deal[0] + 0.5,
@@ -206,7 +193,7 @@ export function HeroAgents() {
             </svg>
             {/* the name tag, square-cornered, with what it's doing right now */}
             <div className={`mt-0.5 ml-3 grid gap-0.5 px-2.5 py-1.5 text-left whitespace-nowrap ${a.tag}`}>
-              <span className="font-mono text-[10px] font-medium tracking-[0.16em] uppercase">{a.name}</span>
+              <span className="font-mono text-[11px] font-medium tracking-[0.16em] uppercase">{a.name}</span>
               <span className="text-xs leading-none opacity-80">
                 {finished[i] ? `${a.done} ✓` : `${a.doing}…`}
               </span>

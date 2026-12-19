@@ -78,26 +78,26 @@ function useCountUp(target: number, focus: "in" | "out" | undefined) {
   return n;
 }
 
-/** Square stamp with text around its edge, slowly rotating (decorative). */
+/** Round stamp with text around its edge, slowly rotating (decorative). */
 function Stamp({ className }: { className?: string }) {
   return (
     <div
       data-testid="about-stamp"
       aria-hidden="true"
-      className={cn("about-stamp absolute grid size-24 place-items-center bg-brand-soft text-black sm:size-28", className)}
+      className={cn("about-stamp absolute grid size-24 place-items-center rounded-full bg-brand-soft text-black sm:size-28", className)}
     >
       <svg viewBox="0 0 100 100" className="about-stamp-text size-full">
         <defs>
-          <path id="about-stamp-square" d="M16,16 H84 V84 H16 Z" />
+          <path id="about-stamp-circle" d="M50,15 a35,35 0 1,1 -0.01,0" />
         </defs>
         <text className="fill-[#000] font-mono text-[9px] font-medium uppercase">
-          {/* Fitted exactly once around the square (4 × 68 = 272) */}
-          <textPath href="#about-stamp-square" textLength="268" lengthAdjust="spacing">
+          {/* Fitted exactly once around the circle (2π × 35 ≈ 220) */}
+          <textPath href="#about-stamp-circle" textLength="216" lengthAdjust="spacing">
             {STAMP}
           </textPath>
         </text>
       </svg>
-      <span className="absolute size-2.5 bg-black" />
+      <span className="absolute size-2.5 rounded-full bg-black" />
     </div>
   );
 }
@@ -544,7 +544,7 @@ function MindMap() {
             {/* its square: grey and waiting, pink once connected */}
             <span aria-hidden="true" className={cn("about-cell relative size-3 shrink-0", linked[i] ? "bg-brand" : "bg-neutral-950/35")} />
             <span className="grid">
-              <span aria-hidden="true" className={cn(label, "text-[10px]", linked[i] ? "text-neutral-50/70" : "text-neutral-600")}>
+              <span aria-hidden="true" className={cn(label, "text-[11px]", linked[i] ? "text-neutral-50/70" : "text-neutral-600")}>
                 {pad(i + 1)}
               </span>
               <span className={cn(display, "text-base leading-none sm:text-lg")}>{n.title}</span>

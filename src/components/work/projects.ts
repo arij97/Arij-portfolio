@@ -1,5 +1,5 @@
 // Selected work, most to least important (agreed order): the three featured cases (TA, Cortex,
-// AI-RE), then Avidia, EY Canada, EY Luxembourg and Deraya. Copy from Arij's previous site and CV.
+// AI-RE), then Avidia, EY Canada and Winderon. Copy from Arij's previous site and CV.
 // featured = proves the "design + code" headline; medium = adds a new reason (AI, enterprise);
 // compact = range.
 
@@ -32,6 +32,10 @@ export const PROJECTS: readonly Project[] = [
     blur: "Recruiters spend hours a day in the hiring tool, moving hundreds of applicants through the same loop.",
     explore: "Mapped the recruiter's workflow stage by stage and brainstormed where AI could take the routine work, without taking the decision.",
     focus: "An AI screening flow that prepares a score and a summary, with every state and edge case designed, and the recruiter always making the call.",
+    shot: {
+      src: "/work/ta/dashboard.jpg",
+      alt: "A recruiter performance dashboard from ClearCompany's public site, with sample data: four figures and four charts for time to fill, placements and interviews",
+    },
     page: "/work/talent-acquisition",
   },
   {
@@ -80,31 +84,34 @@ export const PROJECTS: readonly Project[] = [
     page: "/work/avidia",
   },
   {
-    title: "EY Canada · GenAI Data Modernization",
-    short: "GenAI",
-    tag: "GenAI · Data",
+    // [DRAFT COPY] from Arij's "GenAI architecture" board and her CV. [OPEN: EY Canada] what the user analysis and testing found, and the results.
+    title: "EY Canada · Data Modernization Platform",
+    short: "LLM",
+    tag: "GenAI · Data · Enterprise UX",
     weight: "medium",
-    blur: "Dense, hard-to-act-on data tools where the signal was buried under the interface.",
-    explore: "Interactive mockups, user analysis and testing to find what people needed to decide.",
-    focus: "Generative AI, smart sorting and dynamic maps turned dashboards into tools people decide with.",
+    blur: "Moving analytics code from SAS to Snowflake means many scripts, tables and rules that depend on each other, and nobody can see all of it at once.",
+    explore: "Mapped the manager's, the developer's and QA's flows, and drew the wireframes for the manager's side: overview, tasks, assets, assessment and dashboard.",
+    focus: "A platform where a team sees a whole migration, judges each piece (simple, medium, complex), converts it with an LLM and tests the result, with a dependency map to show what depends on what.",
+    shot: {
+      src: "/work/ey-data-modernization/dashboard.jpg",
+      alt: "The Data Modernization Platform's assessment dashboard: counts of security rules, tables and scripts, donut charts of simple, medium and complex code, and a similarity matrix",
+    },
+    page: "/work/ey-data-modernization",
   },
   {
-    title: "EY Luxembourg · Tax & Compliance",
-    short: "Tax",
-    tag: "Enterprise UX",
-    weight: "medium",
-    blur: "Tax filing and compliance flows that overwhelmed users with steps and jargon.",
-    explore: "Applied design-thinking methods to map the journeys and find where people got stuck.",
-    focus: "Streamlined journeys and a sharper interface, with real gains in efficiency and satisfaction.",
-  },
-  {
-    title: "Deraya Libya · Website Redesign",
+    // [DRAFT COPY] from the Winderon site artifact and the CV (UI/UX designer at Winderon, 2019). [OPEN: Winderon] outcome.
+    title: "Winderon · Bespoke website",
     short: "Web",
-    tag: "Research · Redesign",
+    tag: "Website · UX/UI · Prototyping",
     weight: "compact",
-    blur: "A site out of step with the organization's brand, structure and goals.",
-    explore: "Led research into audiences and content, then restructured the information architecture.",
-    focus: "A modernized interface with clearer navigation, accessibility and engagement, on-brand.",
+    blur: "A London software agency sells a wide offer (web, mobile, desktop, maintenance, UX/UI) and wanted visitors to understand it and judge the cost before they call.",
+    explore: "Designed and prototyped the site fast: services, a six-step delivery process, pricing plans and the technology stack on one long page, with a searchable technology page for the detail.",
+    focus: "A one-page site with a five-step AI estimator, plain pricing plans and a FAQ, in light blue and navy with sharp cards and a visible focus state on every control.",
+    shot: {
+      src: "/work/winderon/hero.jpg",
+      alt: "Winderon's website: a light-blue hero reading Bespoke software development in London, with the four service areas Web, Mobile, Desktop and UX/UI",
+    },
+    page: "/work/winderon",
   },
 ];
 

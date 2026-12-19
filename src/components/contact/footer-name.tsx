@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { useComesIntoFocus } from "@/components/work/focus-card";
 import { BEHANCE, EMAIL, LINKEDIN } from "./contact-data";
+import { KineticName } from "./kinetic-name";
 
 const NAME = "Arij Ben Hammadi";
 
@@ -38,9 +39,11 @@ const ICONS: { cell: number; node: ReactNode }[] = [
     cell: 3,
     node: (
       <a href={BEHANCE} target="_blank" rel="noopener noreferrer" aria-label="Behance (opens in a new tab)" className={tile}>
-        <span aria-hidden="true" className="font-sans text-[clamp(0.8rem,1.6vw,1.4rem)] font-semibold tracking-tight">
-          Bē
-        </span>
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[30%]" fill="currentColor">
+          <text x="12" y="17.2" textAnchor="middle" fontSize="15.5" fontWeight="700" fontFamily="var(--font-sans), system-ui, sans-serif" letterSpacing="-0.5">
+            Bē
+          </text>
+        </svg>
       </a>
     ),
   },
@@ -60,41 +63,13 @@ const ICONS: { cell: number; node: ReactNode }[] = [
 /**
  * The footer's big name: "Arij Ben Hammadi", plain and solid, in the light, tight lettering of the
  * headlines, over a faint grid of sharp tiles, a few carrying a small icon (the focus square;
- * LinkedIn, Behance and email as real links). As you scroll down to it, it dissolves into view out
- * of a soft blur (and back as you scroll up): tied to the scroll, never moving on its own. Arij (the
- * sitting avatar) sits on the name. Reduced motion: simply there.
+ * LinkedIn, Behance and email as real links). When it comes into view it plays a four-second
+ * kinetic-type reel in three.js, once (kinetic-name.tsx), with Pause and Replay. Arij (the sitting
+ * avatar) sits on the name. Reduced motion, or no WebGL: simply the name.
  */
 export function FooterName() {
   const ref = useRef<HTMLParagraphElement>(null);
   const reveal = useComesIntoFocus(ref);
-  const word = useRef<HTMLSpanElement>(null);
-
-  // --dissolve: 1 out of view, 0 by the time you reach the very bottom of the page
-  useEffect(() => {
-    const el = word.current;
-    if (!el) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const vh = window.innerHeight;
-      const start = el.getBoundingClientRect().top + window.scrollY - vh;
-      const end = document.documentElement.scrollHeight - vh;
-      const k = end > start ? Math.min(1, Math.max(0, (window.scrollY - start) / (end - start))) : 1;
-      el.style.setProperty("--dissolve", (1 - k).toFixed(3));
-    };
-    const kick = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener("scroll", kick, { passive: true });
-    window.addEventListener("resize", kick);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", kick);
-      window.removeEventListener("resize", kick);
-    };
-  }, []);
 
   return (
     <div className="footer-stage relative">
@@ -117,9 +92,7 @@ export function FooterName() {
         <span aria-hidden="true" className="footer-sitter">
           <Image src="/work/arij-sitting.png" alt="" width={618} height={900} className="h-full w-auto" />
         </span>
-        <span ref={word} className="footer-word inline-block">
-          {NAME}
-        </span>
+        <KineticName text={NAME} />
       </p>
     </div>
   );

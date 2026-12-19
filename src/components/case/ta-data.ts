@@ -2,7 +2,9 @@
 // AI-screening design for ClearCompany's hiring product. From her "TA Workflows & AI" write-up,
 // with everything internal left out: no customer or tenant names, no internal tool, preference or
 // feature-flag names, no unreleased roadmap modules, no PRD numbers, no internal prototype list.
-// [DRAFT COPY] for Arij to review: all of it.
+// The only screenshots are three from ClearCompany's own public website (clearcompany.com), which show
+// the product with made-up sample people and numbers. [DRAFT COPY] for Arij to review: all of it.
+// [OPEN: TA] which of these screens she worked on, so the page can say so.
 
 export const TA = {
   number: "001",
@@ -60,5 +62,36 @@ export const TA = {
   ],
   outcome:
     "The recruiter's loop mapped end to end, with AI that prepares the work and a person who always makes the hiring call.",
-  note: "This was in-house product work, so screens and internal details aren't shown; the diagrams here are redrawn.",
+  /** Screens from the public site, shown with their sample data */
+  product: {
+    heading: "The product today",
+    note: "These three screens come from ClearCompany's public website, which shows the product with made-up people and numbers. They show the product as it is now. They are not my working files, and internal details aren't shown.",
+    screens: [
+      {
+        title: "AI agent settings",
+        caption: "Each agent's status, what it can reach and who may use it, with a menu on every row.",
+        src: "/work/ta/agents.jpg",
+        alt: "AI Agent Settings: a table of agents such as Interview Assistant Agent, with online or offline status, tools, contexts and permissions, and an actions menu open on one row",
+        w: 1113,
+        h: 650,
+      },
+      {
+        title: "Interview agent",
+        caption: "A tailored interview prep for one candidate: who, when, suggested questions and a tip.",
+        src: "/work/ta/interview.jpg",
+        alt: "The Interview Agent panel for a sample candidate: a summary card, three scheduled interviews, suggested interview questions and an interview tip",
+        w: 318,
+        h: 750,
+      },
+      {
+        title: "Recruiter performance dashboard",
+        caption: "Time to fill, placements, interviews and open positions, with a chart for each.",
+        src: "/work/ta/dashboard.jpg",
+        alt: "A recruiter performance dashboard: four figures for time to fill, placements, interviews per recruiter and open positions, and four charts",
+        w: 1600,
+        h: 1184,
+      },
+    ],
+  },
+  note: "This was in-house product work, so my own screens and internal details aren't shown; the diagrams here are redrawn.",
 } as const;
