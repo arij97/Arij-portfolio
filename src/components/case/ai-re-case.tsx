@@ -35,7 +35,7 @@ function ScreenShot({ screen, n }: { screen: Screen; n: number }) {
       {screen.src ? (
         <div className="overflow-hidden rounded-[14px] border border-black/10 bg-white shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]">
           {/* eslint-disable-next-line @next/next/no-img-element -- plain screenshots, already sized */}
-          <img src={screen.src} alt={screen.alt ?? `AI-RE: ${screen.title}`} width={1440} height={900} loading="lazy" className="block h-auto w-full" />
+          <img src={screen.src} alt={screen.alt ?? `AI-RE: ${screen.title}`} width={1440} height={screen.h ?? 1000} loading="lazy" className="block h-auto w-full" />
         </div>
       ) : (
         <div

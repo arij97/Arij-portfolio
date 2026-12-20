@@ -14,7 +14,7 @@ export type Project = {
   focus: string;
   /**
    * The project's screenshot. Put the file in public/work/ and add one line, for example:
-   *   shot: { src: "/work/clearcompany.jpg", alt: "ClearCompany design system in Storybook" },
+   *   shot: { src: "/work/clearcompany.webp", alt: "ClearCompany design system in Storybook" },
    * Until it's set, the card shows an animated placeholder.
    */
   shot?: { src: string; alt: string };
@@ -33,7 +33,7 @@ export const PROJECTS: readonly Project[] = [
     explore: "Mapped the recruiter's workflow stage by stage and brainstormed where AI could take the routine work, without taking the decision.",
     focus: "An AI screening flow that prepares a score and a summary, with every state and edge case designed, and the recruiter always making the call.",
     shot: {
-      src: "/work/ta/dashboard.jpg",
+      src: "/work/ta/dashboard.webp",
       alt: "A recruiter performance dashboard from ClearCompany's public site, with sample data: four figures and four charts for time to fill, placements and interviews",
     },
     page: "/work/talent-acquisition",
@@ -48,7 +48,7 @@ export const PROJECTS: readonly Project[] = [
     explore: "Brought PM and UX practice together with neuroscience principles (attention, cognitive load, memory) and accessibility, to define what each artifact needs to carry.",
     focus: "Cortex takes a PRD all the way to Gherkin stories, Jira tickets, dev handoffs, assets and low-fidelity wireframes, accessible and grounded in neuroscience from the start.",
     shot: {
-      src: "/work/cortex/lens.jpg",
+      src: "/work/cortex/lens.webp",
       alt: "Cortex's Neuro Lens scoring a sample screen: a cog-fit of 64, with attention, contrast, hierarchy and memory bars and ranked findings",
     },
     page: "/work/cortex",
@@ -63,7 +63,7 @@ export const PROJECTS: readonly Project[] = [
     explore: "Audited the MVP, built three proto-personas and mapped a permit renewal end to end to find where urgent work got lost and why the assistant's answers were hard to trust.",
     focus: "A calmer workspace: what needs attention first, assistant answers that cite their documents and turn into tasks, status in words not colour, and WCAG 2.2 AA across 16 screens.",
     shot: {
-      src: "/work/ai-re/dashboard.jpg",
+      src: "/work/ai-re/dashboard.webp",
       alt: "AI-RE's redesigned dashboard: key figures, a projects table with status as a dot and a word, and the tasks due soon",
     },
     page: "/work/ai-re",
@@ -78,7 +78,7 @@ export const PROJECTS: readonly Project[] = [
     explore: "Audited more than 30 screens against WCAG 2.2 AA and usability heuristics, and walked the leave request step by step to find where people stalled.",
     focus: "Leave, approvals and pay in fewer steps: one “Request leave” button, errors that suggest the fix, net pay that adds up, and every screen at WCAG 2.2 AA with 44 px targets.",
     shot: {
-      src: "/work/avidia/cover.jpg",
+      src: "/work/avidia/cover.webp",
       alt: "Three of Avidia's redesigned phone screens: home with leave balances, a leave request catching a wrong time, and payroll with net pay and how it adds up",
     },
     page: "/work/avidia",
@@ -93,7 +93,7 @@ export const PROJECTS: readonly Project[] = [
     explore: "Designed and prototyped the site fast: services, a six-step delivery process, pricing plans and the technology stack on one long page, with a searchable technology page for the detail.",
     focus: "A one-page site with a five-step AI estimator, plain pricing plans and a FAQ, in light blue and navy with sharp cards and a visible focus state on every control.",
     shot: {
-      src: "/work/winderon/hero.jpg",
+      src: "/work/winderon/hero.webp",
       alt: "Winderon's website: a light-blue hero reading Bespoke software development in London, with the four service areas Web, Mobile, Desktop and UX/UI",
     },
     page: "/work/winderon",

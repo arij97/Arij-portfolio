@@ -3,7 +3,8 @@
 // review. [OPEN: AI-RE] her role, the timeline and the results are still to come. The screens in
 // public/work/ai-re/ are rendered from the canvas's own screen files, at 1440 px wide.
 
-export type Screen = { title: string; caption: string; src?: string; alt?: string };
+/** h: the image's height in px when it isn't the usual 1000 */
+export type Screen = { title: string; caption: string; src?: string; alt?: string; h?: number };
 
 export const AI_RE = {
   number: "003",
@@ -135,13 +136,13 @@ export const AI_RE = {
 
   /** The key screens, in the order a project director meets them, rendered from the canvas */
   screens: [
-    { title: "Sign in", src: "/work/ai-re/sign-in.jpg", alt: "AI-RE's sign-in screen: Welcome back, Google and Microsoft sign-in, an email and password form, and a quiet panel showing one project's progress", caption: "The form gets the whole screen back; one quiet brand mark." },
-    { title: "Onboarding", src: "/work/ai-re/onboarding.jpg", alt: "AI-RE's onboarding, step 1 of 3: name your workspace and choose what you mostly build", caption: "Three doing steps: workspace, connect systems, invite the team." },
-    { title: "Dashboard", src: "/work/ai-re/dashboard.jpg", alt: "AI-RE's dashboard: four key figures, a projects table with progress and status as a dot and a word, Due soon tasks with the overdue one first, and Ask the assistant", caption: "What needs attention, in one scan: key figures, then projects and “Due soon”." },
-    { title: "Virtual assistant", src: "/work/ai-re/assistant.jpg", alt: "AI-RE's assistant answering which permits expire this month, each claim with a numbered source document and a Create 2 tasks button", caption: "Answers that cite their documents, and turn into tasks in one click." },
-    { title: "Projects", src: "/work/ai-re/projects.jpg", alt: "AI-RE's projects: filters by status, and six project cards each with status, phase, progress, due date and open tasks", caption: "Every project with its status as a dot and a word, not colour alone." },
-    { title: "Project detail", src: "/work/ai-re/project-detail.jpg", alt: "AI-RE's project detail for Harbor View Residences: tabs, four key figures, milestones and the project team", caption: "Overview, documents, tasks and team, never more than two levels deep." },
-    { title: "Tasks", src: "/work/ai-re/tasks.jpg", alt: "AI-RE's tasks: a table of tasks with project, assignee, priority as an arrow and a word, and due date, overdue ones said in words", caption: "Filter by project, see what’s assigned to you, add a task in place." },
-    { title: "Reports", src: "/work/ai-re/reports.jpg", alt: "AI-RE's report builder, step 2 of 4: choose sections, with a live preview of the report", caption: "Scope, sections, recipients, review: filled from live data." },
+    { title: "Sign in", src: "/work/ai-re/sign-in.webp", h: 900, alt: "AI-RE's sign-in screen: Welcome back, Google and Microsoft sign-in, an email and password form, and a quiet panel showing one project's progress", caption: "The form gets the whole screen back; one quiet brand mark." },
+    { title: "Onboarding", src: "/work/ai-re/onboarding.webp", h: 900, alt: "AI-RE's onboarding, step 1 of 3: name your workspace and choose what you mostly build", caption: "Three doing steps: workspace, connect systems, invite the team." },
+    { title: "Dashboard", src: "/work/ai-re/dashboard.webp", alt: "AI-RE's dashboard: four key figures, a projects table with progress and status as a dot and a word, Due soon tasks with the overdue one first, and Ask the assistant", caption: "What needs attention, in one scan: key figures, then projects and “Due soon”." },
+    { title: "Virtual assistant", src: "/work/ai-re/assistant.webp", alt: "AI-RE's assistant answering which permits expire this month, each claim with a numbered source document and a Create 2 tasks button", caption: "Answers that cite their documents, and turn into tasks in one click." },
+    { title: "Projects", src: "/work/ai-re/projects.webp", alt: "AI-RE's projects: filters by status, and six project cards each with status, phase, progress, due date and open tasks", caption: "Every project with its status as a dot and a word, not colour alone." },
+    { title: "Project detail", src: "/work/ai-re/project-detail.webp", alt: "AI-RE's project detail for Harbor View Residences: tabs, four key figures, milestones and the project team", caption: "Overview, documents, tasks and team, never more than two levels deep." },
+    { title: "Tasks", src: "/work/ai-re/tasks.webp", alt: "AI-RE's tasks: a table of tasks with project, assignee, priority as an arrow and a word, and due date, overdue ones said in words", caption: "Filter by project, see what’s assigned to you, add a task in place." },
+    { title: "Reports", src: "/work/ai-re/reports.webp", alt: "AI-RE's report builder, step 2 of 4: choose sections, with a live preview of the report", caption: "Scope, sections, recipients, review: filled from live data." },
   ] as readonly Screen[],
 } as const;

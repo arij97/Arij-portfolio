@@ -11,7 +11,7 @@ test("one h1, the project's name, with its tagline", () => {
 test("all nine redesigned screens are real images with words for screen readers", () => {
   render(<AvidiaCase />);
   for (const s of AVIDIA.screens) {
-    expect(s.src).toMatch(/^\/work\/avidia\/.+\.jpg$/);
+    expect(s.src).toMatch(/^\/work\/avidia\/.+\.webp$/);
     expect(screen.getAllByRole("img", { name: s.alt }).length).toBeGreaterThan(0);
   }
 });

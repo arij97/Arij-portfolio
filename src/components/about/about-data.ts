@@ -109,7 +109,7 @@ export const STATS: readonly { value: number; suffix: string; label: string }[] 
 export const LANGUAGES = ["French", "English", "Arabic"] as const;
 
 export const PORTRAIT = {
-  src: "/about/arij-ben-hammadi.jpg",
+  src: "/about/arij-ben-hammadi.webp",
   alt: "Arij Ben Hammadi smiling, arms crossed, in a bright studio",
   width: 1240,
   height: 1610,

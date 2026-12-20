@@ -25,7 +25,7 @@ export const CORTEX = {
     ["Focus", "Attention, cognitive load, accessibility"],
   ] as const,
   hero: {
-    src: "/work/cortex/lens.jpg",
+    src: "/work/cortex/lens.webp",
     alt: "Cortex's Neuro Lens scoring a sample screen: a cog-fit of 64, with attention, contrast, hierarchy and memory bars and ranked findings",
   },
   problem: [
@@ -36,7 +36,7 @@ export const CORTEX = {
     quote: "Design should be judged the way a brain actually perceives it: what grabs attention, how much it has to hold in memory, whether the hierarchy reads instantly.",
     body: "Brought PM and UX practice together with neuroscience principles (attention, cognitive load, memory) and accessibility, to define what each artifact needs to carry.",
     shot: {
-      src: "/work/cortex/welcome.jpg",
+      src: "/work/cortex/welcome.webp",
       alt: "Cortex's welcome: \"Welcome to Cortex\", explaining that design should be judged the way a brain perceives it",
     },
   },
@@ -51,7 +51,7 @@ export const CORTEX = {
         "An idea board: diverge first, then converge on low effort, high impact",
       ],
       shot: {
-        src: "/work/cortex/discovery.jpg",
+        src: "/work/cortex/discovery.webp",
         alt: "Cortex Discovery: the five design-thinking stages and two personas, Priya the rushed newcomer and Dev the power admin",
       },
     },
@@ -65,7 +65,7 @@ export const CORTEX = {
         "Parses locally: nothing leaves the browser",
       ],
       shot: {
-        src: "/work/cortex/lens.jpg",
+        src: "/work/cortex/lens.webp",
         alt: "The Neuro Lens: sample markup on the left, a cog-fit of 64 and ranked findings on the right",
       },
     },
@@ -78,7 +78,7 @@ export const CORTEX = {
         "A cognitive-load note: each added decision roughly multiplies perceived effort",
       ],
       shot: {
-        src: "/work/cortex/flows.jpg",
+        src: "/work/cortex/flows.webp",
         alt: "Cortex User flows: five steps from landing on the homepage to the dashboard, with one decision flagged amber",
       },
     },

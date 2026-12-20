@@ -89,7 +89,7 @@ describe("Cortex has its own case-study page", () => {
     const cortex = within(screen.getByRole("list", { name: "Projects" })).getAllByRole("listitem")[1]!;
     const img = within(cortex).getByRole("img", { name: /Neuro Lens/ });
     // next/image may serve it through its optimiser, with the path encoded
-    expect(decodeURIComponent(img.getAttribute("src")!)).toContain("/work/cortex/lens.jpg");
+    expect(decodeURIComponent(img.getAttribute("src")!)).toContain("/work/cortex/lens.webp");
   });
 
   test("View case opens /work/cortex (reduced motion here: straight there, no zoom), not the popup", async () => {

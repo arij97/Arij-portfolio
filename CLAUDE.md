@@ -58,7 +58,7 @@ A hook stops a commit that changes the site and none of these. If nothing needs 
 - One folder per section in `src/components/<section>/`: the component, its words in `<section>-data.ts`, its test `*.test.tsx`.
 - Pure maths (positions, timelines, paths) goes in its own `.ts` file with a unit test.
 - Each component's doc comment says what the visitor sees, the keyboard and reduced motion. Update it with the code.
-- No server code: no API routes, no server actions (ADR 0001). Images: about 2000 px wide, under 250 KB.
+- No server code: no API routes, no server actions (ADR 0001). Images: WebP, about 2000 px wide, under 150 KB.
 - React compiler lint: no synchronous `setState` in effects (the existing `eslint-disable-next-line
   react-hooks/set-state-in-effect` pattern only for after-mount browser checks), no ref reads during render.
 - Every-frame animation writes styles through refs in `requestAnimationFrame`; React state only for discrete changes.

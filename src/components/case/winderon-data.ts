@@ -83,13 +83,13 @@ export const WINDERON = {
   },
 
   screens: [
-    { title: "Hero", caption: "A badge, one headline and two ways in, with the four service areas underneath.", src: "/work/winderon/hero.jpg", alt: "Winderon's hero: Bespoke software development in London, with Explore services and Estimate with AI, and the four areas Web, Mobile, Desktop and UX/UI", h: 1000 },
-    { title: "Services", caption: "Five cards for five services, each with an icon and two lines.", src: "/work/winderon/services.jpg", alt: "Winderon's services section: five cards for web development, mobile development, desktop, maintenance and UI/UX", h: 900 },
-    { title: "Process", caption: "Six steps on a numbered line, alternating sides.", src: "/work/winderon/process.jpg", alt: "Winderon's process: a vertical numbered line with steps for research and plan, product design, development and quality assurance", h: 900 },
-    { title: "Technology", caption: "Tabs by layer, with the tools as chips.", src: "/work/winderon/technology.jpg", alt: "Winderon's technology section: tabs for front end, back end, desktop, database, cloud and mobile, with a panel of back-end tools", h: 900 },
-    { title: "Pricing", caption: "Three plans, the middle one raised and marked Most popular.", src: "/work/winderon/pricing.jpg", alt: "Winderon's pricing: three plans, small, medium and large project, with monthly price ranges and a feature list each", h: 900 },
-    { title: "Estimator", caption: "The first of five steps: the project type, one question at a time.", src: "/work/winderon/estimator.jpg", alt: "Winderon's estimator: step one of five, project type selection, with a blue panel beside five options", h: 780 },
-    { title: "Technology search", caption: "A second page where you search the stack and filter by layer.", src: "/work/winderon/search.jpg", alt: "Winderon's technology page: a search field, filter pills for each layer and the front-end tools listed below", h: 1000 },
-    { title: "FAQ", caption: "Five questions, each opens in place.", src: "/work/winderon/faq.jpg", alt: "Winderon's FAQ: five questions in an accordion with a plus on each", h: 900 },
+    { title: "Hero", caption: "A badge, one headline and two ways in, with the four service areas underneath.", src: "/work/winderon/hero.webp", alt: "Winderon's hero: Bespoke software development in London, with Explore services and Estimate with AI, and the four areas Web, Mobile, Desktop and UX/UI", h: 1000 },
+    { title: "Services", caption: "Five cards for five services, each with an icon and two lines.", src: "/work/winderon/services.webp", alt: "Winderon's services section: five cards for web development, mobile development, desktop, maintenance and UI/UX", h: 900 },
+    { title: "Process", caption: "Six steps on a numbered line, alternating sides.", src: "/work/winderon/process.webp", alt: "Winderon's process: a vertical numbered line with steps for research and plan, product design, development and quality assurance", h: 900 },
+    { title: "Technology", caption: "Tabs by layer, with the tools as chips.", src: "/work/winderon/technology.webp", alt: "Winderon's technology section: tabs for front end, back end, desktop, database, cloud and mobile, with a panel of back-end tools", h: 900 },
+    { title: "Pricing", caption: "Three plans, the middle one raised and marked Most popular.", src: "/work/winderon/pricing.webp", alt: "Winderon's pricing: three plans, small, medium and large project, with monthly price ranges and a feature list each", h: 900 },
+    { title: "Estimator", caption: "The first of five steps: the project type, one question at a time.", src: "/work/winderon/estimator.webp", alt: "Winderon's estimator: step one of five, project type selection, with a blue panel beside five options", h: 780 },
+    { title: "Technology search", caption: "A second page where you search the stack and filter by layer.", src: "/work/winderon/search.webp", alt: "Winderon's technology page: a search field, filter pills for each layer and the front-end tools listed below", h: 1000 },
+    { title: "FAQ", caption: "Five questions, each opens in place.", src: "/work/winderon/faq.webp", alt: "Winderon's FAQ: five questions in an accordion with a plus on each", h: 900 },
   ] as readonly Screen[],
 };

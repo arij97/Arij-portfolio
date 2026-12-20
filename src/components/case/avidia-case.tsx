@@ -29,7 +29,7 @@ function Phone({ screen, n, priority = false }: { screen: PhoneScreen; n?: numbe
     <figure className="grid content-start gap-3">
       <div className="overflow-hidden rounded-[28px] border border-black/15 bg-white shadow-[0_30px_60px_-34px_rgb(0_0_0/0.45)]">
         {/* eslint-disable-next-line @next/next/no-img-element -- plain screenshots, already sized */}
-        <img src={screen.src} alt={screen.alt} width={780} height={1688} loading={priority ? "eager" : "lazy"} className="block h-auto w-full" />
+        <img src={screen.src} alt={screen.alt} width={780} height={screen.h ?? 1688} loading={priority ? "eager" : "lazy"} className="block h-auto w-full" />
       </div>
       {n !== undefined && (
         <figcaption className="flex gap-3 leading-relaxed text-neutral-700">

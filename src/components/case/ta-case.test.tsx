@@ -41,7 +41,7 @@ test("nothing internal: only the three public-site screens, and no customer name
   // the screens come from clearcompany.com's public pages, with sample data, and the page says so
   const imgs = [...document.querySelectorAll("img")];
   expect(imgs).toHaveLength(3);
-  for (const img of imgs) expect(img.getAttribute("src")).toMatch(/^\/work\/ta\/(agents|interview|dashboard)\.jpg$/);
+  for (const img of imgs) expect(img.getAttribute("src")).toMatch(/^\/work\/ta\/(agents|interview|dashboard)\.webp$/);
   expect(screen.getByText(/come from ClearCompany's public website/)).toBeInTheDocument();
   expect(document.body.textContent).not.toMatch(/@\w+\.\w+|\d{3}-\d{3}-\d{4}/); // no emails or phone numbers, even made-up ones
   expect(document.body.textContent).not.toMatch(

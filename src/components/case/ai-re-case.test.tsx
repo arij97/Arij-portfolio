@@ -43,7 +43,7 @@ test("a way back to the work and to Let's talk", () => {
 test("every key screen is a real image from the canvas, with words for screen readers", () => {
   render(<AiReCase />);
   for (const s of AI_RE.screens) {
-    expect(s.src).toMatch(/^\/work\/ai-re\/.+\.jpg$/);
+    expect(s.src).toMatch(/^\/work\/ai-re\/.+\.webp$/);
     expect(screen.getAllByRole("img", { name: s.alt! }).length).toBeGreaterThan(0);
   }
   expect(screen.queryAllByTestId("screen-placeholder")).toHaveLength(0);

@@ -30,14 +30,14 @@ test("each tool is a level-3 heading; every screenshot has words for screen read
   for (const img of imgs) {
     if (img.tagName !== "IMG") continue;
     expect(img.getAttribute("alt")!.length).toBeGreaterThan(20);
-    expect(img.getAttribute("src")).toMatch(/^\/work\/cortex\/.+\.jpg$/);
+    expect(img.getAttribute("src")).toMatch(/^\/work\/cortex\/.+\.webp$/);
   }
 });
 
 test("no screenshots of real client tickets: only Cortex's own example screens", () => {
   render(<CortexCase />);
   const srcs = [...document.querySelectorAll("img")].map((i) => i.getAttribute("src"));
-  for (const s of srcs) expect(s).toMatch(/\/(welcome|discovery|lens|flows)\.jpg$/);
+  for (const s of srcs) expect(s).toMatch(/\/(welcome|discovery|lens|flows)\.webp$/);
 });
 
 test("ways back: to the work and to Let's talk", () => {

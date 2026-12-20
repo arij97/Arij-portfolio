@@ -31,7 +31,7 @@ test("eight key screens, each a real image with words for screen readers and a c
   render(<WinderonCase />);
   expect(WINDERON.screens).toHaveLength(8);
   for (const s of WINDERON.screens) {
-    expect(s.src).toMatch(/^\/work\/winderon\/.+\.jpg$/);
+    expect(s.src).toMatch(/^\/work\/winderon\/.+\.webp$/);
     expect(screen.getAllByRole("img", { name: s.alt }).length).toBeGreaterThan(0);
     expect(screen.getAllByText(s.caption).length).toBeGreaterThan(0);
   }

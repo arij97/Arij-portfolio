@@ -219,10 +219,11 @@ export function WorkList() {
     };
   }, []);
 
-  // Projects with their own page: have it ready, so the zoom lands on it at once
+  // The sheet on top: have its page ready, so the zoom lands on it at once (one at a time: a page brings its images)
   useEffect(() => {
-    for (const p of PROJECTS) if (p.page) router.prefetch(p.page);
-  }, [router]);
+    const page = PROJECTS[active]?.page;
+    if (page) router.prefetch(page);
+  }, [router, active]);
 
   /**
    * A project with its own page: its screenshot grows from the sheet until it fills the screen,

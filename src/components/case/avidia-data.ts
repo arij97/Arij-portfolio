@@ -4,7 +4,8 @@
 // public/work/avidia/ are rendered from the canvas's own screen files (390 px phones, at 2×). The
 // original app's screenshots stay out: one shows what looks like a real email address.
 
-export type PhoneScreen = { title: string; caption: string; src: string; alt: string };
+/** h: the image's height in px when it isn't the usual 1688 */
+export type PhoneScreen = { title: string; caption: string; src: string; alt: string; h?: number };
 
 export const AVIDIA = {
   number: "004",
@@ -156,14 +157,14 @@ export const AVIDIA = {
 
   /** The redesigned screens, in the order an employee meets them */
   screens: [
-    { title: "Sign in", src: "/work/avidia/sign-in.jpg", caption: "Visible labels, Show/Hide password and a sign-in code option.", alt: "Avidia sign in: Welcome back, a labelled work email and password, Show, Keep me signed in, Sign in, and Email me a sign-in code" },
-    { title: "Home", src: "/work/avidia/home.jpg", caption: "The leave balance, one main “Request leave” button, and approvals for managers.", alt: "Avidia home: Good morning, Samantha; vacation and sick leave balances, a Request leave button, 3 requests need your approval, and who’s out this week" },
-    { title: "Leave", src: "/work/avidia/leave.jpg", caption: "“My requests” and “Team approvals”, each status an icon and a word.", alt: "Avidia leave: balances, My requests and Team approvals tabs, and requests marked Pending, Approved and Declined with an icon and a word" },
-    { title: "New leave request", src: "/work/avidia/new-request.jpg", caption: "Leave types as cards; a wrong time caught as you type, with the fix.", alt: "Avidia new leave request: leave types as cards with Appointment chosen, Part of a day, and an inline error: End time must be after 09:00. Did you mean 18:00?" },
-    { title: "Request sent", src: "/work/avidia/request-sent.jpg", caption: "A confirmation people can trust: what was sent, and what happens next.", alt: "Avidia request sent: a summary of type, dates, duration, balance if approved and a Pending status, with View my requests" },
-    { title: "Payroll", src: "/work/avidia/payroll.jpg", caption: "Net pay first, then “How it adds up”, figures that actually add up.", alt: "Avidia payroll: net pay 15,290.19 EGP with Download payslip, and How it adds up: earnings, deductions, other adjustments and net pay" },
-    { title: "Who’s out", src: "/work/avidia/whos-out.jpg", caption: "Who’s out, by time range, without a year picker.", alt: "Avidia who’s out: Today, This week and Next 2 weeks, and three people out this week with their dates and when they’re back" },
-    { title: "Employees", src: "/work/avidia/employees.jpg", caption: "Search, department filters, and long names that wrap instead of cutting off.", alt: "Avidia employees: search, department filters, and six people with their role and team, a long name wrapping onto two lines" },
-    { title: "Employee profile", src: "/work/avidia/profile.jpg", caption: "Labelled Call, Email and Message, never icons alone.", alt: "Avidia employee profile for James Arthur: labelled Call, Email and Message buttons, and work information: manager, team, office and department" },
+    { title: "Sign in", src: "/work/avidia/sign-in.webp", caption: "Visible labels, Show/Hide password and a sign-in code option.", alt: "Avidia sign in: Welcome back, a labelled work email and password, Show, Keep me signed in, Sign in, and Email me a sign-in code" },
+    { title: "Home", src: "/work/avidia/home.webp", caption: "The leave balance, one main “Request leave” button, and approvals for managers.", alt: "Avidia home: Good morning, Samantha; vacation and sick leave balances, a Request leave button, 3 requests need your approval, and who’s out this week" },
+    { title: "Leave", src: "/work/avidia/leave.webp", caption: "“My requests” and “Team approvals”, each status an icon and a word.", alt: "Avidia leave: balances, My requests and Team approvals tabs, and requests marked Pending, Approved and Declined with an icon and a word" },
+    { title: "New leave request", src: "/work/avidia/new-request.webp", h: 2520, caption: "Leave types as cards; a wrong time caught as you type, with the fix.", alt: "Avidia new leave request: leave types as cards with Appointment chosen, Part of a day, and an inline error: End time must be after 09:00. Did you mean 18:00?" },
+    { title: "Request sent", src: "/work/avidia/request-sent.webp", caption: "A confirmation people can trust: what was sent, and what happens next.", alt: "Avidia request sent: a summary of type, dates, duration, balance if approved and a Pending status, with View my requests" },
+    { title: "Payroll", src: "/work/avidia/payroll.webp", caption: "Net pay first, then “How it adds up”, figures that actually add up.", alt: "Avidia payroll: net pay 15,290.19 EGP with Download payslip, and How it adds up: earnings, deductions, other adjustments and net pay" },
+    { title: "Who’s out", src: "/work/avidia/whos-out.webp", caption: "Who’s out, by time range, without a year picker.", alt: "Avidia who’s out: Today, This week and Next 2 weeks, and three people out this week with their dates and when they’re back" },
+    { title: "Employees", src: "/work/avidia/employees.webp", caption: "Search, department filters, and long names that wrap instead of cutting off.", alt: "Avidia employees: search, department filters, and six people with their role and team, a long name wrapping onto two lines" },
+    { title: "Employee profile", src: "/work/avidia/profile.webp", caption: "Labelled Call, Email and Message, never icons alone.", alt: "Avidia employee profile for James Arthur: labelled Call, Email and Message buttons, and work information: manager, team, office and department" },
   ] as readonly PhoneScreen[],
 } as const;

@@ -90,7 +90,7 @@ export function FooterName() {
         className="footer-name pointer-events-none relative pt-[1.45em] text-[12.5vw] leading-[0.9] font-light tracking-[-0.06em] whitespace-nowrap"
       >
         <span aria-hidden="true" className="footer-sitter">
-          <Image src="/work/arij-sitting.png" alt="" width={618} height={900} className="h-full w-auto" />
+          <Image src="/work/arij-sitting.webp" alt="" width={618} height={900} className="h-full w-auto" />
         </span>
         <KineticName text={NAME} />
       </p>
