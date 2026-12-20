@@ -10,14 +10,26 @@ Why it's built this way: `docs/adr/`. Read the matching ADR before changing one 
 V1 only when Arij or Iyed says to publish.
 
 ## How to work
+- **Two skills do the work:** `change` for any request, `design` for how it looks. Use the matching one without being asked.
+- **DESIGN.md is the design system.** Read it before anything visual. When the look changes, it changes in the same commit.
 - **Continue, don't rebuild.** Extend what's in the section's folder. Old versions live in the git history only.
 - **Anything visual: plan first.** Say in a few lines what will change on screen, then wait for the go. One change at a time.
 - Live code is what `src/app/page.tsx` and `src/app/work/*/page.tsx` import. When a new version replaces an old one, list the
   files and CSS it leaves unused and ask to delete them in the same task.
 - Ask before deleting or renaming files.
-- A choice that is costly to undo (hosting, a new library, the colour or motion system) gets a short ADR.
-- When Arij corrects a mistake, add one line here, or in the skill it happened in, with the date and what went wrong.
-- After a major task, update PROJECT_CONTEXT.md: the section's row, Pending, "Last updated". Replace old text, don't add history.
+
+## Keeping the docs true
+Update them yourself, in the same commit as the change. Replace old text, don't add history.
+
+| What happened | Update |
+|---|---|
+| A section, file, package or pending task changed | PROJECT_CONTEXT.md, and its "Last updated" |
+| The look changed everywhere, or an exception was made | DESIGN.md |
+| A choice costly to undo (hosting, a library, the colour or motion system) | A short ADR in `docs/adr/` |
+| Arij corrected a mistake | One dated line: the skill it happened in, or here if it applies everywhere |
+
+A hook stops a commit that changes the site and none of these. If nothing needs updating, say why in the commit message:
+`Docs: <reason>`.
 
 ## Talking with Arij
 - She's a designer, not a coder: plain language, 2–3 lines first, details after. Explain choices as what changes on screen.
@@ -30,7 +42,7 @@ V1 only when Arij or Iyed says to publish.
 - Keys or passwords. The site needs none.
 
 ## Git
-- Commit only when asked, and only files you changed. Get the latest `develop` first (GitHub Desktop: Fetch, then Pull).
+- Commit only when asked, or once Arij has seen the result and said ok (change skill). Only files you changed. Get the latest `develop` first (GitHub Desktop: Fetch, then Pull).
 - End commit messages with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - On Arij's Mac the command line can't push: she pushes with GitHub Desktop.
 
@@ -50,8 +62,7 @@ V1 only when Arij or Iyed says to publish.
 - React compiler lint: no synchronous `setState` in effects (the existing `eslint-disable-next-line
   react-hooks/set-state-in-effect` pattern only for after-mount browser checks), no ref reads during render.
 - Every-frame animation writes styles through refs in `requestAnimationFrame`; React state only for discrete changes.
-- Colours come from tokens: `bg-brand`, `text-brand`, `border-brand`, `bg-brand-soft`, `bg-brand-deep`, `text-brand-ink`
-  (small pink text). Hard-code a colour only on a `.tone-fixed` surface, with its contrast in a comment.
+- Colours come from tokens (DESIGN.md); in canvas and three.js, from `src/lib/brand.ts`. Hard-code a colour only on a `.tone-fixed` surface, with its contrast in a comment.
 - `useComesIntoFocus` (`work/focus-card.tsx`) returns `"in" | "out"`. The global `[data-focus="out"]` rule blurs and fades:
   use another attribute (`data-seen`, `data-reveal`) when that isn't wanted.
 - jsdom has no layout: guard `Range.getBoundingClientRect` and `getTotalLength`, wrap `setPointerCapture` and `scrollTo`

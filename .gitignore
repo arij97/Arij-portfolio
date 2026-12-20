@@ -46,3 +46,6 @@ next-env.d.ts
 # private: the CV source has a phone number and age (ADR 0004)
 /cv/
 /brand/
+
+# design options shown to Arij (design skill)
+/.mockups/

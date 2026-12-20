@@ -2,7 +2,7 @@
 
 Where things are and what's next. Permanent rules live in CLAUDE.md, the reasons in `docs/adr/`.
 
-_Last updated: 2026-12-20 (old versions removed: about 70 files, half the CSS classes, 6 packages)._
+_Last updated: 2026-12-20 (old versions removed; DESIGN.md, the change and design skills; pink and violet from one place)._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer, plus five case studies. Theme: **from blur to focus**.
@@ -35,16 +35,7 @@ Paths are in `src/components/`. Each component's doc comment has the full behavi
 words in `case/`. Images in `public/work/<name>/` (Talent Acquisition: `ta/`).
 
 ## Design system
-- **Colour** (ADR 0003): black, white and greys. Pink `#ff0045` leads, violet `#4b0489` is the quiet second.
-  `--accent-blue` is an old name for the pink.
-- **Themes:** toggle in the header, follows the system until chosen. Sections are tagged `.tone-light` / `.tone-dark`;
-  `.tone-fixed` keeps its colours.
-- **Type:** Archivo condensed, uppercase, extrabold for display (`font-display`, `[font-stretch:75%]`); Geist for text;
-  IBM Plex Mono for small labels (`font-mono text-xs tracking-[0.2em] uppercase`).
-- **Motion** (ADR 0002): `--ease-focus`, `--dur-hover` .25s, `--dur-reveal` .6s, `--dur-section` 1.2s, `--stagger`,
-  `--blur-soft`, `--rise`. Shared classes: `.sheet-rise`, `.scroll-focus`.
-- **Motifs:** the focus square (thin frame, small filled handle); soft states use blur, not opacity alone; small pink squares
-  as bullets; sharp square tiles.
+[DESIGN.md](DESIGN.md): colours, type, motion, pieces to reuse, exceptions. Values in `src/app/globals.css`.
 
 ## Delivery
 - Work goes on `develop`; merging it into V1 publishes: Cloudflare builds every push to V1 (ADR 0001). GitHub runs
@@ -62,8 +53,7 @@ words in `case/`. Images in `public/work/<name>/` (Talent Acquisition: `ta/`).
 2. Review every `[DRAFT COPY]` and `[OPEN: …]` (`git grep -n "DRAFT COPY\|\[OPEN" -- src`).
 3. Move the hero's files into a `hero/` folder (ADR 0005). `intro/pull-clock.ts` is only read by tests, and
    `data-pull-live` (`intro.tsx`) and `data-motion-paused` (`warp-track.tsx`) do nothing any more: remove them then.
-4. Design system: one reference page, tokens instead of the hand-typed pink, unused colour
-   tokens (sidebar, chart, popover…) out of `globals.css`.
+4. Design system: unused colour tokens (sidebar, chart, popover…) out of `globals.css`.
 5. Toolkit boxes: the spoken name "Open {label}" lacks the visible "{n} tools" (known axe flag, `skills/skills.test.tsx`).
 6. `CV_URL` in `contact/contact-data.ts` is still null: the header has the CV link, the contact card doesn't.
 7. CV source: pink accent, and a toolkit that matches `skills-data.ts`.
