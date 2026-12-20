@@ -51,4 +51,5 @@ The values live in `src/app/globals.css`. This file says when to use them.
 A third colour, gradients as decoration, soft states made with opacity alone, meaning carried by colour alone.
 
 ## Exceptions
-One line each: where, what differs, why, date. None yet.
+One line each: where, what differs, why, date.
+- Hero: a light grey room (`#e9e9e9`) in both themes, not white, so the white screens stand out. 2026-12-20.

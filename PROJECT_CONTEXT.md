@@ -2,7 +2,7 @@
 
 Where things are and what's next. Permanent rules live in CLAUDE.md, the reasons in `docs/adr/`.
 
-_Last updated: 2026-12-20 (smoother Recommendations, Skills wheel and intro; Next.js 16.5.3; Arij's portrait as the tab icon)._
+_Last updated: 2026-12-20 (new hero: the glasses you put on by scrolling)._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer, plus five case studies. Theme: **from blur to focus**.
@@ -10,8 +10,8 @@ Live at https://arijbenhammadi.com. On Arij's Mac the repo is `~/Documents/Arij-
 
 ## Stack
 - Next.js 16.5 (App Router, static export), React 19.3, TypeScript 5, Tailwind CSS 4 (tokens in `src/app/globals.css`).
-- `three`, loaded with a dynamic import: intro grid, hero square, folder clips, footer name.
-  The folder clips share one scene, prepared once the hero has finished writing (`hero-written` event).
+- `three`, loaded with a dynamic import: intro grid, hero glasses, folder clips, footer name.
+  The folder clips share one scene, prepared once the hero stands still (`hero-written` event).
 - `vgpu` / `@vgpu/wgsl` (WebGPU): the glass ripple on featured screenshots. `simple-icons`: tool logos.
 - Tests: Vitest 5, Testing Library, jsdom. Lint: ESLint 10 with the React compiler rules.
 
@@ -21,7 +21,7 @@ Paths are in `src/components/`. Each component's doc comment has the full behavi
 | # | Section | Files | What the visitor sees |
 |---|---|---|---|
 | 1 | Intro | `intro/intro.tsx`, `intro-scene.tsx`, `intro-grid.ts`, `eyes.ts` | A grid of white and grey cells with one black card. The card flips (click, or by itself after about 3 s), fills the screen and fades to the hero. Skip button, Esc or scroll. None with reduced motion or a `#link`. |
-| 2 | Hero | `hero.tsx`, `hero-hopper.tsx`, `hero-pattern.tsx`, `scroll-cue.tsx` | White screen, huge "From blur to focus." The pink focus square hops from letter to letter, sharpening each, then jumps into the grey grid on the right. |
+| 2 | Hero | `hero/hero.tsx`, `glasses-scene.ts`, `glasses-model.ts`, `glasses-path.ts`, `hero-data.ts`, `scroll-cue.tsx` | A bright room, out of focus, and a pair of black glasses: only what's in the lenses is sharp. The mouse moves them; scrolling puts them on your face and everything comes into focus: Arij among her projects, then her words. About three screens of scroll. Reduced motion: the sharp room, one screen. |
 | 3 | Logo strip | `logos/logo-strip.tsx` | "Worked with" company names moving slowly, sharp in the middle. |
 | 4 | Work (`#work`) | `work/work-section.tsx`, `work-list.tsx`, `work-shot.tsx`, `folder-clip.tsx`, `projects.ts` | Five project sheets stacked like folders; featured ones held by a binder clip. View case zooms the screenshot into the case page. |
 | 5 | Recommendations | `recommendations/recommendations.tsx`, `warp/` | Cards on a bent track, playing by itself with a pause. Click one to read it in full. |
@@ -52,7 +52,7 @@ words in `case/`. Images in `public/work/<name>/` (Talent Acquisition: `ta/`).
 1. **Two menu links go nowhere:** "The path" (`#path`) and "How I build" (`#build`) in `site-nav.tsx`; no section has those
    names. Arij decides where they go (the career part of About and Skills look like the closest).
 2. Review every `[DRAFT COPY]` and `[OPEN: …]` (`git grep -n "DRAFT COPY\|\[OPEN" -- src`).
-3. Move the hero's files into a `hero/` folder (ADR 0005). `intro/pull-clock.ts` is only read by tests, and
+3. The old hero is no longer used: `hero-hopper.tsx`, `hero-hopper-math.ts` (and its test), `hero-pattern.tsx`, and `.hero-line`, `.hero-letter`, `.hero-exit` in `globals.css`. Delete them once the new hero is confirmed. `intro/pull-clock.ts` is only read by tests, and
    `data-pull-live` (`intro.tsx`) and `data-motion-paused` (`warp-track.tsx`) do nothing any more: remove them then.
 4. Design system: unused colour tokens (sidebar, chart, popover…) out of `globals.css`.
 5. Toolkit boxes: the spoken name "Open {label}" lacks the visible "{n} tools" (known axe flag, `skills/skills.test.tsx`).

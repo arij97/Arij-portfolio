@@ -3,7 +3,7 @@ import { Approach } from "@/components/approach/approach";
 import { Skills } from "@/components/skills/skills";
 import { Contact } from "@/components/contact/contact";
 import { SiteFooter } from "@/components/contact/site-footer";
-import { Hero } from "@/components/hero";
+import { Hero } from "@/components/hero/hero";
 import { Intro } from "@/components/intro/intro";
 import { LogoStrip } from "@/components/logos/logo-strip";
 import { Recommendations } from "@/components/recommendations/recommendations";

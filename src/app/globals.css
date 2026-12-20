@@ -1312,3 +1312,54 @@ html[data-theme="dark"] {
     filter: none;
   }
 }
+
+/* Hero (src/components/hero/hero.tsx): it stays in place while you scroll the glasses onto your face. The words
+   and the cue are faded by the scroll (glasses-scene.ts). Reduced motion, no WebGL (data-still) or no scripting:
+   one screen, the words there from the start. */
+.hero-pin {
+  height: 420svh;
+}
+.hero-words {
+  opacity: 0;
+}
+.hero-fallback {
+  display: none;
+}
+.hero-pin[data-still] {
+  height: 100svh;
+  .hero-words {
+    opacity: 1;
+  }
+  .hero-start,
+  .hero-canvas {
+    display: none;
+  }
+  .hero-fallback {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-pin {
+    height: 100svh;
+  }
+  .hero-words {
+    opacity: 1;
+  }
+  .hero-start {
+    display: none;
+  }
+}
+@media (scripting: none) {
+  .hero-pin {
+    height: 100svh;
+  }
+  .hero-words {
+    opacity: 1;
+  }
+  .hero-start {
+    display: none;
+  }
+  .hero-fallback {
+    display: block;
+  }
+}

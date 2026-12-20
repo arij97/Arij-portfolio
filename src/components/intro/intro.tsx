@@ -27,7 +27,7 @@ const small = "font-mono text-[11px] tracking-[0.14em] uppercase";
  * ones labelled with what I do and where (a pink square beside each), and one black card in the
  * middle. The cells react to the pointer (a pink tint and a swelling square, rippling outwards: three.js,
  * intro-scene.tsx). Flip the card (click, tap, Enter or Space) and it turns over, grows to fill the
- * screen and the cover fades away; then the hero's square starts writing (hero-hopper.tsx) and
+ * screen and the cover fades away; then the blurred room and the glasses are there (hero/hero.tsx) and
  * the logo and nav appear.
  *
  * A gate, so it's kept kind: a "Skip intro" button, Esc or a scroll jumps straight to the page, and
