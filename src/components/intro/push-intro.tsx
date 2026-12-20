@@ -39,7 +39,13 @@ export function PushIntro() {
         walker.current.style.left = `${p.hand * 100}%`;
         walker.current.style.transform = `translate(${-EDGE_AT * 100}%, ${-p.hop * 32}px)`;
       }
-      if (root.current) root.current.style.opacity = String(p.screen);
+      // immersion: the whole screen swells towards the viewer, softening, and fades to the page under it
+      if (root.current) {
+        const out = 1 - p.screen;
+        root.current.style.opacity = String(p.screen);
+        root.current.style.transform = out > 0 ? `scale(${1 + out * out * 0.6})` : "";
+        root.current.style.filter = out > 0 ? `blur(${out * 12}px)` : "";
+      }
       if (!p.done) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);

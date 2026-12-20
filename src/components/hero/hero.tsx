@@ -56,7 +56,7 @@ export function Hero() {
       className="hero-pin tone-fixed relative z-20 bg-white text-[#0a0a0a] outline-none"
     >
       <h1 className="sr-only">{NAME}</h1>
-      <div className="relative h-svh overflow-hidden">
+      <div className="hero-stage relative h-svh overflow-hidden">
         <HeroGrid />
         <canvas
           key={run}

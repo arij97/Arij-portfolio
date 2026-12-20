@@ -52,6 +52,6 @@ test("her feet move while the wall does: a stride, and none when she is not walk
 
 test("her name is on show, still, before the screen fades to the page", () => {
   expect(pushAt(LAND_S - 0.01).screen).toBe(1);
-  expect(pushAt(INTRO_S).screen).toBe(0);
+  expect(pushAt(INTRO_S).screen).toBeCloseTo(0, 9);
   expect(pushAt(INTRO_S).done).toBe(true);
 });

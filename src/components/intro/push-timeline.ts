@@ -6,7 +6,7 @@
  * has to stop, worn out, hand on her head, the wall still (pose c); then she pushes again, gives it a last shove, lets go and
  * jumps for joy (pose d) while it slides off the screen on its own.
  */
-export const PUSH = { start: 0.3, push: 3.0, coast: 0.6, hold: 0.9, fade: 0.5, exit: 1.14, hand: 0.8 } as const;
+export const PUSH = { start: 0.3, push: 3.0, coast: 0.6, hold: 0.75, fade: 0.8, exit: 1.14, hand: 0.8 } as const;
 /** s: she lets go of the wall */
 const RELEASE_S = PUSH.start + PUSH.push;
 /** s: the page is handed over (headline can start writing) as the screen fades */

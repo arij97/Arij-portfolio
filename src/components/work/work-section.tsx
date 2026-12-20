@@ -1,15 +1,14 @@
 import { cn } from "@/lib/utils";
-import { WorkFolder } from "./work-folder";
+import { WorkList } from "./work-list";
 
 const label = "font-mono text-xs tracking-[0.2em] uppercase";
 
 /**
- * Selected work, ranked (most to least important): first one closed folder holding them all (work-folder.tsx), which opens
- * into the stack of project sheets (work-list.tsx).
+ * Selected work, ranked (most to least important), : Arij on one side, the list of work on the other (work-list.tsx).
  * A light section (off-white): muted text is neutral-600 for AA contrast on white,
  * and the accent appears only as the #1 project's square (small accent text is kept off white).
  */
-export function WorkSection({ startOpen = false }: { startOpen?: boolean }) {
+export function WorkSection() {
   return (
     <section
       id="work"
@@ -31,7 +30,7 @@ export function WorkSection({ startOpen = false }: { startOpen?: boolean }) {
         </p>
       </div>
 
-      <WorkFolder startOpen={startOpen} />
+      <WorkList />
     </section>
   );
 }

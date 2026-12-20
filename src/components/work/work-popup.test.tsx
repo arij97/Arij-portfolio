@@ -22,7 +22,7 @@ const LAST = PROJECTS.length - 1;
 describe("the case study popover", () => {
   const open = async (i: number) => {
     const user = userEvent.setup();
-    render(<WorkSection startOpen />);
+    render(<WorkSection />);
     const button = screen.getByRole("button", { name: `View case: ${PROJECTS[i]!.title}` });
     await user.click(button);
     return { user, button };
@@ -69,7 +69,7 @@ describe("the case study popover", () => {
 
 test("a project without a page still opens the popup, and never navigates", async () => {
   const user = userEvent.setup();
-  render(<WorkSection startOpen />);
+  render(<WorkSection />);
   await user.click(screen.getByRole("button", { name: `View case: ${PROJECTS[LAST]!.title}` }));
   expect(screen.getByRole("dialog", { name: PROJECTS[LAST]!.title })).toBeInTheDocument();
   expect(push).not.toHaveBeenCalled();
