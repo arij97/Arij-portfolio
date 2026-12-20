@@ -1,8 +1,7 @@
 name: check
 on:
   push:
-    branches: [V1, develop]
-  pull_request:
+    branches: [V1]
 permissions:
   contents: read
 jobs:

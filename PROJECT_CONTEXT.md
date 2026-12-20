@@ -48,8 +48,8 @@ words in `case/`. Images in `public/work/<name>/` (Talent Acquisition: `ta/`).
   as bullets; sharp square tiles.
 
 ## Delivery
-- Work goes on `develop`; merging it into V1 publishes: Cloudflare builds every push to V1 (ADR 0001). GitHub runs `npm run check` on both branches
-  (`.github/workflows/check.yml`).
+- Work goes on `develop`; merging it into V1 publishes: Cloudflare builds every push to V1 (ADR 0001). GitHub runs
+  `npm run check` on V1 only (`.github/workflows/check.yml`): on `develop`, run it yourself before pushing.
 - `public/_headers` holds the security headers, `wrangler.jsonc` the Cloudflare settings.
 - CV: source in `cv/` on Arij's Mac only. The public copy is `public/cv/arij-ben-hammadi-cv.pdf` (no phone, no age).
   Export: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --no-pdf-header-footer --virtual-time-budget=8000 --print-to-pdf=Arij-Ben-Hammadi-CV.pdf "file://$PWD/cv.html"` (run in `cv/`).
