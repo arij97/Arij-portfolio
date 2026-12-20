@@ -1,0 +1,10 @@
+{
+  // Cloudflare serves the static site that `npm run build` writes to ./out (no server code).
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "arij-portfolio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  }
+}

@@ -2,9 +2,10 @@ import { wgslTurbopackRule } from "@vgpu/wgsl/next";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Static site in ./out, served by Cloudflare (wrangler.jsonc). Nothing runs on a server, so no API
+  // routes, and images are served as they are: keep files in public/ small.
+  output: "export",
+  images: { unoptimized: true },
   turbopack: {
     rules: {
       "*.css": {

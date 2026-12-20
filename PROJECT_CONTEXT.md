@@ -3,7 +3,7 @@
 Living state of the project. **Update it at the end of every major task** (see CLAUDE.md).
 Permanent rules live in CLAUDE.md; this file says where things are and what's next.
 
-_Last updated: 2026-12-15 (hero keychain, Approach card track, Skills wheel back)._
+_Last updated: 2026-12-20 (EY case study hidden, static build for Cloudflare). The page table below is older than the code: check `src/app/page.tsx`._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer. Theme of the whole site: **from blur to focus**.
@@ -62,6 +62,10 @@ Next.js 16 app in `~/Documents/Arij-portfolio`, work branch **V1** (never `main`
   - constellation card faces (hero fan).
 
 ## Git and delivery
+- **Hosting: Cloudflare, static files only** (being set up). `npm run build` writes the site to `out/`; `wrangler.jsonc` tells Cloudflare to serve it; `public/_headers` holds the security headers. Once Cloudflare is connected, each push to V1 updates the site.
+  - No API routes or server code: `output: "export"` in `next.config.ts` makes the build fail on them.
+  - Images are served as they are: about 2000 px wide and under 250 KB.
+- **EY case study hidden (2026-12-20, Arij's decision)**: page, text and screenshots removed. To restore them: `git checkout a9d6d42 -- public/work/ey-data-modernization src/app/work/ey-data-modernization src/components/case/ey-data-case.tsx src/components/case/ey-data-case.test.tsx src/components/case/ey-data-data.ts`, then put its entry back in `work/projects.ts`.
 - Branch V1. Last commit (2026-12-15): hero keychain (three.js), Skills wheel restored, Approach card track, Contact square removed; earlier the same day: Approach scroll motion, the Blurry vision intro, the palette and motion language. Not pushed yet (Arij pushes with GitHub Desktop).
 - **Uncommitted right now:** nothing. Kept out of git on purpose: `cv/`, `brand/`.
 - Push with GitHub Desktop (repo `Documents/Arij-portfolio`). The command-line account can't push.
