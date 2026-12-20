@@ -219,7 +219,9 @@
     }
     .sheet-rise {
       transform-origin: 50% 0;
-      animation: sheet-rise linear both;
+      /* backwards, not both: it ends where the section already is, and a filter that stays on,
+         even at blur(0), makes the browser redraw the whole section on every scrolled frame */
+      animation: sheet-rise linear backwards;
       animation-timeline: view();
       animation-range: entry 0% entry 60vh;
     }
@@ -456,7 +458,7 @@ html {
   filter: grayscale(1);
   scale: 1.05;
 }
-/* Hovering: the screenshot softens so the lens (or ripple) is the focus */
+/* Hovering: the screenshot softens so the lens is the focus */
 .work-shot[data-hovering="true"] .work-shot-img {
   filter: blur(1px) brightness(0.92);
 }
@@ -717,7 +719,7 @@ html.theme-switching * {
       }
     }
     .scroll-focus {
-      animation: scroll-focus linear both;
+      animation: scroll-focus linear backwards;
       animation-timeline: view();
       animation-range: entry 10% cover 30%;
     }

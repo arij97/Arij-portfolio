@@ -162,6 +162,8 @@ export function HeroHopper() {
           else place(spots[last()]!, 0, 1, 1);
           mark.visible = true;
           renderer.render(scene, camera);
+          // the screen is still from here: the binder clips get ready now (folder-clip.tsx)
+          window.dispatchEvent(new Event("hero-written"));
         };
         const hopTo = (k: number, now: number) => {
           from =

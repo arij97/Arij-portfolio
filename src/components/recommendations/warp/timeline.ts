@@ -16,9 +16,12 @@ export const LINES_FROM = 0.2;
 export const LINE_EVERY = 0.16;
 /** s: how long one line takes to rise in */
 export const RISE = 0.4;
-/** A card's own time is held between these (s): before and after, its face stands still */
-export const TIME_FROM = -1;
-export const TIME_TO = HOLD + 0.6;
+/** The most lines a quote shows */
+export const MAX_LINES = 9;
+/** A card's own time is held between these (s), its first line starting and its last one settled: outside them
+    its face stands still, so the engine doesn't draw it again */
+export const TIME_FROM = LINES_FROM;
+export const TIME_TO = LINES_FROM + (MAX_LINES - 1) * LINE_EVERY + RISE;
 
 /** The track's position at t (any value: it wraps): k while card k holds, then eased on to k + 1 */
 export function offset(t: number) {

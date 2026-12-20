@@ -2,7 +2,7 @@ import { PINK } from "@/lib/brand";
 import type { Recommendation } from "../recommendations-data";
 import { CARD_H, CARD_W } from "./geometry";
 import { eo } from "./math";
-import { LINE_EVERY, LINES_FROM, RISE } from "./timeline";
+import { LINE_EVERY, LINES_FROM, MAX_LINES, RISE } from "./timeline";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -80,7 +80,7 @@ export function drawFace(c: Ctx, rec: Recommendation, i: number, n: number, tl: 
   // the quote: “…” in lines that rise in one after another while the card holds
   c.font = FONT.quote;
   c.letterSpacing = "-0.6px";
-  const lines = wrap(c, `“${rec.pull}”`, CARD_W - 64).slice(0, 9);
+  const lines = wrap(c, `“${rec.pull}”`, CARD_W - 64).slice(0, MAX_LINES);
   const lh = 34,
     y0 = 126;
   lines.forEach((line, j) => {

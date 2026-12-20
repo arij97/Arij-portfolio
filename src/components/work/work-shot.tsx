@@ -171,7 +171,8 @@ export function WorkShot({
     <div
       ref={frame}
       data-testid="work-preview"
-      data-hovering={hovering && (lensOn || useRipple)}
+      // the lens only: the ripple covers the screenshot, so softening it underneath is wasted work
+      data-hovering={hovering && lensOn}
       className={cn(
         "work-shot relative overflow-hidden border border-black/10 bg-neutral-200",
         className,

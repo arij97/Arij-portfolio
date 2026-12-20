@@ -17,8 +17,8 @@ export interface Engine {
 
 /**
  * The track on its canvas (after the Warp Cards build prompt). Each frame: where the track is, the face of every
- * card near the middle drawn at its own time into its 2D canvas and handed to the view, then the cards drawn from
- * the outside in. Null if the canvas can't be drawn on at all.
+ * card near the middle drawn at its own time into its 2D canvas and handed to the view (only while its quote is
+ * moving: a still face is kept), then the cards drawn from the outside in. Null if the canvas can't be drawn on at all.
  */
 export function createEngine(canvas: HTMLCanvasElement, recs: readonly Recommendation[]): Engine | null {
   const n = Math.min(recs.length, COUNT);
@@ -31,7 +31,11 @@ export function createEngine(canvas: HTMLCanvasElement, recs: readonly Recommend
   const ctx = faces.map((cv) => cv.getContext("2d"));
   if (ctx.some((c) => !c)) return null;
   let last = 0;
-  const warp = createWarp(canvas, faces, () => draw(last));
+  const drawn: (number | undefined)[] = []; // the card time each face was last drawn at
+  const warp = createWarp(canvas, faces, () => {
+    drawn.length = 0; // a new context has no faces yet
+    draw(last);
+  });
   const view: View | null = warp ?? createFlat(canvas, faces);
   if (!view) return null;
 
@@ -44,9 +48,12 @@ export function createEngine(canvas: HTMLCanvasElement, recs: readonly Recommend
       .map((rec, i) => ({ rec, i, p: slot(i, o) }))
       .filter((e) => Math.abs(e.p) < VISIBLE);
     for (const e of list) {
+      const tl = clamp(cardTime(t, e.i), TIME_FROM, TIME_TO);
+      if (drawn[e.i] === tl) continue;
+      drawn[e.i] = tl;
       const c = ctx[e.i]!;
       c.setTransform(TEXTURE_SCALE, 0, 0, TEXTURE_SCALE, 0, 0);
-      drawFace(c, e.rec, e.i, n, clamp(cardTime(t, e.i), TIME_FROM, TIME_TO));
+      drawFace(c, e.rec, e.i, n, tl);
       view!.upload(e.i);
     }
     // the far cards first, the middle one last

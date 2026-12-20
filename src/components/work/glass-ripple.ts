@@ -56,7 +56,6 @@ export async function createRipple(canvas: HTMLCanvasElement, src: string): Prom
     last = now;
     params.time += dt;
     params.hover += (target - params.hover) * (1 - Math.exp(-dt * 6));
-    params.cover = coverFor();
     ripple.set({ params });
     frame(gpu, (f) => f.pass(out, ripple));
     // Keep going while hovered or still settling; stop when fully at rest
@@ -65,6 +64,7 @@ export async function createRipple(canvas: HTMLCanvasElement, src: string): Prom
   const wake = () => {
     if (!raf) {
       last = performance.now();
+      params.cover = coverFor(); // once per hover, not per frame: it reads the layout
       raf = requestAnimationFrame(tick);
     }
   };

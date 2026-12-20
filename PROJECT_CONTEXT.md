@@ -2,7 +2,7 @@
 
 Where things are and what's next. Permanent rules live in CLAUDE.md, the reasons in `docs/adr/`.
 
-_Last updated: 2026-12-20 (old versions removed; DESIGN.md, the change and design skills; pink and violet from one place)._
+_Last updated: 2026-12-20 (smoother Recommendations, Skills wheel and intro; Next.js 16.5.3; Arij's portrait as the tab icon)._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer, plus five case studies. Theme: **from blur to focus**.
@@ -11,6 +11,7 @@ Live at https://arijbenhammadi.com. On Arij's Mac the repo is `~/Documents/Arij-
 ## Stack
 - Next.js 16.5 (App Router, static export), React 19.3, TypeScript 5, Tailwind CSS 4 (tokens in `src/app/globals.css`).
 - `three`, loaded with a dynamic import: intro grid, hero square, folder clips, footer name.
+  The folder clips share one scene, prepared once the hero has finished writing (`hero-written` event).
 - `vgpu` / `@vgpu/wgsl` (WebGPU): the glass ripple on featured screenshots. `simple-icons`: tool logos.
 - Tests: Vitest 5, Testing Library, jsdom. Lint: ESLint 10 with the React compiler rules.
 

@@ -586,8 +586,24 @@ export function Skills() {
         card.style.zIndex = String(p.z);
       });
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    // Reading the layout on every frame slows the whole page: run only while the wheel is near the screen
+    const el = run.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      frame = requestAnimationFrame(tick);
+      return () => cancelAnimationFrame(frame);
+    }
+    const io = new IntersectionObserver(
+      ([e]) => {
+        cancelAnimationFrame(frame);
+        if (e?.isIntersecting) frame = requestAnimationFrame(tick);
+      },
+      { rootMargin: "20%" },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(frame);
+    };
   }, [mode, n]);
 
   // Drag the wheel sideways: it scrolls the page under the hood, so the wheel, the scrollbar
@@ -792,7 +808,7 @@ export function Skills() {
                   data-active={k === active}
                   onClick={() => goTo(k)}
                   onKeyDown={(e) => onTabKey(e, k)}
-                  className="wcard absolute top-0 left-0 flex flex-col gap-2 border border-white/15 bg-white/[0.05] p-2 text-left shadow-[0_30px_50px_-24px_rgb(0_0_0/0.9)] backdrop-blur-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  className="wcard absolute top-0 left-0 flex flex-col gap-2 border border-white/15 bg-white/[0.05] p-2 text-left shadow-[0_30px_50px_-24px_rgb(0_0_0/0.9)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                   style={{ opacity: 0 }}
                 >
                   <span className="min-h-0 flex-1 overflow-hidden bg-black/70">
