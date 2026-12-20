@@ -1,10 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useRef, type ReactNode } from "react";
-import { useComesIntoFocus } from "@/components/work/focus-card";
 import { BEHANCE, EMAIL, LINKEDIN } from "./contact-data";
-import { KineticName } from "./kinetic-name";
+import { FocusName } from "./focus-name";
 
 const NAME = "Arij Ben Hammadi";
 
@@ -61,18 +59,16 @@ const ICONS: { cell: number; node: ReactNode }[] = [
 ];
 
 /**
- * The footer's big name: "Arij Ben Hammadi", plain and solid, in the light, tight lettering of the
+ * The footer's big name: "Arij Ben Hammadi", as wide as the footer, in the light, tight lettering of the
  * headlines, over a faint grid of sharp tiles, a few carrying a small icon (the focus square;
- * LinkedIn, Behance and email as real links). When it comes into view it plays a four-second
- * kinetic-type reel in three.js, once (kinetic-name.tsx), with Pause and Replay. Arij (the sitting
- * avatar) sits on the name. Reduced motion, or no WebGL: simply the name.
+ * LinkedIn, Behance and email as real links). The name goes from blur to focus in a loop, with Arij
+ * sitting on it (FocusName); the Pause button is in the footer's bottom line.
  */
-export function FooterName() {
-  const ref = useRef<HTMLParagraphElement>(null);
-  const reveal = useComesIntoFocus(ref);
+export function FooterName({ paused }: { paused: boolean }) {
+  const stage = useRef<HTMLDivElement>(null);
 
   return (
-    <div className="footer-stage relative">
+    <div ref={stage} className="footer-stage @container relative">
       {/* the faint grid of tiles behind the name; a few carry an icon */}
       <div className="footer-grid pointer-events-none absolute inset-0 grid grid-cols-6 content-start overflow-hidden sm:grid-cols-8">
         {Array.from({ length: 32 }, (_, c) => {
@@ -84,16 +80,7 @@ export function FooterName() {
           );
         })}
       </div>
-      <p
-        ref={ref}
-        data-reveal={reveal}
-        className="footer-name pointer-events-none relative pt-[1.45em] text-[12.5vw] leading-[0.9] font-light tracking-[-0.06em] whitespace-nowrap"
-      >
-        <span aria-hidden="true" className="footer-sitter">
-          <Image src="/work/arij-sitting.webp" alt="" width={618} height={900} className="h-full w-auto" />
-        </span>
-        <KineticName text={NAME} />
-      </p>
+      <FocusName text={NAME} paused={paused} stage={stage} />
     </div>
   );
 }

@@ -191,9 +191,15 @@ describe("footer", () => {
     render(<SiteFooter />);
     const footer = screen.getByRole("contentinfo");
     const name = footer.querySelector(".footer-name")!;
-    expect(within(name as HTMLElement).getByText("Arij Ben Hammadi")).toHaveClass("footer-word");
+    expect(within(name as HTMLElement).getByText("Arij Ben Hammadi")).toHaveClass("sr-only");
   });
 
+  test("the moving name can be paused and played again", () => {
+    render(<SiteFooter />);
+    fireEvent.click(screen.getByRole("button", { name: "Pause name" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play name" }));
+    expect(screen.getByRole("button", { name: "Pause name" })).toBeInTheDocument();
+  });
 
   test("has copyright, email, LinkedIn and a way back to the top", () => {
     render(<SiteFooter />);
@@ -222,10 +228,9 @@ describe("footer", () => {
   });
 });
 
-test("the footer name is plain text, read once, with no outline and no letter-by-letter animation", () => {
+test("the footer name is read once, as plain text: its moving letters are hidden from screen readers", () => {
   render(<SiteFooter />);
   const name = document.querySelector(".footer-name")!;
-  expect(name.querySelector(".footer-word")).toHaveTextContent(/^Arij Ben Hammadi$/);
-  expect(name.querySelectorAll(".footer-letter")).toHaveLength(0);
+  for (const l of name.querySelectorAll("[data-letter]")) expect(l.closest("[aria-hidden='true']")).not.toBeNull();
   expect(within(name as HTMLElement).getAllByText("Arij Ben Hammadi")).toHaveLength(1);
 });

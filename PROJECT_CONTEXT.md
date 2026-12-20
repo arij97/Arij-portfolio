@@ -2,7 +2,7 @@
 
 Where things are and what's next. Permanent rules live in CLAUDE.md, the reasons in `docs/adr/`.
 
-_Last updated: 2026-12-20 (new hero: the glasses you put on by scrolling)._
+_Last updated: 2026-12-20 (new hero: the glasses you put on by scrolling; footer name: blur to focus in a loop, no 3D)._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer, plus five case studies. Theme: **from blur to focus**.
@@ -10,7 +10,7 @@ Live at https://arijbenhammadi.com. On Arij's Mac the repo is `~/Documents/Arij-
 
 ## Stack
 - Next.js 16.5 (App Router, static export), React 19.3, TypeScript 5, Tailwind CSS 4 (tokens in `src/app/globals.css`).
-- `three`, loaded with a dynamic import: intro grid, hero glasses, folder clips, footer name.
+- `three`, loaded with a dynamic import: intro grid, hero glasses, folder clips.
   The folder clips share one scene, prepared once the hero stands still (`hero-written` event).
 - `vgpu` / `@vgpu/wgsl` (WebGPU): the glass ripple on featured screenshots. `simple-icons`: tool logos.
 - Tests: Vitest 5, Testing Library, jsdom. Lint: ESLint 10 with the React compiler rules.
@@ -29,7 +29,7 @@ Paths are in `src/components/`. Each component's doc comment has the full behavi
 | 7 | Skills (`#skills`) | `skills/skills.tsx`, `skills-data.ts` | Black. A wheel of five cards turned by the scroll, then the Daily toolkit boxes. |
 | 8 | About (`#about`) | `about/about.tsx`, `about-data.ts` | Words and career highlights on the left, portrait with a mind map on the right, then a hand of six flip cards. |
 | 9 | Let's talk (`#contact`) | `contact/contact.tsx`, `contact-neurons.tsx`, `contact-data.ts` | Black, one white card that flips to the email, links and a form. The form opens the visitor's own email app. |
-| 10 | Footer | `contact/site-footer.tsx`, `footer-name.tsx`, `kinetic-name.tsx` | Big name with a four-second letter animation; Arij's avatar sits on it. |
+| 10 | Footer | `contact/site-footer.tsx`, `footer-name.tsx`, `focus-name.tsx` | Big name that sharpens letter by letter under the pink focus square, in a loop with a pause; Arij's avatar drops onto it the first time and stays. |
 | – | Everywhere | `site-nav.tsx`, `theme/`, `pixel-field/cursor-trail.tsx`, `text-motion.tsx` | White glass header, light/dark toggle, square cursor trail, text reveals. |
 
 **Case studies:** `src/app/work/{talent-acquisition,cortex,ai-re,avidia,winderon}/page.tsx`, each with its component and

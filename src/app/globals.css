@@ -526,7 +526,7 @@ html.theme-switching * {
   transition: none !important;
 }
 
-/* Text motion (src/components/text-motion.tsx, contact.tsx, footer-name.tsx). [data-reveal] is set
+/* Text motion (src/components/text-motion.tsx, contact.tsx). [data-reveal] is set
    by JS as a block comes into view; without it (no JS) everything is simply shown. */
 .mask-word {
   display: inline-block;
@@ -603,37 +603,11 @@ html.theme-switching * {
   opacity: 0;
   translate: 0 1rem;
 }
-/* Arij sitting on the footer name: her legs rest on the tops of the letters (right side) */
-.footer-sitter {
-  position: absolute;
-  top: 0.27em;
-  right: 7%;
-  height: 1.45em;
-  pointer-events: none;
-  background: radial-gradient(closest-side at 50% 62%, rgb(255 255 255 / 0.1), transparent);
-  transition:
-    translate 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.75s,
-    filter 0.7s ease 0.75s,
-    opacity 0.7s ease 0.75s;
-}
-[data-reveal="out"] .footer-sitter {
-  translate: 0 -0.25em;
-  filter: blur(8px);
-  opacity: 0;
-}
-/* the footer name dissolves into view as you scroll to it: --dissolve 1 → 0 (footer-name.tsx) */
-.footer-word {
-  opacity: calc(1 - var(--dissolve, 0) * 0.85);
-  filter: blur(calc(var(--dissolve, 0) * 18px));
-  scale: calc(1 + var(--dissolve, 0) * 0.04);
-  transform-origin: left bottom;
-}
 @media (prefers-reduced-motion: reduce) {
   .mask-inner,
   .mask-word[data-last] .mask-inner,
   .draw-line,
-  .form-reveal > *,
-  .footer-sitter {
+  .form-reveal > * {
     transition: none;
   }
   .type-caret {
