@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ASK_EVENT } from "@/components/assistant/ask";
 import { PROJECTS } from "./projects";
 import { WorkSection } from "./work-section";
 

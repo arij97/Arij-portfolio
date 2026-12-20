@@ -1,5 +1,5 @@
-// When the intro's focus pull started, shared with the hero cards so they arrive in step with it.
-// Intro starts and stops it; HeroCards reads it every frame. Null when nothing is playing.
+// When the intro's focus pull started, for anything that should move in step with it.
+// Intro starts and stops it; nothing on the page reads it today, only the tests. Null when nothing is playing.
 
 let startedAt: number | null = null;
 

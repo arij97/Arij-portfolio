@@ -1,6 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { ASK_EVENT } from "@/components/assistant/ask";
 import { PROJECTS } from "./projects";
 import { WorkSection } from "./work-section";
 
@@ -47,19 +46,12 @@ describe("the case study popover", () => {
     expect(within(dialog).queryByText("Explore")).toBeNull();
   });
 
-  test("honest state: case study soon, no dead links, and a way to ask the assistant", async () => {
-    const heard: string[] = [];
-    const listen = (e: Event) => heard.push((e as CustomEvent<string>).detail);
-    window.addEventListener(ASK_EVENT, listen);
-    const { user } = await open(LAST);
+  test("honest state: case study soon, no dead links or buttons", async () => {
+    await open(LAST);
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText("Case study soon")).toBeInTheDocument();
     expect(screen.queryAllByRole("link")).toHaveLength(0);
-    const ask = within(dialog).getByRole("button", { name: `Ask about this project: ${PROJECTS[LAST]!.title}` });
-    expect(ask.className).toContain("min-h-11");
-    await user.click(ask);
-    window.removeEventListener(ASK_EVENT, listen);
-    expect(heard).toEqual([`Tell me about Arij's work on ${PROJECTS[LAST]!.title}.`]);
+    expect(within(dialog).getAllByRole("button")).toHaveLength(1); // Close
   });
 
   test("Close or Escape shuts it and returns focus to the card", async () => {

@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
-      // WGSL shaders for the intro glass fractal, compiled by vgpu's own loader.
+      // WGSL shader for the glass ripple on featured screenshots, compiled by vgpu's own loader.
       "*.wgsl": wgslTurbopackRule(),
     },
   },

@@ -83,6 +83,3 @@ export const TOOL_GROUPS: readonly { label: string; tools: readonly GroupTool[] 
     ],
   },
 ];
-
-/** Every non-AI tool, flat (the assistant's knowledge uses this) */
-export const TOOLS: readonly string[] = TOOL_GROUPS.flatMap((g) => g.tools.map((t) => t.name));

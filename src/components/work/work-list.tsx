@@ -4,7 +4,6 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { AskAboutProject } from "./ask-about-project";
 import { FolderClip } from "./folder-clip";
 import { PROJECTS, type Project } from "./projects";
 import { WorkShot } from "./work-shot";
@@ -52,8 +51,8 @@ function Story({
 }
 
 /**
- * The case study, in a modal popover: what Arij did (her role, then Blur → Focus), and a way to
- * ask the assistant. Focus goes to its heading and stays inside; Close, Escape or a click on the
+ * The case study, in a modal popover: what Arij did (her role, then Blur → Focus). Focus goes
+ * to its heading and stays inside; Close, Escape or a click on the
  * backdrop closes it.
  */
 function CaseStudy({
@@ -142,7 +141,6 @@ function CaseStudy({
           className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-black/15 pt-4"
         >
           <span className={cn(label, "text-neutral-600")}>Case study soon</span>
-          <AskAboutProject title={project.title} />
         </div>
       </div>
     </div>
