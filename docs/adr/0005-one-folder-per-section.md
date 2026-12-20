@@ -10,6 +10,6 @@ wrote are marked `[DRAFT COPY]`, missing facts `[OPEN: …]`, until Arij confirm
 
 **Consequences.**
 - What's live is what `src/app/page.tsx` and `src/app/work/*/page.tsx` import, directly or not. Nothing else is.
-- Replacing a section means removing the old one in the same task. On 2026-12-20, about 70 files were left over from
-  earlier versions (PROJECT_CONTEXT.md).
-- The hero's files sit at the root of `components/` instead of in a folder: move them when the leftovers are removed.
+- Replacing a section means removing the old one in the same task. About 70 files left over from
+  earlier versions were removed on 2026-12-20.
+- The hero's files sit at the root of `components/` instead of in a folder: moving them is in PROJECT_CONTEXT.md, Pending.

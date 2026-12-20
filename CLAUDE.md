@@ -10,8 +10,7 @@ Why it's built this way: `docs/adr/`. Read the matching ADR before changing one 
 V1 only when Arij or Iyed says to publish.
 
 ## How to work
-- **Continue, don't rebuild.** Extend what's in the section's folder. The repo still holds many old versions: never copy
-  from or edit a file listed under "Unused leftovers".
+- **Continue, don't rebuild.** Extend what's in the section's folder. Old versions live in the git history only.
 - **Anything visual: plan first.** Say in a few lines what will change on screen, then wait for the go. One change at a time.
 - Live code is what `src/app/page.tsx` and `src/app/work/*/page.tsx` import. When a new version replaces an old one, list the
   files and CSS it leaves unused and ask to delete them in the same task.

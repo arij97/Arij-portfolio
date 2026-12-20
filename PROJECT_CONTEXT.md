@@ -2,7 +2,7 @@
 
 Where things are and what's next. Permanent rules live in CLAUDE.md, the reasons in `docs/adr/`.
 
-_Last updated: 2026-12-20 (checked against the code; agent setup; Cloudflare; EY case study removed)._
+_Last updated: 2026-12-20 (old versions removed: about 70 files, half the CSS classes, 6 packages)._
 
 ## What it is
 A one-page portfolio for Arij Ben Hammadi, Design Engineer, plus five case studies. Theme: **from blur to focus**.
@@ -13,7 +13,6 @@ Live at https://arijbenhammadi.com. On Arij's Mac the repo is `~/Documents/Arij-
 - `three`, loaded with a dynamic import: intro grid, hero square, folder clips, footer name.
 - `vgpu` / `@vgpu/wgsl` (WebGPU): the glass ripple on featured screenshots. `simple-icons`: tool logos.
 - Tests: Vitest 5, Testing Library, jsdom. Lint: ESLint 10 with the React compiler rules.
-- Unused packages: `@anthropic-ai/sdk` (the chatbot is gone).
 
 ## Page, top to bottom (`src/app/page.tsx`)
 Paths are in `src/components/`. Each component's doc comment has the full behaviour.
@@ -61,20 +60,11 @@ words in `case/`. Images in `public/work/<name>/` (Talent Acquisition: `ta/`).
 1. **Two menu links go nowhere:** "The path" (`#path`) and "How I build" (`#build`) in `site-nav.tsx`; no section has those
    names. Arij decides where they go (the career part of About and Skills look like the closest).
 2. Review every `[DRAFT COPY]` and `[OPEN: …]` (`git grep -n "DRAFT COPY\|\[OPEN" -- src`).
-3. Remove the unused leftovers below, once Arij agrees.
-4. Design system: one reference page, tokens instead of the hand-typed pink, unused CSS out of `globals.css` (2,200 lines).
+3. Move the hero's files into a `hero/` folder (ADR 0005). `intro/pull-clock.ts` is only read by tests, and
+   `data-pull-live` (`intro.tsx`) and `data-motion-paused` (`warp-track.tsx`) do nothing any more: remove them then.
+4. Design system: one reference page, tokens instead of the hand-typed pink, unused colour
+   tokens (sidebar, chart, popover…) out of `globals.css`.
 5. Toolkit boxes: the spoken name "Open {label}" lacks the visible "{n} tools" (known axe flag, `skills/skills.test.tsx`).
 6. `CV_URL` in `contact/contact-data.ts` is still null: the header has the CV link, the contact card doesn't.
 7. CV source: pink accent, and a toolkit that matches `skills-data.ts`.
 8. Ideas: a System / Light / Dark choice; forced-colours and prefers-contrast testing.
-
-## Unused leftovers: not on the site (ask Arij before deleting)
-About 70 files, with their tests. Paths in `src/components/`:
-- **Old heroes:** `hero-agents`, `hero-cards`, `hero-deck`, `hero-focus`, `hero-logo-*`, `hero-room*`, `hero-thread*`,
-  `thread-finish`, `morph-tile`, `motion-pause`, `focus-heading`, `surprise-dialog`, `keychain/`, `neural/`.
-- **Old intros:** `intro/corridor/`, `intro/glass-fractal/`, `intro/{focus-pull,intro-fallback,intro-state,timeline,wipe}`.
-- **Old sections:** `approach/{duo-card,fold,track}`, `recommendations/throw.ts`, `skills/constellation.tsx`,
-  `work/work-path.ts`, `pixel-field/pixel-math.ts`.
-- **Old chatbot:** `assistant/square-assistant.tsx`, `src/lib/assistant/`. (`assistant/ask.ts` is still imported by `work/`.)
-- **Never used:** `ui/button.tsx`, `ui/dialog.tsx`.
-- **Other:** `public/glass-fractal/`, `public/work/arij-avatar.png`, the starter SVGs in `public/`, `docs/superpowers/`.
