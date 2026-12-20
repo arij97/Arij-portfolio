@@ -15,8 +15,7 @@ const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
  * Top of the home page, in about four and a half seconds (after prompt-motion's showreel template: one beat every
  * half second at 120 BPM, each shot made out of the one before): the four shapes of Arij's mark are all there is. A
  * pink pixel snaps in and turns into the circle, the other three slide in and lock the mark together, it turns
- * three-dimensional and all the way round, splits, and the camera pushes into the gap until the screen is the page's own
- * colour: the landing page is there, with nothing to fade (logo-intro.tsx, intro-timeline.ts). The page is handed
+ * three-dimensional and all the way round, splits, and the camera pushes into the gap until the screen is empty white screen, and the landing page is there (logo-intro.tsx, intro-timeline.ts). The page is handed
  * over just before the end (html[data-landed]: the headline starts writing, the nav shows).
  *
  * Not a gate: the overlay ignores the pointer, and any scroll, click, touch or key (Esc included) jumps straight
@@ -67,12 +66,12 @@ export function Intro() {
       <SiteNav visible={landed} />
 
       {playing && (
-        // Decorative and see-through to the pointer; the page's own grey, so the last frame is the page
+        // Decorative and see-through to the pointer; white
         <div
           data-intro-pull=""
           data-testid="intro"
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 bg-[#e9e9e9]"
+          className="pointer-events-none fixed inset-0 z-40 bg-white"
         >
           <LogoIntro onUnavailable={unavailable} />
         </div>

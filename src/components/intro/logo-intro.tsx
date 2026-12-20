@@ -5,13 +5,13 @@ import { PINK } from "@/lib/brand";
 import { LOGO_PATHS, LOGO_VIEWBOX } from "@/components/site-logo";
 import { poseAt, type Home } from "./intro-timeline";
 
-const PAGE = 0xe9e9e9; // the hero's own grey: the last frame is the page's colour, so there is nothing to fade
+const PAGE = 0xffffff; // white: the intro's own background
 const INK = 0x0a0a0a;
 
 /**
  * The intro's three.js scene: the four shapes of Arij's mark, and nothing else. A pink pixel snaps in and turns into
  * the circle, the other three slide in and lock the mark together, it turns three-dimensional and all the way round,
- * splits, and the camera pushes into the gap until the screen is the page's colour (the whole of it is
+ * splits, and the camera pushes into the gap until the screen is empty white (the whole of it is
  * intro-timeline.ts, one pose per frame). Decorative (aria-hidden). `onUnavailable`: no WebGL.
  */
 export function LogoIntro({ onUnavailable }: { onUnavailable: () => void }) {

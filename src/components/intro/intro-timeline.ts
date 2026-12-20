@@ -11,7 +11,7 @@
 //   beats 5–6 (2.0–3.0) it turns all the way round
 //   beat 7  (3.0–3.5)  the shapes split apart, each turning a quarter
 //   beat 8  (3.5–4.0)  the camera pushes into the gap between them and they leave the frame
-//   beat 9  (4.0–4.5)  the screen is the page's own colour: the landing page is there
+//   beat 9  (4.0–4.5)  the screen is empty white; then the landing page is there
 
 /** Beats per minute, and the length of a beat in s */
 export const BPM = 120;

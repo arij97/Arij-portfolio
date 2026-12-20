@@ -41,9 +41,9 @@ test("it opens on the logo's shapes and nothing else: decorative, see-through, n
   expect(screen.getByTestId("logo-intro-canvas")).toBeInTheDocument();
 });
 
-test("the overlay is the page's own grey, so the last frame is the landing page and nothing has to fade", () => {
+test("the intro's background is white", () => {
   render(<WithHero />);
-  expect(intro()!.className).toContain("bg-[#e9e9e9]");
+  expect(intro()!.className).toContain("bg-white");
 });
 
 test("the page is handed over just before the end (headline can start, nav shows), and the intro is gone at 4.5 s", () => {
