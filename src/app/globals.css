@@ -1253,10 +1253,9 @@ html[data-theme="dark"] {
   }
 }
 
-/* Hero (src/components/hero.tsx), after dakshgajjar.com's: the headline is always there, and the focus square
-   (hero-hopper.tsx) brings it into focus letter by letter: each letter waits faint and out of focus until the
-   square lands on it (data-in), then comes into focus. --rest-blur / --rest-opacity are where a line settles (the first line rests a little
-   soft: from blur to focus). With reduced motion, or no scripting, every letter is simply there. */
+/* The hero's headline (hero/headline.tsx): the focus square brings it into focus letter by letter. Each letter waits
+   faint and soft until the square lands on it (data-in). --rest-blur / --rest-opacity are where a line settles (the
+   first rests a little soft: from blur to focus). Reduced motion, no WebGL or no scripting: every letter is there. */
 .hero-line {
   display: block;
   filter: blur(var(--rest-blur, 0px));
@@ -1315,6 +1314,10 @@ html[data-theme="dark"] {
 }
 .hero-pin[data-still] {
   height: 100svh;
+  .hero-letter {
+    opacity: 1;
+    filter: none;
+  }
   .hero-words {
     opacity: 1;
   }

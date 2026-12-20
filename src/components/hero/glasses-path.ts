@@ -105,15 +105,15 @@ export function frameAt(p: number, v: View, ptr: Pointer) {
   };
 
   // The glasses: at arm's length, then onto your face
-  const on = smooth(0.3, 0.66, p);
-  const d = mix(ARM, 0.03, on * on * (3 - 2 * on));
+  const on = smooth(0.24, 0.74, p);
+  const d = ARM * (0.03 / ARM) ** on; // they grow at an even pace, with no rush at the end
   const halfH = ARM * D;
   const halfW = (halfH * v.w) / v.h;
   const scale = Math.min(0.85, (halfW * 2 * 0.9) / 2.7);
   const free = 1 - smooth(0.26, 0.5, p); // how much they still wander off the middle
   // At rest the right lens is on Arij's face; scrolling slides them over the work, then back to the middle
-  const slide = smooth(0, 0.17, p);
-  const back = smooth(0.15, 0.36, p);
+  const slide = smooth(0, 0.2, p);
+  const back = smooth(0.14, 0.44, p);
   const faceY = ((SITTER.face - startY) * ARM) / startZ;
   const x =
     mix(

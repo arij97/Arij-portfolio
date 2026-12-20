@@ -3,14 +3,15 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { startGlasses } from "./glasses-scene";
-import { COPY, HEADLINE, NAME, ROLE, SITTING } from "./hero-data";
+import { Headline } from "./headline";
+import { COPY, NAME, ROLE, SENTENCE, SITTING } from "./hero-data";
 import { ScrollCue } from "./scroll-cue";
 
 /**
  * Hero: from blur to focus, through your own eyes. A bright room, badly out of focus, and a pair of fine wire
  * glasses held at arm's length: only what's inside the lenses is sharp (Arij's face first). The mouse moves them.
  * Scrolling slides them over the work, then onto your face: the room comes into focus, with Arij sitting among
- * her projects, and her own words arrive. The section stays in place for about three screens of ordinary
+ * her projects, and "From blur to focus." is written letter by letter beside her (headline.tsx), above her own words. The section stays in place for about three screens of ordinary
  * scrolling (three.js: glasses-scene.ts; what's in it: glasses-model.ts; positions: glasses-path.ts).
  *
  * Fixed light colours in both themes. The scene is decorative; the words are real text, there for screen readers
@@ -23,6 +24,7 @@ export function Hero() {
   const words = useRef<HTMLDivElement>(null);
   const start = useRef<HTMLDivElement>(null);
   const [still, setStill] = useState(false);
+  const [run, setRun] = useState(0); // one more each time the 3D has to start again
 
   useEffect(() => {
     const abort = new AbortController();
@@ -35,7 +37,7 @@ export function Hero() {
     };
     const reduced =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
-    startGlasses(parts, reduced, abort.signal)
+    startGlasses(parts, reduced, abort.signal, () => setRun((r) => r + 1))
       .then((s) => {
         if (abort.signal.aborted) s();
         else stop = s;
@@ -50,7 +52,7 @@ export function Hero() {
       abort.abort();
       stop();
     };
-  }, []);
+  }, [run]);
 
   return (
     <section
@@ -64,6 +66,7 @@ export function Hero() {
       <h1 className="sr-only">{NAME}</h1>
       <div className="sticky top-0 h-svh overflow-hidden">
         <canvas
+          key={run}
           ref={canvas}
           aria-hidden="true"
           data-testid="hero-glasses"
@@ -96,15 +99,16 @@ export function Hero() {
 
         <div
           ref={words}
-          className="hero-words pointer-events-none absolute inset-x-4 bottom-6 grid gap-3 sm:inset-x-10 sm:bottom-[9svh] sm:gap-5 landscape:right-auto landscape:max-w-[46vw]"
+          className="hero-words pointer-events-none absolute inset-x-4 bottom-6 grid gap-5 sm:inset-x-10 landscape:inset-y-0 landscape:right-auto landscape:content-center landscape:gap-[min(3.5rem,6svh)]"
         >
-          <h2 className="font-display text-4xl leading-[0.9] font-extrabold text-balance uppercase [font-stretch:75%] sm:text-[min(4.5rem,11svh)]">
-            {HEADLINE}
-          </h2>
+          <Headline />
+          <div className="grid gap-2 sm:gap-3 landscape:max-w-[44vw]">
+          <p className="text-xl leading-snug font-medium text-balance sm:text-2xl">{SENTENCE}</p>
           {/* #404040 on the room's grey: 8.5:1 */}
           <p className="max-w-[46ch] text-base leading-snug text-[#404040] sm:text-xl">
             {COPY}
           </p>
+          </div>
         </div>
       </div>
     </section>

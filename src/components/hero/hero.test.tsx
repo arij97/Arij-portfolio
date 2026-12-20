@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Hero } from "./hero";
-import { COPY, HEADLINE, SHOTS } from "./hero-data";
+import { COPY, SENTENCE, SHOTS } from "./hero-data";
 
 // jsdom has no WebGL: the hero falls back to its still version and says so in the console
 beforeEach(() => {
@@ -20,8 +20,10 @@ test("Arij's name is the page's h1, and her own words are real text from the sta
     screen.getByRole("heading", { level: 1, name: "Arij Ben Hammadi" }),
   ).toBeInTheDocument();
   expect(
-    screen.getByRole("heading", { level: 2, name: HEADLINE }),
+    screen.getByRole("heading", { level: 2, name: "From blur to focus." }),
   ).toBeInTheDocument();
+  expect(document.querySelectorAll(".hero-letter")).toHaveLength(16);
+  expect(screen.getByText(SENTENCE)).toBeInTheDocument();
   expect(screen.getByText(COPY)).toBeInTheDocument();
 });
 

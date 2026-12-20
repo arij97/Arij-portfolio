@@ -16,17 +16,14 @@ const ROOM = 0xe9e9e9;
 /** Where the floating header ends, px from the top */
 const HEADER = 76;
 
-/** Wide enough for the biggest picture on screen */
-const MAP_W = 1024;
-
 /** Decoded and resized away from the page's own thread, so the intro's card keeps turning smoothly */
-async function loadPicture(src: string) {
+async function loadPicture(src: string, px: number) {
   const res = await fetch(src);
   if (!res.ok) throw new Error(`${src}: ${res.status}`);
   return createImageBitmap(await res.blob(), {
     imageOrientation: "flipY",
     premultiplyAlpha: "premultiply",
-    resizeWidth: MAP_W,
+    resizeWidth: px,
     resizeQuality: "high",
   });
 }
@@ -54,18 +51,20 @@ type Parts = {
 
 /**
  * Draws the room and the glasses, and follows the scroll and the mouse. Draws only while something changes.
+ * `onLost`: the browser took the 3D back (a phone left asleep); it has to start again on a new canvas.
  * Throws when there is no WebGL (hero.tsx then shows the still version). Returns what stops it.
  */
 export async function startGlasses(
   { section, canvas, words, start }: Parts,
   reduced: boolean,
   signal: AbortSignal,
+  onLost: () => void,
 ) {
   // The pictures come down at the same time as three.js, not after it
   const [THREE, { RoomEnvironment }, pictures] = await Promise.all([
     import("three"),
     import("three/examples/jsm/environments/RoomEnvironment.js"),
-    Promise.all([SITTING, ...SHOTS].map((s) => loadPicture(s.src))),
+    Promise.all([SITTING, ...SHOTS].map((s) => loadPicture(s.src, s.px))),
   ]);
   signal.throwIfAborted();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -152,6 +151,7 @@ export async function startGlasses(
         ? `blur(calc(var(--blur-soft) * ${soft}))`
         : "none";
       words.style.translate = soft ? `0 calc(var(--rise) * ${soft})` : "none";
+      section.toggleAttribute("data-words", f.words > 0.35); // the headline starts writing itself (headline.tsx)
       start.style.opacity = String(f.start);
       start.style.visibility = f.start ? "visible" : "hidden";
       renderer.render(scene, camera);
@@ -183,7 +183,7 @@ export async function startGlasses(
       const dt = clamp((now - last) / 1000, 0.001, 0.05);
       last = now;
       const to = scrolled();
-      p = Math.abs(to - p) < 1e-4 ? to : damp(p, to, 7, dt);
+      p = Math.abs(to - p) < 1e-4 ? to : damp(p, to, 4.5, dt);
       for (const k of ["x", "y", "on"] as const)
         ptr[k] =
           Math.abs(aim[k] - ptr[k]) < 1e-3
@@ -210,7 +210,9 @@ export async function startGlasses(
       aim.on = 0;
       wake();
     };
+    let away = false;
     const resize = () => {
+      if (away) return;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (!w || !h) return;
@@ -232,12 +234,30 @@ export async function startGlasses(
     // One heavy thing per frame: together they would hold the page up
     for (const { map } of maps) {
       renderer.initTexture(map);
+      (map.image as ImageBitmap).close(); // the graphics card has its own copy
       await nextFrame();
     }
     await renderer.compileAsync(scene, camera);
     signal.throwIfAborted();
     const sizes = new ResizeObserver(resize);
     sizes.observe(canvas);
+    // Scrolled well past: the drawing surface, the heaviest part, is given back until you return
+    const near = new IntersectionObserver(
+      ([e]) => {
+        if (away === !e!.isIntersecting) return;
+        away = !e!.isIntersecting;
+        if (away) {
+          view = null;
+          renderer.setSize(1, 1, false);
+        } else {
+          p = scrolled();
+          resize();
+        }
+      },
+      { rootMargin: "50%" },
+    );
+    near.observe(section);
+    canvas.addEventListener("webglcontextlost", onLost);
     const landed = new MutationObserver(rest);
     landed.observe(document.documentElement, {
       attributes: true,
@@ -251,9 +271,12 @@ export async function startGlasses(
     section.dataset.ready = ""; // the waiting picture goes (globals.css .hero-fallback)
     cleanups.unshift(() => {
       delete section.dataset.ready;
+      delete section.dataset.words;
       cancelAnimationFrame(raf);
       window.clearTimeout(quiet);
       sizes.disconnect();
+      near.disconnect();
+      canvas.removeEventListener("webglcontextlost", onLost);
       landed.disconnect();
       window.removeEventListener("scroll", onScroll);
       section.removeEventListener("pointermove", onMove);
