@@ -10,7 +10,7 @@ export const TALK = "Let’s talk.";
 export const FRONT_TAGS = { topRight: "AB · 2026", bottomLeft: "Open to work" };
 
 export const EMAIL = "Arij.benhammadiii@gmail.com";
-export const LINKEDIN = "https://www.linkedin.com/in/arij-benhamadi-600270179/";
+export const LINKEDIN = "https://www.linkedin.com/in/arij-benhammadi-600270179/";
 export const BEHANCE = "https://www.behance.net/arijbenhamadi";
 
 /**
