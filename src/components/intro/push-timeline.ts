@@ -2,11 +2,11 @@
  * The intro's timing (after huyml.co's: a character pushes a black wall off the screen and a title is left behind).
  * All of it is a pure function of the time in seconds, so it is easy to test; push-intro.tsx just draws it.
  *
- * The story, over the push: she pushes and walks (pose a); it gets hard and the wall nearly stops (pose b, straining); she
- * has to stop, worn out, hand on her head, the wall still (pose c); then she pushes again, gives it a last shove, lets go and
- * jumps for joy (pose d) while it slides off the screen on its own.
+ * The story, over the push: she comes up from the bottom of the screen pushing the black ceiling up, smiling; it gets hard and
+ * the ceiling nearly stops (straining); she has to stop, worn out, hand on her head, the ceiling still; then she pushes again,
+ * gives it a last shove, lets go and jumps for joy while it rises off the top of the screen on its own.
  */
-export const PUSH = { start: 0.3, push: 3.0, coast: 0.6, hold: 0.75, fade: 0.8, exit: 1.14, hand: 0.8 } as const;
+export const PUSH = { start: 0.3, push: 3.0, coast: 0.6, hold: 0.75, fade: 0.8, exit: 1.14, hand: 0.6 } as const;
 /** s: she lets go of the wall */
 const RELEASE_S = PUSH.start + PUSH.push;
 /** s: the page is handed over (headline can start writing) as the screen fades */
@@ -22,18 +22,19 @@ const smooth = (a: number, b: number, k: number) => {
 };
 
 /**
- * How she is posed: weights of the five drawings, always adding up to 1 (a smooth dissolve from one to the next): 0 pushing and
- * smiling (only at the very start), 1 straining, 2 worn out, 3 pushing as hard as she can, 4 jumping for joy.
+ * How she is posed: weights of the five drawings, always adding up to 1 (a smooth dissolve from one to the next): 0 walking
+ * up to the ceiling, 1 pushing it up, smiling (only at the start), 2 pushing as hard as she can (it comes twice: the hard part,
+ * and again after she rests), 3 worn out, 4 jumping for joy.
  */
 export const POSE_COUNT = 5;
 const poseWeights = (k: number, t: number) => {
-  const smile = 1 - smooth(0.18, 0.28, k);
-  const strain = smooth(0.18, 0.28, k) * (1 - smooth(0.4, 0.5, k));
+  const walk = 1 - smooth(0.04, 0.12, k);
+  const smile = smooth(0.04, 0.12, k) * (1 - smooth(0.18, 0.28, k));
   const worn = smooth(0.4, 0.5, k) * (1 - smooth(0.58, 0.68, k));
-  const hard = smooth(0.58, 0.68, k);
+  const strain = smooth(0.18, 0.28, k) * (1 - smooth(0.4, 0.5, k)) + smooth(0.58, 0.68, k);
   const jump = smooth(RELEASE_S - 0.12, RELEASE_S + 0.08, t); // she lets go and jumps
   const keep = 1 - jump;
-  return [smile * keep, strain * keep, worn * keep, hard * keep, jump];
+  return [walk * keep, smile * keep, strain * keep, worn * keep, jump];
 };
 /** The wall's speed, relative: steady, slows to a crawl while she strains, stops while she rests, then picks up again */
 const speedAt = (k: number) => {
@@ -56,9 +57,9 @@ const travelled = (k: number) => {
 };
 
 export type PushPose = {
-  /** 0..PUSH.exit: where the black wall's edge is, as a fraction of the screen width (from the left) */
+  /** 0..PUSH.exit: where the black ceiling's lower edge is: the white page's height as a fraction of the screen height (from the bottom) */
   edge: number;
-  /** 0..PUSH.hand: where she stands (her hands are on the wall's edge until she lets go, then she stays put) */
+  /** 0..PUSH.hand: how high her hands are (they are on the ceiling's edge until she lets go, then she stays put) */
   hand: number;
   /** 0..1: her jump when she lets go (0 before and after) */
   hop: number;

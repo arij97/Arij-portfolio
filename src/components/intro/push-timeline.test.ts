@@ -24,11 +24,12 @@ test("she struggles in the middle: the wall nearly stops while she strains, and 
   expect(speed(0.15)).toBeGreaterThan(speed(0.38) * 3);
   expect(speed(0.55)).toBeLessThan(speed(0.38));
   expect(speed(0.85)).toBeGreaterThan(speed(0.38) * 3);
-  expect(pushAt(at(0.1)).pose[0]).toBeGreaterThan(0.99); // smiling, only at the start
-  expect(pushAt(at(0.35)).pose[1]).toBeGreaterThan(0.99); // straining
-  expect(pushAt(at(0.54)).pose[2]).toBeGreaterThan(0.99); // worn out
-  expect(pushAt(at(0.85)).pose[3]).toBeGreaterThan(0.99); // pushing as hard as she can
-  expect(pushAt(at(0.85)).pose[0]).toBe(0); // and never smiling again
+  expect(pushAt(at(0.01)).pose[0]).toBeGreaterThan(0.99); // walking up to it
+  expect(pushAt(at(0.15)).pose[1]).toBeGreaterThan(0.99); // smiling, only at the start
+  expect(pushAt(at(0.35)).pose[2]).toBeGreaterThan(0.99); // straining
+  expect(pushAt(at(0.54)).pose[3]).toBeGreaterThan(0.99); // worn out
+  expect(pushAt(at(0.85)).pose[2]).toBeGreaterThan(0.99); // pushing as hard as she can
+  expect(pushAt(at(0.85)).pose[1]).toBe(0); // and never smiling again
   expect(pushAt(LAND_S - 0.2).pose[4]).toBeGreaterThan(0.99); // jumping
   expect(pushAt(LAND_S - 0.3).hop).toBeGreaterThan(0);
 });

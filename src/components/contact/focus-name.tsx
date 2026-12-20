@@ -184,7 +184,7 @@ export function FocusName({ text, paused, stage }: { text: string; paused: boole
   return (
     <p
       ref={root}
-      className="footer-name pointer-events-none relative pt-[1.45em] text-[9.5cqw] leading-[0.9] font-light tracking-[-0.06em] whitespace-nowrap"
+      className="footer-name pointer-events-none relative w-fit pt-[1.45em] text-[9.5cqw] leading-[0.9] font-light tracking-[-0.06em] whitespace-nowrap"
     >
       <span className="sr-only">{text}</span>
       <span aria-hidden="true">

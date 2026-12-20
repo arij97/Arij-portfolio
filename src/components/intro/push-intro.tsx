@@ -6,13 +6,14 @@ import { HeroGrid } from "@/components/hero/hero-grid";
 import { pushAt } from "./push-timeline";
 
 const POSES = [0, 1, 2, 3, 4] as const;
-/** where, across each drawing, the wall's edge is (her hands on it): the same in all five, which share one frame, so a dissolve happens in place */
-const EDGE_AT = 0.951;
+/** how far down her drawings her hands are (the ceiling's edge): the same in all five, which share one frame, so a dissolve happens in place */
+const HANDS_AT = 0.0464;
 
 /**
- * The intro's picture (after huyml.co): a black screen; Arij leans on its edge and pushes it off to the right, and her name
- * is left on the white behind it. The white is a panel that grows from the left with the wall's edge; she stands at its
- * edge, her hands on the wall. Drawn each frame from push-timeline.ts. Decorative (aria-hidden: the hero has the real h1).
+ * The intro's picture (after huyml.co): a black screen like a ceiling; Arij comes up from the bottom of the screen, her hands on its
+ * lower edge, and pushes it up and off the top, and her name is left on the white below it. The white is a panel that grows from the
+ * bottom with the ceiling's edge; she stands at the edge, her hands on it. Drawn each frame from push-timeline.ts. Decorative
+ * (aria-hidden: the hero has the real h1).
  */
 export function PushIntro() {
   const root = useRef<HTMLDivElement>(null);
@@ -25,19 +26,17 @@ export function PushIntro() {
     let raf = 0;
     const tick = (now: number) => {
       const p = pushAt((now - t0) / 1000);
-      if (panel.current) panel.current.style.width = `${p.edge * 100}%`;
-      // five drawings, dissolving in place into one another
-      const w = p.pose;
+      if (panel.current) panel.current.style.height = `${p.edge * 100}%`;
+      // five drawings, dissolving in place into one another (the weights add up to one)
       POSES.forEach((k) => {
         const el = poses.current[k];
-        // the weights add up to one: a plain dissolve, in place
-        if (el) el.style.opacity = String(w[k]);
+        if (el) el.style.opacity = String(p.pose[k]);
       });
-      // she slides along with the wall's edge, her hands on it (nothing else moves her, so it is one smooth glide); the jump when she
+      // she rises with the ceiling's edge, her hands on it (nothing else moves her, so it is one smooth glide); the jump when she
       // lets go is a hop
       if (walker.current) {
-        walker.current.style.left = `${p.hand * 100}%`;
-        walker.current.style.transform = `translate(${-EDGE_AT * 100}%, ${-p.hop * 32}px)`;
+        walker.current.style.top = `${(1 - p.hand) * 100}%`;
+        walker.current.style.transform = `translate(-50%, ${-HANDS_AT * 100}%) translateY(${-p.hop * 32}px)`;
       }
       // immersion: the whole screen swells towards the viewer, softening, and fades to the page under it
       if (root.current) {
@@ -53,16 +52,21 @@ export function PushIntro() {
   }, []);
 
   return (
-    <div ref={root} data-testid="push-intro" className="absolute inset-0 overflow-hidden bg-black">
-      <div ref={panel} className="absolute inset-y-0 left-0 w-0 bg-white">
+    <div
+      ref={root}
+      data-testid="push-intro"
+      className="absolute inset-0 overflow-hidden bg-black"
+      style={{ "--hs": "min(64svh, 120vw)" } as React.CSSProperties}
+    >
+      <div ref={panel} className="absolute inset-x-0 bottom-0 h-0 bg-white">
         {/* the name sits still on the page; the panel only uncovers it */}
         <div className="absolute inset-0 overflow-hidden">
           {/* the hero's own hairline grid, so the white is the same page the intro opens onto */}
-          <div className="absolute inset-y-0 left-0 w-screen">
+          <div className="absolute inset-x-0 bottom-0 h-svh">
             <HeroGrid />
           </div>
-          <div className="absolute inset-y-0 left-0 grid w-screen place-content-center">
-          <p className="text-center font-display text-[15vw] leading-[0.78] font-extrabold tracking-[-0.085em] text-[#0a0a0a] uppercase [font-stretch:100%] sm:text-[10.5vw]">
+          <div className="absolute inset-x-0 bottom-0 grid h-svh place-content-center">
+            <p className="text-center font-display text-[15vw] leading-[0.78] font-extrabold tracking-[-0.085em] text-[#0a0a0a] uppercase [font-stretch:100%] sm:text-[10.5vw]">
               {/* the hero headline's own style: the first line out of focus, the second sharp */}
               <span className="block text-[#3a3a3a] blur-[6px]">My</span>
               <span className="block">Portfolio</span>
@@ -70,10 +74,11 @@ export function PushIntro() {
           </div>
         </div>
       </div>
-      {/* she stands with the wall's edge at the right of her picture (her hands on it) */}
+      {/* she stands under the ceiling's edge, her hands on it */}
       <div
         ref={walker}
-        className="absolute bottom-[10svh] left-0 aspect-[647/924] h-[min(58svh,88vw)] origin-bottom"
+        className="absolute top-full left-1/2"
+        style={{ height: "var(--hs)", width: "calc(var(--hs) * 562 / 950)" }}
       >
         {POSES.map((k) => (
           <div
@@ -84,7 +89,7 @@ export function PushIntro() {
             className="absolute inset-0"
             style={{ opacity: k === 0 ? 1 : 0 }}
           >
-            <Image src={`/arij-solo-${k}.png`} width={647} height={924} alt="" priority className="size-full max-w-none" />
+            <Image src={`/arij-ceil-${k}.png`} width={562} height={950} alt="" priority className="size-full max-w-none" />
           </div>
         ))}
       </div>
