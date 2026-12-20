@@ -1,9 +1,9 @@
 "use client";
 
+import { PINK_RGB } from "@/lib/brand";
 import { useEffect, useRef } from "react";
 import { along, beadSpots, followTrail, pathLength, type Pt } from "./neuron-math";
 
-const PINK = "255, 0, 69"; // #ff0045
 /** Half the cursor square's side, px: small, so it sits round the system cursor without hiding what's under it */
 export const SQUARE_HALF = 5;
 /** Points in the trail's path: how far it can trail behind a quick move */
@@ -67,7 +67,7 @@ export function CursorTrail() {
       const a = TRAIL_OPACITY * shown;
       const c = trail[0]!;
       const sq = (x: number, y: number, half: number, alpha: number) => {
-        ctx!.fillStyle = `rgba(${PINK}, ${alpha})`;
+        ctx!.fillStyle = `rgba(${PINK_RGB}, ${alpha})`;
         ctx!.fillRect(x - half, y - half, half * 2, half * 2);
       };
 
@@ -90,7 +90,7 @@ export function CursorTrail() {
       sq(c.x, c.y, SQUARE_HALF + reach * 1.5, a);
       if (firing) {
         const r = SQUARE_HALF + 3 + pulse * 14;
-        ctx!.strokeStyle = `rgba(${PINK}, ${a * (1 - pulse)})`;
+        ctx!.strokeStyle = `rgba(${PINK_RGB}, ${a * (1 - pulse)})`;
         ctx!.lineWidth = 1;
         ctx!.strokeRect(c.x - r, c.y - r, r * 2, r * 2);
       }

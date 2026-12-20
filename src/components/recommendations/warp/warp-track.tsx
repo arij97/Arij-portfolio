@@ -230,7 +230,7 @@ export function WarpTrack({
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
           )}
         >
-          <span aria-hidden="true" className="text-[#ff0045]">
+          <span aria-hidden="true" className="text-brand">
             {playing ? "❚❚" : "▶"}
           </span>
           {playing ? "Pause the cards" : "Play the cards"}

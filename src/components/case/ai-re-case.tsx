@@ -258,7 +258,7 @@ export function AiReCase() {
             <ol className="flex flex-wrap items-center gap-2">
               {c.ia.path.map((step, i) => (
                 <li key={step} className="flex items-center gap-2">
-                  <span className={cn("border px-3 py-1.5 text-sm", i === c.ia.path.length - 1 ? "border-[#ff0045] bg-[#ff0045] text-black" : "border-black/20 bg-white")}>
+                  <span className={cn("border px-3 py-1.5 text-sm", i === c.ia.path.length - 1 ? "border-brand bg-brand text-black" : "border-black/20 bg-white")}>
                     {step}
                   </span>
                   {i < c.ia.path.length - 1 && <span aria-hidden="true">→</span>}
@@ -347,7 +347,7 @@ export function AiReCase() {
             <Link href={back} className={cn(focusRing, "flex min-h-11 items-center gap-2 rounded-[9px] border border-white/30 px-4 text-sm hover:border-white")}>
               <span aria-hidden="true">←</span> Back to the work
             </Link>
-            <Link href="/#contact" className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-[#ff0045] px-4 text-sm font-medium text-black")}>
+            <Link href="/#contact" className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-brand px-4 text-sm font-medium text-black")}>
               Let&apos;s talk
             </Link>
           </div>

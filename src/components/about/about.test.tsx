@@ -195,9 +195,9 @@ describe("the cards game: a hand of six, dealt face down", () => {
     const faces = cards().slice(0, 3).map((c) => c.querySelector(".about-face-front")!);
     expect(faces[0]!.className).toContain("bg-black");
     for (const f of faces) expect(f.className).toContain("tone-fixed");
-    expect(faces[1]!.className).toContain("bg-[#ff0045]");
+    expect(faces[1]).toHaveClass("bg-brand");
     expect(faces[1]!.className).toContain("text-black");
-    expect(faces[2]!.className).toContain("bg-[#4b0489]");
+    expect(faces[2]).toHaveClass("bg-brand-deep");
     expect(faces[2]!.className).toContain("text-white");
   });
 

@@ -206,7 +206,7 @@ export function Recommendations() {
                 wide ? "absolute top-1/2 left-1/2 max-h-[calc(100%-1rem)] w-[min(46rem,calc(100%-5rem))] -translate-x-1/2 -translate-y-1/2" : "mx-4 mt-6 scroll-mt-24",
               )}
             >
-              <span aria-hidden="true" className="-mb-8 font-display text-7xl leading-none font-extrabold text-[#ff0045]">
+              <span aria-hidden="true" className="-mb-8 font-display text-7xl leading-none font-extrabold text-brand">
                 “
               </span>
               <blockquote className="grid gap-4">

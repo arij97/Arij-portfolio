@@ -201,7 +201,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
               onClick={close}
               className={cn(
                 focusRing,
-                "flex min-h-11 items-center rounded-[9px] bg-[#ff0045] px-4 text-sm font-medium text-black transition-transform hover:scale-[1.03] motion-reduce:transition-none",
+                "flex min-h-11 items-center rounded-[9px] bg-brand px-4 text-sm font-medium text-black transition-transform hover:scale-[1.03] motion-reduce:transition-none",
               )}
             >
               Let&apos;s talk
@@ -250,7 +250,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
                     "grid min-h-24 content-end rounded-[10px] bg-[var(--nav-fill)] p-4 text-sm font-medium transition-colors hover:bg-[var(--nav-fill-hover)]",
                   )}
                 >
-                  All work <span aria-hidden="true" className="text-[#ff0045]">→</span>
+                  All work <span aria-hidden="true" className="text-brand">→</span>
                 </a>
               </nav>
             ) : (
@@ -283,7 +283,7 @@ export function SiteNav({ visible }: { visible: boolean }) {
                       )}
                     >
                       CV
-                      <DownloadIcon className="size-6 text-[#ff0045]" />
+                      <DownloadIcon className="size-6 text-brand" />
                     </a>
                   </li>
                 </ul>

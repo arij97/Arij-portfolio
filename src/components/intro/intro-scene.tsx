@@ -1,5 +1,6 @@
 "use client";
 
+import { PINK } from "@/lib/brand";
 import { useEffect, useRef } from "react";
 import { cardSize, influence, isLabelled, revealFrame } from "./intro-grid";
 import { gazeToward, glanceAt, openAt, stepGaze } from "./eyes";
@@ -38,7 +39,7 @@ function eyeFront(THREE: typeof import("three"), cw: number, ch: number, mono: s
   const paint = (open: number, gx: number, gy: number) => {
     g.fillStyle = "#0a0a0a";
     g.fillRect(0, 0, cw, ch);
-    g.fillStyle = "#ff0045";
+    g.fillStyle = PINK;
     g.fillRect(0, 0, cw, 6);
     g.fillRect(pad, pad + 6, 12, 12);
     for (const cx of [cw * 0.29, cw * 0.71]) {
@@ -56,7 +57,7 @@ function eyeFront(THREE: typeof import("three"), cw: number, ch: number, mono: s
       const ps = eyeW * 0.4;
       g.fillStyle = "#0a0a0a";
       g.fillRect(px - ps / 2, py - ps / 2, ps, ps);
-      g.fillStyle = "#ff0045";
+      g.fillStyle = PINK;
       g.fillRect(px + ps * 0.12, py - ps * 0.38, ps * 0.22, ps * 0.22);
       g.restore();
     }
@@ -82,7 +83,7 @@ function backTexture(THREE: typeof import("three"), cw: number, ch: number, mono
   cv.height = ch * k;
   const g = cv.getContext("2d")!;
   g.scale(k, k);
-  g.fillStyle = "#ff0045";
+  g.fillStyle = PINK;
   g.fillRect(0, 0, cw, ch);
   g.fillStyle = "#000000";
   const s = Math.round(cw * 0.2);
@@ -141,7 +142,7 @@ export function IntroScene({ w, h, cols, rows, cell, control, onUnavailable }: P
       camera.position.z = h / 2 / Math.tan((fov * Math.PI) / 360);
 
       // Pink tints, one per cell, riding on the page's own cells
-      const tintMat = (): InstanceType<typeof THREE.MeshBasicMaterial> => new THREE.MeshBasicMaterial({ color: 0xff0045, transparent: true, opacity: 0, depthWrite: false });
+      const tintMat = (): InstanceType<typeof THREE.MeshBasicMaterial> => new THREE.MeshBasicMaterial({ color: PINK, transparent: true, opacity: 0, depthWrite: false });
       const tintGeo = new THREE.PlaneGeometry(cell - 2, cell - 2);
       const tints: { mesh: InstanceType<typeof THREE.Mesh>; cx: number; cy: number; col: number; row: number; v: number; el: HTMLElement | null }[] = [];
       const cells = document.querySelectorAll<HTMLElement>("[data-intro-cell]");
@@ -161,7 +162,7 @@ export function IntroScene({ w, h, cols, rows, cell, control, onUnavailable }: P
       const mono = stackOf("font-mono");
       const side = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, toneMapped: false });
       const front = new THREE.MeshBasicMaterial({ color: 0x0a0a0a, toneMapped: false });
-      const back = new THREE.MeshBasicMaterial({ color: 0xff0045, toneMapped: false });
+      const back = new THREE.MeshBasicMaterial({ color: PINK, toneMapped: false });
       const card = new THREE.Mesh(new THREE.BoxGeometry(cw, ch, 6), [side, side, side, side, front, back]);
       scene.add(card);
       const textures: InstanceType<typeof THREE.CanvasTexture>[] = [];

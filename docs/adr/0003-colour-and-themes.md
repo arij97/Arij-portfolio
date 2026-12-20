@@ -12,4 +12,4 @@ keeps its colours in both themes.
 **Consequences.**
 - Pink on white is 3.9:1: lines, marks and large type only. Small pink text uses `text-brand-ink` (`#d9003b` on light, 5.2:1).
 - Text on a pink fill is black (5.3:1). Text on violet is white (12.5:1). Violet is never text or lines on black (1.7:1).
-- Colours are written as tokens. Pink is still typed by hand in many places; replacing those is part of the design system work.
+- Colours are written as tokens; `src/lib/brand.ts` holds pink and violet for canvas, and a test refuses them typed by hand.

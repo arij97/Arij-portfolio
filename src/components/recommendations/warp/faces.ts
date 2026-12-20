@@ -1,3 +1,4 @@
+import { PINK } from "@/lib/brand";
 import type { Recommendation } from "../recommendations-data";
 import { CARD_H, CARD_W } from "./geometry";
 import { eo } from "./math";
@@ -7,12 +8,12 @@ type Ctx = CanvasRenderingContext2D;
 
 /** Each card's face and ink, in turn: black, pink, light grey, near-black, pink, off-white (text ≥ 4.5:1 on each) */
 export const TONES = [
-  { bg: "#111111", fg: "#ffffff", lit: "#ff0045" },
-  { bg: "#ff0045", fg: "#000000", lit: "#000000" },
-  { bg: "#ececec", fg: "#111111", lit: "#ff0045" },
-  { bg: "#1f1f1f", fg: "#ffffff", lit: "#ff0045" },
-  { bg: "#ff0045", fg: "#000000", lit: "#000000" },
-  { bg: "#f6f6f6", fg: "#111111", lit: "#ff0045" },
+  { bg: "#111111", fg: "#ffffff", lit: PINK },
+  { bg: PINK, fg: "#000000", lit: "#000000" },
+  { bg: "#ececec", fg: "#111111", lit: PINK },
+  { bg: "#1f1f1f", fg: "#ffffff", lit: PINK },
+  { bg: PINK, fg: "#000000", lit: "#000000" },
+  { bg: "#f6f6f6", fg: "#111111", lit: PINK },
 ] as const;
 
 /** The faces' type: the site's own families (loaded by next/font under these names) */

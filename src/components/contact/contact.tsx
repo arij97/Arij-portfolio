@@ -91,7 +91,7 @@ function FieldError({ id, children }: { id: string; children: string }) {
       id={id}
       className="flex items-center gap-2 text-sm font-medium text-black"
     >
-      <span aria-hidden="true" className="size-2 shrink-0 bg-[#ff0045]" />
+      <span aria-hidden="true" className="size-2 shrink-0 bg-brand" />
       {children}
     </p>
   );
@@ -404,7 +404,7 @@ export function Contact({
                           download
                           className={cn(
                             focusRing,
-                            "inline-flex min-h-11 items-center gap-2 bg-[#ff0045] px-5 text-lg font-medium text-black",
+                            "inline-flex min-h-11 items-center gap-2 bg-brand px-5 text-lg font-medium text-black",
                           )}
                         >
                           Download CV <span aria-hidden="true">↓</span>
@@ -508,7 +508,7 @@ export function Contact({
                       Start the conversation
                       <span
                         aria-hidden="true"
-                        className="grid h-10 w-12 place-items-center rounded-full bg-[#ff0045] text-lg text-black transition-transform group-hover/go:translate-x-0.5"
+                        className="grid h-10 w-12 place-items-center rounded-full bg-brand text-lg text-black transition-transform group-hover/go:translate-x-0.5"
                       >
                         →
                       </span>

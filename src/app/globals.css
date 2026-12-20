@@ -5,7 +5,6 @@
 @theme inline {
   --color-brand: var(--accent-brand);
   --color-brand-soft: var(--accent-soft);
-  --color-brand-blue: var(--accent-blue);
   --color-brand-deep: var(--accent-deep);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -52,14 +51,11 @@
 }
 
 :root {
-  /* Black and white, with pink #ff0045 leading and deep violet #4b0489 as a quiet second.
-     Pink on white is 3.9:1: enough for lines, borders, focus rings and large display type (3:1),
-     never small text. Pink fills always carry black text (5.3:1).
-     --accent-deep: violet fills, always with white text (12.5:1), and glows. */
-  --accent-brand: #ff0045; /* pink: lines, marks and large type */
-  --accent-soft: #ff0045; /* pink fills, always with black text: 5.3:1 */
-  --accent-deep: #4b0489; /* violet fills, always with white text: 12.5:1 */
-  --accent-blue: #ff0045; /* legacy name: same as the accent */
+  /* Black and white, with pink leading and violet as a quiet second, the same in both themes (DESIGN.md).
+     src/lib/brand.ts holds the same two colours for canvas and three.js: change both, a test compares them. */
+  --accent-brand: #ff0045; /* pink: 3.9:1 on white (lines, marks, large type), 5.3:1 on black */
+  --accent-soft: var(--accent-brand); /* pink fills, always with black text: 5.3:1 */
+  --accent-deep: #4b0489; /* violet fills, always with white text: 12.5:1; never text or lines on black (1.7:1) */
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
@@ -95,12 +91,6 @@
 }
 
 .dark {
-  /* Dark theme: pink is 5.3:1 on black, so it can carry text too. Violet is 1.7:1 on black:
-     never text or lines here, only fills with white text, and glows. */
-  --accent-brand: #ff0045; /* pink: lines and text on black, 5.3:1 */
-  --accent-soft: #ff0045; /* pink fills, always with black text: 5.3:1 */
-  --accent-deep: #4b0489; /* violet fills, always with white text: 12.5:1 */
-  --accent-blue: #ff0045; /* legacy name: same as the accent */
   --background: oklch(0 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -448,7 +438,7 @@ html {
   opacity: 1;
 }
 .shot-glow {
-  background: radial-gradient(40% 45% at 30% 35%, rgb(255 0 69 / 0.18), transparent 70%);
+  background: radial-gradient(40% 45% at 30% 35%, color-mix(in srgb, var(--accent-brand) 18%, transparent), transparent 70%);
   animation: shot-glow 9s ease-in-out infinite alternate;
 }
 @keyframes shot-glow {
@@ -1117,8 +1107,8 @@ html.theme-switching * {
   transition: fill var(--dur-hover) var(--ease-focus);
 }
 .town-art .town-flag {
-  fill: #ff0045;
-  stroke: #ff0045;
+  fill: var(--accent-brand);
+  stroke: var(--accent-brand);
 }
 .town-button {
   transition: translate var(--dur-hover) var(--ease-focus);
@@ -1128,8 +1118,8 @@ html.theme-switching * {
   translate: 0 -4px;
 }
 .town-button[data-active="true"] .town-window {
-  fill: #ff0045;
-  stroke: #ff0045;
+  fill: var(--accent-brand);
+  stroke: var(--accent-brand);
 }
 .town-button[data-active="true"] .town-art path {
   stroke-width: 2.2;
@@ -1267,13 +1257,13 @@ html.theme-switching * {
   }
 }
 
-/* Pink for small text (WCAG 1.4.3): #ff0045 is 3.9:1 on white, so on light backgrounds small pink text
+/* Pink for small text (WCAG 1.4.3): the brand pink is 3.9:1 on white, so on light backgrounds small pink text
    uses a deeper pink (#d9003b, 5.2:1 on white); on dark ones the brand pink itself (5.3:1 on black). */
 :root {
   --brand-ink: #d9003b;
 }
 html[data-theme="dark"] {
-  --brand-ink: #ff0045;
+  --brand-ink: var(--accent-brand);
 }
 .text-brand-ink {
   color: var(--brand-ink);

@@ -1,10 +1,10 @@
 "use client";
 
+import { PINK_RGB } from "@/lib/brand";
 import { useEffect, useRef } from "react";
 import { drift, linkAlpha, links, makeField, nearest, type FieldNeuron } from "./neuron-field";
 
 const GREY = "255, 255, 255"; // on black, at low opacity: a soft grey
-const PINK = "255, 0, 69"; // #ff0045, for signals only
 const REACH = 170; // px: neurons closer than this link up
 const SIGNAL_MS = 1100; // a signal's run along a link
 const SIGNAL_EVERY = 1400; // ms between new signals, on average
@@ -87,11 +87,11 @@ export function ContactNeurons({ paused }: { paused: boolean }) {
       field.forEach((n, i) => {
         const f = (now - (fired.get(i) ?? -Infinity)) / 700;
         const hot = f >= 0 && f < 1 ? 1 - f : 0;
-        ctx.fillStyle = hot > 0 ? `rgba(${PINK}, ${0.5 + hot * 0.5})` : `rgba(${GREY}, 0.4)`;
+        ctx.fillStyle = hot > 0 ? `rgba(${PINK_RGB}, ${0.5 + hot * 0.5})` : `rgba(${GREY}, 0.4)`;
         ctx.fillRect(n.x - 3, n.y - 3, 6, 6);
         if (hot > 0) {
           const r = 5 + f * 16;
-          ctx.strokeStyle = `rgba(${PINK}, ${hot * 0.6})`;
+          ctx.strokeStyle = `rgba(${PINK_RGB}, ${hot * 0.6})`;
           ctx.strokeRect(n.x - r, n.y - r, r * 2, r * 2);
         }
       });
@@ -105,7 +105,7 @@ export function ContactNeurons({ paused }: { paused: boolean }) {
         const e = t * t * (3 - 2 * t);
         const x = p.x + (q.x - p.x) * e;
         const y = p.y + (q.y - p.y) * e;
-        ctx.fillStyle = `rgba(${PINK}, ${0.9 * Math.sin(Math.PI * t)})`;
+        ctx.fillStyle = `rgba(${PINK_RGB}, ${0.9 * Math.sin(Math.PI * t)})`;
         ctx.fillRect(x - 2, y - 2, 4, 4);
       }
       return pairs;

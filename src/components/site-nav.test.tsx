@@ -40,7 +40,7 @@ test("Let's talk is the one pink button, with black text", () => {
   render(<SiteNav visible />);
   const talk = screen.getAllByRole("link", { name: "Let's talk" })[0]!;
   expect(talk).toHaveAttribute("href", "#contact");
-  expect(talk.className).toContain("bg-[#ff0045]");
+  expect(talk.className).toContain("bg-brand");
   expect(talk.className).toContain("text-black");
 });
 

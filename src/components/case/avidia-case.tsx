@@ -352,7 +352,7 @@ export function AvidiaCase() {
             <Link href={back} className={cn(focusRing, "flex min-h-11 items-center gap-2 rounded-[9px] border border-white/30 px-4 text-sm hover:border-white")}>
               <span aria-hidden="true">←</span> Back to the work
             </Link>
-            <Link href="/#contact" className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-[#ff0045] px-4 text-sm font-medium text-black")}>
+            <Link href="/#contact" className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-brand px-4 text-sm font-medium text-black")}>
               Let&apos;s talk
             </Link>
           </div>

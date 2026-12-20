@@ -186,7 +186,7 @@ export function Intro() {
                       >
                         {white && (
                           <>
-                            <span className="size-1.5 shrink-0 bg-[#ff0045] [transform:scale(calc(1+var(--h,0)*1.8))]" />
+                            <span className="size-1.5 shrink-0 bg-brand [transform:scale(calc(1+var(--h,0)*1.8))]" />
                             <span className={cn(small, "text-center text-[#2a2a2a]")}>{labelAt(col, row, grid.cols)}</span>
                           </>
                         )}
@@ -206,20 +206,20 @@ export function Intro() {
                   aria-label="Flip the card to enter the portfolio"
                   style={{ width: card.cw, height: card.ch }}
                   className={cn(
-                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-6 focus-visible:outline-[#ff0045]",
+                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-6 focus-visible:outline-brand",
                     gl ? "bg-transparent" : "flex flex-col justify-between bg-[#0a0a0a] p-5 text-left text-white",
                   )}
                 >
                   {!gl && (
                     <>
-                      <span className="size-3 bg-[#ff0045]" />
+                      <span className="size-3 bg-brand" />
                       {/* two square eyes (decorative) */}
                       <svg aria-hidden="true" viewBox="0 0 100 40" className="w-full">
                         {[10, 56].map((x) => (
                           <g key={x}>
                             <rect x={x} y="2" width="34" height="30" fill="#fff" />
                             <rect x={x + 10} y="10" width="14" height="14" fill="#0a0a0a" />
-                            <rect x={x + 18} y="11.5" width="4" height="4" fill="#ff0045" />
+                            <rect x={x + 18} y="11.5" width="4" height="4" className="fill-brand" />
                           </g>
                         ))}
                       </svg>
@@ -233,7 +233,7 @@ export function Intro() {
                   onClick={skip}
                   className={cn(
                     small,
-                    "absolute bottom-4 left-4 min-h-11 bg-white px-4 text-black outline-2 outline-black hover:bg-black hover:text-white focus-visible:outline-offset-2 focus-visible:outline-[#ff0045]",
+                    "absolute bottom-4 left-4 min-h-11 bg-white px-4 text-black outline-2 outline-black hover:bg-black hover:text-white focus-visible:outline-offset-2 focus-visible:outline-brand",
                   )}
                 >
                   Skip intro

@@ -24,10 +24,10 @@ export function ScrollCue() {
       type="button"
       onClick={enter}
       data-testid="scroll-cue"
-      className="flex min-h-11 shrink-0 items-center gap-2.5 font-mono text-[11px] tracking-[0.2em] whitespace-nowrap text-[#0a0a0a]/70 uppercase transition-colors hover:text-[#0a0a0a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#ff0045]"
+      className="flex min-h-11 shrink-0 items-center gap-2.5 font-mono text-[11px] tracking-[0.2em] whitespace-nowrap text-[#0a0a0a]/70 uppercase transition-colors hover:text-[#0a0a0a] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand"
     >
       Scroll to enter
-      <span aria-hidden="true" className="size-2 bg-[#ff0045]" />
+      <span aria-hidden="true" className="size-2 bg-brand" />
     </button>
   );
 }

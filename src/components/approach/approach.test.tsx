@@ -63,7 +63,7 @@ test("each step: a statement with its key word in pink, a fuller paragraph, and 
   render(<Approach />);
   steps().forEach((li, i) => {
     const s = STEPS[i]!;
-    expect(within(li).getByText(s.statement[1])).toHaveClass("text-[#ff0045]");
+    expect(within(li).getByText(s.statement[1])).toHaveClass("text-brand");
     expect(within(li).getByText(s.line)).toBeInTheDocument();
     const tiles = within(li).getByRole("list", { name: new RegExp(`^${s.title}: methods, tools`) });
     expect(within(tiles).getAllByRole("listitem").map((t) => t.textContent)).toEqual([...s.proof]);
@@ -105,7 +105,7 @@ describe("the sideways scene (wide screens, motion allowed)", () => {
     expect(section().querySelector(".approach-tumbler")).toHaveAttribute("aria-hidden", "true");
     expect(section().querySelector(".approach-progress")!.closest('[aria-hidden="true"]')).not.toBeNull();
     expect(within(section()).queryByRole("button")).toBeNull();
-    expect(section().innerHTML).not.toMatch(/4b0489|rounded-full/);
+    expect(section().innerHTML).not.toMatch(/brand-deep|rounded-full/);
   });
 
 });

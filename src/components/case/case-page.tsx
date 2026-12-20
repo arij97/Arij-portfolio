@@ -40,7 +40,7 @@ export function CaseBar({ back }: { back: string }) {
           </Link>
           <Link
             href="/#contact"
-            className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-[#ff0045] px-4 text-sm font-medium text-black")}
+            className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-brand px-4 text-sm font-medium text-black")}
           >
             Let&apos;s talk
           </Link>
@@ -187,7 +187,7 @@ export function CortexCase() {
             </Link>
             <Link
               href="/#contact"
-              className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-[#ff0045] px-4 text-sm font-medium text-black")}
+              className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-brand px-4 text-sm font-medium text-black")}
             >
               Let&apos;s talk
             </Link>

@@ -592,8 +592,8 @@ function MindMap() {
 // tone-fixed: these keep their own colours in both themes (the theme swap would flip black and white)
 const CARD_TONES = [
   "tone-fixed bg-black text-white border-black",
-  "tone-fixed bg-[#ff0045] text-black border-[#ff0045]",
-  "tone-fixed bg-[#4b0489] text-white border-[#4b0489]",
+  "tone-fixed bg-brand text-black border-brand",
+  "tone-fixed bg-brand-deep text-white border-brand-deep",
 ] as const;
 const NUMBER_CARD = "bg-neutral-50 text-neutral-950 border-black/15";
 
@@ -614,7 +614,7 @@ function CardBack({ n }: { n: number }) {
   return (
     <span aria-hidden="true" className="about-face about-face-back tone-fixed relative grid place-items-center border border-black bg-black p-5 text-white">
       <span className={cn(label, "absolute top-5 left-5 text-white/70")}>{pad(n)}</span>
-      <svg viewBox="0 0 40 40" className="size-16 text-[#ff0045]">
+      <svg viewBox="0 0 40 40" className="size-16 text-brand">
         <rect x="9" y="9" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" />
         <rect x="15" y="15" width="10" height="10" fill="currentColor" />
       </svg>

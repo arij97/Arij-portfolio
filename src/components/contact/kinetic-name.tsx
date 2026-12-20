@@ -1,11 +1,11 @@
 "use client";
 
+import { PINK } from "@/lib/brand";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { REEL_S, SHAPES, letterPose, shapePose } from "./kinetic-name-math";
 
 type Mode = "idle" | "playing" | "paused" | "done";
 
-const PINK = 0xff0045;
 
 /** The font stack an element with this class really gets. */
 function stackOf(cls: string): string {

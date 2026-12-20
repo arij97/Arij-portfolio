@@ -1,3 +1,4 @@
+import { VIOLET } from "@/lib/brand";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { RECOMMENDATIONS } from "./recommendations-data";
 import { REC_HINT, Recommendations } from "./recommendations";
@@ -48,7 +49,7 @@ describe("the section", () => {
     render(<Recommendations />);
     expect(section()).toHaveAttribute("id", "recommendations");
     expect(section()).toHaveClass("bg-white", "tone-light");
-    expect(section().className).not.toContain("ff0045");
+    expect(section().className).not.toContain("brand");
   });
 
   test("the title is styled like every section title, read once, its letters filling in as you scroll", () => {
@@ -107,7 +108,7 @@ describe("the bent track (after the Warp Cards prompt)", () => {
   });
 
   test("card colours: black, pink, greys; no violet", () => {
-    expect(TONES.map((t) => t.bg)).not.toContain("#4b0489");
+    expect(TONES.map((t) => t.bg)).not.toContain(VIOLET);
     expect(TONES.length).toBeGreaterThanOrEqual(RECOMMENDATIONS.length);
   });
 });

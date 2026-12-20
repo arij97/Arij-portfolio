@@ -110,7 +110,7 @@ export function TaCase() {
                   <p className="text-xl font-semibold">{s.stage}</p>
                   <p className="text-neutral-700">{s.work}</p>
                   <p className="flex items-start gap-2 border-t border-black/10 pt-3 text-sm font-medium">
-                    <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-[#4b0489]" />
+                    <span aria-hidden="true" className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-deep" />
                     <span>
                       <span className="sr-only">AI idea: </span>
                       {s.ai}
@@ -180,7 +180,7 @@ export function TaCase() {
             </ul>
           </article>
 
-          <blockquote className="tone-fixed grid gap-4 rounded-[14px] bg-[#4b0489] p-8 text-white sm:p-12">
+          <blockquote className="tone-fixed grid gap-4 rounded-[14px] bg-brand-deep p-8 text-white sm:p-12">
             <p className="font-display text-4xl leading-[0.95] font-extrabold uppercase [font-stretch:75%] sm:text-5xl">
               {c.principle.title}
             </p>
@@ -253,7 +253,7 @@ export function TaCase() {
             </Link>
             <Link
               href="/#contact"
-              className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-[#ff0045] px-4 text-sm font-medium text-black")}
+              className={cn(focusRing, "flex min-h-11 items-center rounded-[9px] bg-brand px-4 text-sm font-medium text-black")}
             >
               Let&apos;s talk
             </Link>

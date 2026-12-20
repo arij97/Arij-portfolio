@@ -317,7 +317,7 @@ export function WorkList() {
                     : "gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] md:gap-8 lg:p-8",
                   t.sheet,
                   t.line,
-                  featured && "border-t-[#ff0045]",
+                  featured && "border-t-brand",
                 )}
               >
                 {/* Featured: a black binder clip holds the folder (three.js; decorative, the sheet says "Featured") */}
@@ -350,7 +350,7 @@ export function WorkList() {
                       {pad3(i + 1)}
                       {/* said in words too, not only by the pink tab */}
                       {featured && (
-                        <span className="inline-flex items-center gap-1.5 bg-[#ff0045] px-2 py-1 text-black">
+                        <span className="inline-flex items-center gap-1.5 bg-brand px-2 py-1 text-black">
                           <span aria-hidden="true" className="size-1.5 bg-current" />
                           Featured
                         </span>

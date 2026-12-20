@@ -9,7 +9,7 @@ import { KineticName } from "./kinetic-name";
 const NAME = "Arij Ben Hammadi";
 
 const tile =
-  "pointer-events-auto grid size-full place-items-center text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#ff0045]";
+  "pointer-events-auto grid size-full place-items-center text-white/70 transition-colors hover:bg-white/[0.06] hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand";
 
 /** The tiles that carry something, by cell (row by row: 8 wide, 6 on phones so each is a 44px+ target) */
 const ICONS: { cell: number; node: ReactNode }[] = [
@@ -19,8 +19,8 @@ const ICONS: { cell: number; node: ReactNode }[] = [
       // the focus square (decorative)
       <span aria-hidden="true" className="grid size-full place-items-center">
         <svg viewBox="0 0 40 40" className="size-[38%]">
-          <rect x="9" y="9" width="22" height="22" fill="none" stroke="#ff0045" strokeWidth="2.4" />
-          <rect x="27.5" y="27.5" width="6" height="6" fill="#ff0045" />
+          <rect x="9" y="9" width="22" height="22" fill="none" className="stroke-brand" strokeWidth="2.4" />
+          <rect x="27.5" y="27.5" width="6" height="6" className="fill-brand" />
         </svg>
       </span>
     ),

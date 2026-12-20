@@ -1,5 +1,6 @@
 "use client";
 
+import { PINK } from "@/lib/brand";
 import { useEffect, useRef } from "react";
 import {
   HOME_MS,
@@ -10,7 +11,6 @@ import {
   type Spot,
 } from "./hero-hopper-math";
 
-const PINK = 0xff0045;
 
 /**
  * The writing square: the site's focus square (a tilted black tile with a pink square frame and a pixel at

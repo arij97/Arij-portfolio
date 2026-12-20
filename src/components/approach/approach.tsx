@@ -15,7 +15,7 @@ function Statement({ step, className }: { step: Step; className?: string }) {
   return (
     <p className={cn("text-[clamp(2.4rem,5.6vw,5.5rem)] leading-[1.02] font-light tracking-[-0.045em]", className)}>
       {before}
-      <span className="text-[#ff0045]">{accent}</span>
+      <span className="text-brand">{accent}</span>
       {after}
     </p>
   );
@@ -184,7 +184,7 @@ export function Approach() {
                                 : undefined
                             }
                           >
-                            <span aria-hidden="true" className="size-1.5 shrink-0 bg-[#ff0045]" />
+                            <span aria-hidden="true" className="size-1.5 shrink-0 bg-brand" />
                             {t}
                           </li>
                         );
@@ -209,8 +209,8 @@ export function Approach() {
               {/* the small black tile with the pink focus mark, turning as you go (decorative) */}
               <span aria-hidden="true" className="approach-tumbler tone-fixed absolute bottom-[12%] left-1/2 z-10 grid size-14 place-items-center bg-black">
                 <svg viewBox="0 0 40 40" className="size-9">
-                  <rect x="9" y="9" width="22" height="22" fill="none" stroke="#ff0045" strokeWidth="2.4" />
-                  <rect x="27.5" y="27.5" width="6" height="6" fill="#ff0045" />
+                  <rect x="9" y="9" width="22" height="22" fill="none" className="stroke-brand" strokeWidth="2.4" />
+                  <rect x="27.5" y="27.5" width="6" height="6" className="fill-brand" />
                 </svg>
               </span>
               {/* how far through: a pink line along the bottom, and the step number */}
@@ -219,7 +219,7 @@ export function Approach() {
                   {pad(step + 1)} / {pad(STEPS.length)}
                 </span>
                 <span className="relative h-px flex-1 bg-neutral-950/15">
-                  <span className="approach-progress absolute inset-0 origin-left bg-[#ff0045]" />
+                  <span className="approach-progress absolute inset-0 origin-left bg-brand" />
                 </span>
               </div>
             </>
