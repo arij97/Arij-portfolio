@@ -1,5 +1,5 @@
 // Selected work, most to least important (agreed order): the three featured cases (TA, Cortex,
-// AI-RE), then Avidia, EY Canada and Winderon. Copy from Arij's previous site and CV.
+// AI-RE), then Avidia and Winderon. Copy from Arij's previous site and CV.
 // featured = proves the "design + code" headline; medium = adds a new reason (AI, enterprise);
 // compact = range.
 
@@ -82,21 +82,6 @@ export const PROJECTS: readonly Project[] = [
       alt: "Three of Avidia's redesigned phone screens: home with leave balances, a leave request catching a wrong time, and payroll with net pay and how it adds up",
     },
     page: "/work/avidia",
-  },
-  {
-    // [DRAFT COPY] from Arij's "GenAI architecture" board and her CV. [OPEN: EY Canada] what the user analysis and testing found, and the results.
-    title: "EY Canada · Data Modernization Platform",
-    short: "LLM",
-    tag: "GenAI · Data · Enterprise UX",
-    weight: "medium",
-    blur: "Moving analytics code from SAS to Snowflake means many scripts, tables and rules that depend on each other, and nobody can see all of it at once.",
-    explore: "Mapped the manager's, the developer's and QA's flows, and drew the wireframes for the manager's side: overview, tasks, assets, assessment and dashboard.",
-    focus: "A platform where a team sees a whole migration, judges each piece (simple, medium, complex), converts it with an LLM and tests the result, with a dependency map to show what depends on what.",
-    shot: {
-      src: "/work/ey-data-modernization/dashboard.jpg",
-      alt: "The Data Modernization Platform's assessment dashboard: counts of security rules, tables and scripts, donut charts of simple, medium and complex code, and a similarity matrix",
-    },
-    page: "/work/ey-data-modernization",
   },
   {
     // [DRAFT COPY] from the Winderon site artifact and the CV (UI/UX designer at Winderon, 2019). [OPEN: Winderon] outcome.

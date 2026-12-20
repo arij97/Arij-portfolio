@@ -20,10 +20,9 @@ test("projects run from most to least important, as agreed: the three featured c
     "KORA · Cortex",
     "AI-RE · Real estate workspace",
     "Avidia · HR mobile app",
-    "EY Canada · Data Modernization Platform",
     "Winderon · Bespoke website",
   ]);
-  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "featured", "featured", "medium", "medium", "compact"]);
+  expect(PROJECTS.map((p) => p.weight)).toEqual(["featured", "featured", "featured", "medium", "compact"]);
   // the Design System project is gone
   expect(PROJECTS.some((p) => /Design System/.test(p.title))).toBe(false);
 });
