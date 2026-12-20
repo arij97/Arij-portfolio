@@ -20,15 +20,18 @@ const HEADER = 76;
 const MAP_W = 1024;
 
 /** Decoded and resized away from the page's own thread, so the intro's card keeps turning smoothly */
-async function loadMap(THREE: typeof T, src: string, anisotropy: number) {
+async function loadPicture(src: string) {
   const res = await fetch(src);
   if (!res.ok) throw new Error(`${src}: ${res.status}`);
-  const img = await createImageBitmap(await res.blob(), {
+  return createImageBitmap(await res.blob(), {
     imageOrientation: "flipY",
     premultiplyAlpha: "premultiply",
     resizeWidth: MAP_W,
     resizeQuality: "high",
   });
+}
+
+function makeMap(THREE: typeof T, img: ImageBitmap, anisotropy: number) {
   const map = new THREE.Texture(img);
   map.flipY = false; // already flipped
   map.premultiplyAlpha = true;
@@ -58,9 +61,11 @@ export async function startGlasses(
   reduced: boolean,
   signal: AbortSignal,
 ) {
-  const [THREE, { RoomEnvironment }] = await Promise.all([
+  // The pictures come down at the same time as three.js, not after it
+  const [THREE, { RoomEnvironment }, pictures] = await Promise.all([
     import("three"),
     import("three/examples/jsm/environments/RoomEnvironment.js"),
+    Promise.all([SITTING, ...SHOTS].map((s) => loadPicture(s.src))),
   ]);
   signal.throwIfAborted();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -82,9 +87,7 @@ export async function startGlasses(
     scene.add(key);
 
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const maps = await Promise.all(
-      [SITTING, ...SHOTS].map((s) => loadMap(THREE, s.src, anisotropy)),
-    );
+    const maps = pictures.map((img) => makeMap(THREE, img, anisotropy));
     cleanups.unshift(() => {
       light.dispose();
       for (const { map } of maps) map.dispose();
@@ -245,7 +248,9 @@ export async function startGlasses(
       section.addEventListener("pointermove", onMove);
       section.addEventListener("pointerleave", onLeave);
     }
+    section.dataset.ready = ""; // the waiting picture goes (globals.css .hero-fallback)
     cleanups.unshift(() => {
+      delete section.dataset.ready;
       cancelAnimationFrame(raf);
       window.clearTimeout(quiet);
       sizes.disconnect();

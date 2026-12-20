@@ -1322,7 +1322,21 @@ html[data-theme="dark"] {
 .hero-words {
   opacity: 0;
 }
-.hero-fallback {
+/* While the 3D loads: Arij, out of focus, where the scene will put her (glasses-path.ts). Then the scene covers her. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .hero-pin:not([data-still]) .hero-fallback {
+    inset: 56% auto auto 50%;
+    height: 53svh;
+    translate: -50% -50%;
+    filter: blur(4svh);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-aspect-ratio: 6/5) {
+  .hero-pin:not([data-still]) .hero-fallback {
+    height: 65svh;
+  }
+}
+.hero-pin[data-ready] .hero-fallback {
   display: none;
 }
 .hero-pin[data-still] {
@@ -1333,9 +1347,6 @@ html[data-theme="dark"] {
   .hero-start,
   .hero-canvas {
     display: none;
-  }
-  .hero-fallback {
-    display: block;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1358,8 +1369,5 @@ html[data-theme="dark"] {
   }
   .hero-start {
     display: none;
-  }
-  .hero-fallback {
-    display: block;
   }
 }

@@ -1,7 +1,61 @@
 /** Where everything is at each point of the hero's scroll. Pure maths; glasses-scene.ts draws it. */
 
-/** One lens, in the glasses' own units: how far from the middle, half its width and height, its corner */
-export const LENS = { cx: 0.74, hw: 0.6, hh: 0.47, r: 0.34 };
+/**
+ * One lens, in the glasses' own units, after Arij's own pair: a flat top, two slanted sides out to a point, and a round
+ * bottom. `cx`: how far from the middle; `tip`: half its width; `top`: the flat edge's height, `flat` half its width;
+ * `r`, `low`: the round bottom's radius and centre; `soft`: how rounded the corners are.
+ */
+export const LENS = {
+  cx: 0.61,
+  tip: 0.56,
+  top: 0.475,
+  flat: 0.247,
+  r: 0.45,
+  low: -0.076,
+  soft: 0.07,
+};
+const unit = (x: number, y: number) => {
+  const l = Math.hypot(x, y);
+  return { x: x / l, y: y / l };
+};
+/** Which way the slanted sides face: above the point, and below it (the line from the point that just touches the round bottom) */
+export const UPPER = unit(LENS.top, LENS.tip - LENS.flat);
+const below =
+  Math.atan2(-LENS.low, LENS.tip) -
+  Math.acos(LENS.r / Math.hypot(LENS.tip, LENS.low));
+export const LOWER = { x: Math.cos(below), y: Math.sin(below) };
+
+/** How far a point is outside the lens (negative inside). The shader in glasses-model.ts does the same sum. */
+export function lensEdge(px: number, py: number) {
+  const x = Math.abs(px);
+  const y = py - LENS.low;
+  const smax = (a: number, b: number) => {
+    const h = Math.max(LENS.soft - Math.abs(a - b), 0) / LENS.soft;
+    return Math.max(a, b) + h * h * LENS.soft * 0.25;
+  };
+  const bottom =
+    LOWER.x * y - LOWER.y * x > 0
+      ? x * LOWER.x + y * LOWER.y - LENS.r
+      : Math.hypot(x, y) - LENS.r;
+  const side = (x - LENS.tip) * UPPER.x + py * UPPER.y;
+  return smax(smax(bottom, side), py - LENS.top);
+}
+
+/** The lens's outline, as points all the way round */
+export function lensOutline(count: number) {
+  return Array.from({ length: count }, (_, i) => {
+    const a = (i / count) * Math.PI * 2;
+    let near = 0;
+    let far = 1;
+    for (let k = 0; k < 24; k++) {
+      const mid = (near + far) / 2;
+      if (lensEdge(Math.cos(a) * mid, Math.sin(a) * mid) < 0) near = mid;
+      else far = mid;
+    }
+    return { x: Math.cos(a) * near, y: Math.sin(a) * near };
+  });
+}
+
 /** The camera's vertical field of view, degrees */
 export const FOV = 40;
 /** Half the view's height, at a distance of 1 */
@@ -55,7 +109,7 @@ export function frameAt(p: number, v: View, ptr: Pointer) {
   const d = mix(ARM, 0.03, on * on * (3 - 2 * on));
   const halfH = ARM * D;
   const halfW = (halfH * v.w) / v.h;
-  const scale = Math.min(1, (halfW * 2 * 0.9) / 3);
+  const scale = Math.min(0.85, (halfW * 2 * 0.9) / 2.7);
   const free = 1 - smooth(0.26, 0.5, p); // how much they still wander off the middle
   // At rest the right lens is on Arij's face; scrolling slides them over the work, then back to the middle
   const slide = smooth(0, 0.17, p);
@@ -80,9 +134,9 @@ export function frameAt(p: number, v: View, ptr: Pointer) {
       x: cam.x + x,
       y: cam.y + y,
       z: cam.z - d,
-      rx: mix(-0.1, 0, on) - ptr.y * 0.15 * free * ptr.on,
-      ry: (mix(-0.16, 0, smooth(0, 0.3, p)) + x * 0.14) * free,
-      rz: mix(0.07, 0, smooth(0.05, 0.4, p)),
+      rx: mix(-0.05, 0, on) - ptr.y * 0.08 * free * ptr.on,
+      ry: (mix(-0.05, 0, smooth(0, 0.3, p)) + x * 0.05) * free,
+      rz: mix(0.025, 0, smooth(0.05, 0.4, p)),
       scale,
       /** The frame fades as it passes your eyes */
       opacity: smooth(0.05, 0.45, d),

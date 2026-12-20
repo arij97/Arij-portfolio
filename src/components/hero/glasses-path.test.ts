@@ -6,6 +6,8 @@ import {
   frameAt,
   isWide,
   LENS,
+  lensEdge,
+  lensOutline,
   SITTER,
   smooth,
   type View,
@@ -25,6 +27,18 @@ test("smooth and clamp hold at their edges", () => {
   expect(smooth(0.2, 0.4, 0.3)).toBeCloseTo(0.5);
   expect(clamp(-0.01)).toBe(0);
   expect(clamp(1.01)).toBe(1);
+});
+
+test("the lens has a flat top, its widest point near the middle and a round bottom, the same left and right", () => {
+  const edge = lensOutline(96);
+  for (const p of edge) {
+    expect(lensEdge(p.x, p.y)).toBeCloseTo(0);
+    expect(lensEdge(-p.x, p.y)).toBeCloseTo(0);
+  }
+  const widest = edge.reduce((a, b) => (b.x > a.x ? b : a));
+  expect(Math.abs(widest.y)).toBeLessThan(0.06);
+  expect(lensEdge(LENS.flat * 0.6, LENS.top)).toBeCloseTo(0); // still flat away from the middle
+  expect(lensEdge(0, LENS.low - LENS.r)).toBeCloseTo(0);
 });
 
 test("damp gives the same result in one long frame or two short ones", () => {

@@ -7,7 +7,7 @@ import { COPY, HEADLINE, NAME, ROLE, SITTING } from "./hero-data";
 import { ScrollCue } from "./scroll-cue";
 
 /**
- * Hero: from blur to focus, through your own eyes. A bright room, badly out of focus, and a pair of black
+ * Hero: from blur to focus, through your own eyes. A bright room, badly out of focus, and a pair of fine wire
  * glasses held at arm's length: only what's inside the lenses is sharp (Arij's face first). The mouse moves them.
  * Scrolling slides them over the work, then onto your face: the room comes into focus, with Arij sitting among
  * her projects, and her own words arrive. The section stays in place for about three screens of ordinary
@@ -15,7 +15,7 @@ import { ScrollCue } from "./scroll-cue";
  *
  * Fixed light colours in both themes. The scene is decorative; the words are real text, there for screen readers
  * from the start. Keyboard: the cue is a button that goes to the sharp room. Nothing moves by itself.
- * Reduced motion: one screen, already sharp, with the words. No WebGL or no scripting: Arij's picture and the words.
+ * While the 3D loads: Arij's picture, blurred, where she will be. Reduced motion: one screen, already sharp, with the words. No WebGL or no scripting: Arij's picture and the words.
  */
 export function Hero() {
   const section = useRef<HTMLElement>(null);
@@ -74,6 +74,7 @@ export function Hero() {
           width={SITTING.width}
           height={SITTING.height}
           alt=""
+          loading="eager"
           className="hero-fallback absolute top-20 right-[8%] h-[38svh] w-auto lg:top-auto lg:bottom-[10svh] lg:h-[70svh]"
         />
 

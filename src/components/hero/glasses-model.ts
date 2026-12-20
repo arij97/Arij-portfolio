@@ -1,23 +1,27 @@
 import type * as T from "three";
-import { PINK } from "@/lib/brand";
-import { LENS } from "./glasses-path";
+import { LENS, lensOutline, LOWER, UPPER } from "./glasses-path";
 
 /** Room around each picture for its blur to spread into */
 const PAD = 0.75;
 const SAMPLES = 44;
 
+const f = (n: number) => n.toFixed(4); // a number the shader reads as a decimal
+
 /** Is this point of the room seen through a lens? Follows the sight line back to the glasses. */
 const THROUGH_LENS = `
 uniform mat4 uGlasses;
+float smax(float a, float b) { float h = max(${f(LENS.soft)} - abs(a - b), 0.) / ${f(LENS.soft)}; return max(a, b) + h * h * ${f(LENS.soft)} * .25; }
 float throughLens(vec3 world) {
   vec3 from = (uGlasses * vec4(cameraPosition, 1.)).xyz;
   vec3 dir = (uGlasses * vec4(world, 1.)).xyz - from;
   float t = -from.z / dir.z;
   if (t <= 0. || t >= 1.) return 0.;
   vec2 p = from.xy + dir.xy * t;
-  p.x = abs(p.x) - ${LENS.cx.toFixed(3)};
-  vec2 q = abs(p) - vec2(${LENS.hw.toFixed(3)}, ${LENS.hh.toFixed(3)}) + ${LENS.r.toFixed(3)};
-  float edge = length(max(q, 0.)) + min(max(q.x, q.y), 0.) - ${LENS.r.toFixed(3)};
+  p.x = abs(abs(p.x) - ${f(LENS.cx)});
+  vec2 q = vec2(p.x, p.y - ${f(LENS.low)}), lower = vec2(${f(LOWER.x)}, ${f(LOWER.y)});
+  float bottom = (lower.x * q.y - lower.y * q.x > 0. ? dot(q, lower) : length(q)) - ${f(LENS.r)};
+  float side = dot(vec2(p.x - ${f(LENS.tip)}, p.y), vec2(${f(UPPER.x)}, ${f(UPPER.y)}));
+  float edge = smax(smax(bottom, side), p.y - ${f(LENS.top)});
   return 1. - smoothstep(-.012, .012, edge);
 }`;
 
@@ -127,39 +131,16 @@ export function makeFloor(THREE: Three, uGlasses: Through) {
   };
 }
 
-/** A lens-shaped outline, grown by `by` */
-function outline<P extends T.Path>(path: P, by: number): P {
-  const hw = LENS.hw + by;
-  const hh = LENS.hh + by;
-  const r = LENS.r + by;
-  path.moveTo(-hw + r, -hh);
-  path.lineTo(hw - r, -hh);
-  path.absarc(hw - r, -hh + r, r, -Math.PI / 2, 0, false);
-  path.lineTo(hw, hh - r);
-  path.absarc(hw - r, hh - r, r, 0, Math.PI / 2, false);
-  path.lineTo(-hw + r, hh);
-  path.absarc(-hw + r, hh - r, r, Math.PI / 2, Math.PI, false);
-  path.lineTo(-hw, -hh + r);
-  path.absarc(-hw + r, -hh + r, r, Math.PI, Math.PI * 1.5, false);
-  return path;
-}
-
 type Point = [number, number, number];
 
-/** Black frames with a pink square at each hinge. The arms come towards you: these are yours to put on. */
+/** Fine wire frames in a neutral metal, after Arij's own pair. The arms come towards you: these are yours to put on. */
 export function makeGlasses(THREE: Three) {
   const group = new THREE.Group();
-  const frame = new THREE.MeshPhysicalMaterial({
-    color: 0x0b0b0b,
-    roughness: 0.22,
-    clearcoat: 1,
-    clearcoatRoughness: 0.08,
+  const wire = new THREE.MeshStandardMaterial({
+    color: 0x7d7772, // a warm grey
+    metalness: 1,
+    roughness: 0.28,
     transparent: true,
-  });
-  const pink = new THREE.MeshBasicMaterial({
-    color: PINK,
-    transparent: true,
-    toneMapped: false,
   });
   const glass = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -168,64 +149,50 @@ export function makeGlasses(THREE: Three) {
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const tube = (points: Point[], radius: number) =>
+  const tube = (points: Point[], closed = false) =>
     new THREE.Mesh(
       new THREE.TubeGeometry(
-        new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))),
-        48,
-        radius,
-        14,
+        new THREE.CatmullRomCurve3(
+          points.map((p) => new THREE.Vector3(...p)),
+          closed,
+        ),
+        closed ? 220 : 48,
+        0.017,
+        12,
+        closed,
       ),
-      frame,
+      wire,
     );
 
-  const rim = outline(new THREE.Shape(), 0.105);
-  rim.holes.push(outline(new THREE.Path(), 0.02));
-  const rimGeometry = new THREE.ExtrudeGeometry(rim, {
-    depth: 0.1,
-    bevelEnabled: true,
-    bevelSize: 0.022,
-    bevelThickness: 0.028,
-    bevelSegments: 5,
-    curveSegments: 40,
-  });
+  const edge = lensOutline(96);
   const glassGeometry = new THREE.ShapeGeometry(
-    outline(new THREE.Shape(), 0.02),
-    32,
+    new THREE.Shape(edge.map((p) => new THREE.Vector2(p.x, p.y))),
   );
+  const tip = LENS.cx + edge[0]!.x; // the outer point of each lens
+  const inner = LENS.cx - edge[0]!.x;
   const arms = [-1, 1].map((side) => {
-    const ring = new THREE.Mesh(rimGeometry, frame);
-    ring.position.set(side * LENS.cx, 0, -0.05);
+    const rim = tube(
+      edge.map((p) => [p.x, p.y, 0]),
+      true,
+    );
     const lens = new THREE.Mesh(glassGeometry, glass);
-    lens.position.x = side * LENS.cx;
-    const hinge = new THREE.Mesh(
-      new THREE.BoxGeometry(0.075, 0.075, 0.03),
-      pink,
-    );
-    hinge.position.set(side * 1.335, 0.3, 0.085);
-    const arm = tube(
-      [
-        [side * 1.43, 0.2, 0],
-        [side * 1.5, 0.2, 0.25],
-        [side * 1.62, 0.2, 1.6],
-        [side * 1.8, 0.2, 3.4],
-        [side * 2, 0.2, 5],
-      ],
-      0.055,
-    );
-    group.add(ring, lens, hinge, arm);
+    rim.position.x = lens.position.x = side * LENS.cx;
+    const arm = tube([
+      [side * tip, 0, 0],
+      [side * (tip + 0.05), 0.02, 0.15],
+      [side * (tip + 0.18), 0.1, 1.6],
+      [side * (tip + 0.36), 0.15, 3.4],
+      [side * (tip + 0.56), 0.15, 5],
+    ]);
+    group.add(rim, lens, arm);
     return arm;
   });
+  // The bridge: short and straight, from point to point
   group.add(
-    tube(
-      [
-        [-0.16, 0.12, 0],
-        [-0.07, 0.2, 0.02],
-        [0.07, 0.2, 0.02],
-        [0.16, 0.12, 0],
-      ],
-      0.062,
-    ),
+    tube([
+      [-inner, 0, 0],
+      [inner, 0, 0],
+    ]),
   );
   group.traverse((o) => {
     o.renderOrder = 100; // always in front of the room
@@ -236,7 +203,7 @@ export function makeGlasses(THREE: Three) {
     set(scale: number, opacity: number) {
       group.scale.setScalar(scale);
       for (const a of arms) a.scale.z = 1 / scale; // on a phone too, long enough to pass you
-      frame.opacity = pink.opacity = opacity;
+      wire.opacity = opacity;
       glass.opacity = 0.07 * opacity;
       group.visible = opacity > 0.002;
     },
