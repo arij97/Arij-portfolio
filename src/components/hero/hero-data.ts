@@ -5,9 +5,6 @@ export const COPY =
   "I’m a Design Engineer bridging design, code, and AI to turn complexity into clarity. From the first pixel to the final build, I make things happen.";
 export const NAME = "Arij Ben Hammadi";
 export const ROLE = "Design Engineer";
-/** [DRAFT COPY] */
-export const CUE = "Scroll to put them on";
-
 export const SITTING = { src: "/work/arij-sitting.webp", width: 618, height: 900, px: 618 };
 
 /** The room: Arij's own work around her. Width and place in the scene's units, on a wide and on a tall screen; `ry` turns it towards her; `leaves`: it clears away for the words; `px`: wide enough for the biggest it gets on screen. */

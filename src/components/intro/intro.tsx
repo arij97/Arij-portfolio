@@ -1,147 +1,62 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SiteNav } from "@/components/site-nav";
-import { cn } from "@/lib/utils";
-import { cardSize, gridLayout, AUTO_FLIP_S, isLabelled, labelAt, REVEAL_S, revealFrame } from "./intro-grid";
-import { IntroScene, type IntroControl } from "./intro-scene";
-import { pullClock } from "./pull-clock";
+import { INTRO_S, LAND_S } from "./intro-timeline";
+import { LogoIntro } from "./logo-intro";
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
-/**
- * gate   — the grid and the card wait for a flip
- * reveal — the card turns over, fills the screen and the cover fades off the page
- * gone   — the intro is removed for good
- */
-type Phase = "gate" | "reveal" | "gone";
-
-/** The page behind the intro: kept out of reach of keys and screen readers while the card waits. */
-const BEHIND = 'main > :not([data-testid="intro"]):not(.nav-shell), body > footer';
-
-const small = "font-mono text-[11px] tracking-[0.14em] uppercase";
+/** Any of these ends the intro at once: the visitor wants the page, not the show. */
+const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
 
 /**
- * Top of the home page. The first screen is a grid of square cells, white and pale grey, the white
- * ones labelled with what I do and where (a pink square beside each), and one black card in the
- * middle. The cells react to the pointer (a pink tint and a swelling square, rippling outwards: three.js,
- * intro-scene.tsx). Flip the card (click, tap, Enter or Space) and it turns over, grows to fill the
- * screen and the cover fades away; then the blurred room and the glasses are there (hero/hero.tsx) and
- * the logo and nav appear.
+ * Top of the home page, in about four and a half seconds (after prompt-motion's showreel template: one beat every
+ * half second at 120 BPM, each shot made out of the one before): the four shapes of Arij's mark are all there is. A
+ * pink pixel snaps in and turns into the circle, the other three slide in and lock the mark together, it turns
+ * three-dimensional and all the way round, splits, and the camera pushes into the gap until the screen is the page's own
+ * colour: the landing page is there, with nothing to fade (logo-intro.tsx, intro-timeline.ts). The page is handed
+ * over just before the end (html[data-landed]: the headline starts writing, the nav shows).
  *
- * A gate, so it's kept kind: a "Skip intro" button, Esc or a scroll jumps straight to the page, and
- * the card flips itself after about three seconds (WCAG 2.2.2), so nobody has to find the card. The page behind is inert until it's
- * gone. Reduced motion, or arriving on a #link: no intro at all.
+ * Not a gate: the overlay ignores the pointer, and any scroll, click, touch or key (Esc included) jumps straight
+ * to the end. Decorative: screen readers get the hero's own h1. Reduced motion, or arriving on a #link: no intro at all.
  */
 export function Intro() {
-  const [phase, setPhase] = useState<Phase>("gate");
-  const [logoReached, setLogoReached] = useState(false);
-  const [layout, setLayout] = useState<{ w: number; h: number } | null>(null);
-  const [gl, setGl] = useState(true);
-  const showLogo = logoReached || phase === "gone";
-  const cover = useRef<HTMLDivElement>(null);
-  const control = useRef<IntroControl>({ revealAt: null });
+  const [playing, setPlaying] = useState(true);
+  const [landed, setLanded] = useState(false);
+  const end = useCallback(() => {
+    setLanded(true);
+    setPlaying(false);
+  }, []);
+  const unavailable = useCallback(() => {}, []); // the timers below end it on time with or without WebGL
 
-  const flip = useCallback(() => setPhase((p) => (p === "gate" ? "reveal" : p)), []);
-  const skip = useCallback(() => setPhase("gone"), []);
-  const unavailable = useCallback(() => setGl(false), []);
-
-  // Skipped at once for reduced motion or a #link; otherwise measure the screen for the grid
   useEffect(() => {
     if (prefersReducedMotion() || window.location.hash) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- needs browser APIs, after mount
-      setPhase("gone");
+      end();
       return;
     }
-    let frame = 0;
-    const measure = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => setLayout({ w: window.innerWidth, h: window.innerHeight }));
-    };
-    setLayout({ w: window.innerWidth, h: window.innerHeight });
-    window.addEventListener("resize", measure);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("resize", measure);
-    };
-  }, []);
-
-  // The page behind waits, out of reach, until the intro is gone
-  useEffect(() => {
-    if (phase === "gone") return;
-    const held = Array.from(document.querySelectorAll<HTMLElement>(BEHIND));
-    held.forEach((el) => el.setAttribute("inert", ""));
-    return () => held.forEach((el) => el.removeAttribute("inert"));
-  }, [phase]);
-
-  // The gate: the card turns itself over after a few seconds (a click or tap, Enter or Space does it sooner);
-  // Esc or a scroll skips the intro. The timer doesn't wait on the pointer: the flip is automatic.
-  useEffect(() => {
-    if (phase !== "gate") return;
-    const auto = window.setTimeout(flip, AUTO_FLIP_S * 1000);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
-    const onWheel = () => skip();
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("wheel", onWheel, { passive: true });
-    return () => {
-      window.clearTimeout(auto);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("wheel", onWheel);
-    };
-  }, [phase, flip, skip]);
-
-  // The reveal: the card turns and grows (intro-scene.tsx reads the same clock); here the cover fades
-  useEffect(() => {
-    if (phase !== "reveal") return;
-    const root = document.documentElement;
-    const start = performance.now();
-    control.current.revealAt = start;
-    // a little ahead of the cover's fade
-    pullClock.start(start - 600);
-    root.dataset.pullLive = "";
-    let frame = 0;
-    let logo = false;
-    const tick = (now: number) => {
-      const f = revealFrame(Math.max(0, (now - start) / 1000));
-      if (cover.current) cover.current.style.opacity = String(f.cover);
-      if (f.landed) root.dataset.landed = "";
-      if (f.logo && !logo) {
-        logo = true;
-        setLogoReached(true);
-      }
-      if (f.done) return skip();
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
+    const land = window.setTimeout(() => setLanded(true), LAND_S * 1000);
     // Nothing can stay stuck: it ends on time even if frames stall
-    const timeout = window.setTimeout(skip, (REVEAL_S + 0.4) * 1000);
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && skip();
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("wheel", skip, { passive: true });
+    const done = window.setTimeout(end, (INTRO_S + 0.15) * 1000);
+    SKIP_EVENTS.forEach((type) => window.addEventListener(type, end, { passive: true }));
     return () => {
-      cancelAnimationFrame(frame);
-      window.clearTimeout(timeout);
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("wheel", skip);
-      pullClock.stop();
-      delete root.dataset.pullLive;
+      window.clearTimeout(land);
+      window.clearTimeout(done);
+      SKIP_EVENTS.forEach((type) => window.removeEventListener(type, end));
     };
-  }, [phase, skip]);
+  }, [end]);
 
-  // Gone: the hero's own arrival plays (or has played), the header shows.
+  // The page is handed over: the headline can start writing, the nav shows
   useEffect(() => {
-    if (phase !== "gone") return;
-    document.documentElement.dataset.landed = "";
-  }, [phase]);
-
-  const grid = layout ? gridLayout(layout.w, layout.h) : null;
-  const card = layout ? cardSize(layout.w, layout.h) : null;
+    if (landed) document.documentElement.dataset.landed = "";
+  }, [landed]);
 
   return (
     <>
       {/* Skip link, first in tab order once the intro is gone (WCAG 2.4.1) */}
-      {phase === "gone" && (
+      {!playing && (
         <a
           href="#hero"
           className="fixed top-3 left-3 z-50 -translate-y-24 bg-white px-4 py-3 font-mono text-xs font-medium tracking-[0.18em] text-black uppercase transition-transform focus-visible:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -149,98 +64,17 @@ export function Intro() {
           Skip to content
         </a>
       )}
-      <SiteNav visible={showLogo} />
+      <SiteNav visible={landed} />
 
-      {phase !== "gone" && (
+      {playing && (
+        // Decorative and see-through to the pointer; the page's own grey, so the last frame is the page
         <div
           data-intro-pull=""
           data-testid="intro"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Welcome"
-          className={cn("fixed inset-0 z-40 overflow-hidden text-black", phase === "reveal" && "pointer-events-none")}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-40 bg-[#e9e9e9]"
         >
-          {/* The cover: the grid and the card; it fades away to show the hero */}
-          <div ref={cover} data-testid="intro-scene" className="intro-cover absolute inset-0 bg-white">
-            {grid && layout && card && (
-              <>
-                {/* The cells (decorative): the cells' pink squares swell with the hover (--h, set from intro-scene.tsx) */}
-                <div
-                  aria-hidden="true"
-                  data-testid="intro-grid"
-                  className="absolute inset-0 grid content-start"
-                  style={{ gridTemplateColumns: `repeat(${grid.cols}, ${grid.cell}px)`, gridAutoRows: `${grid.cell}px` }}
-                >
-                  {Array.from({ length: grid.cols * grid.rows }, (_, i) => {
-                    const col = i % grid.cols;
-                    const row = Math.floor(i / grid.cols);
-                    const white = isLabelled(col);
-                    return (
-                      <div
-                        key={i}
-                        data-intro-cell=""
-                        className={cn(
-                          "box-border flex items-center justify-center gap-2 border-r-2 border-b-2 border-[#e2e2e2] px-3",
-                          white ? "bg-white" : "bg-[#f8f8f8]",
-                        )}
-                      >
-                        {white && (
-                          <>
-                            <span className="size-1.5 shrink-0 bg-brand [transform:scale(calc(1+var(--h,0)*1.8))]" />
-                            <span className={cn(small, "text-center text-[#2a2a2a]")}>{labelAt(col, row, grid.cols)}</span>
-                          </>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* three.js: the hover ripple and the card */}
-                {gl && <IntroScene w={layout.w} h={layout.h} cols={grid.cols} rows={grid.rows} cell={grid.cell} control={control} onUnavailable={unavailable} />}
-
-                {/* The real control: the card's own size and place. Without WebGL it is the card. */}
-                <button
-                  type="button"
-                  onClick={flip}
-                  data-testid="intro-card"
-                  aria-label="Flip the card to enter the portfolio"
-                  style={{ width: card.cw, height: card.ch }}
-                  className={cn(
-                    "absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-6 focus-visible:outline-brand",
-                    gl ? "bg-transparent" : "flex flex-col justify-between bg-[#0a0a0a] p-5 text-left text-white",
-                  )}
-                >
-                  {!gl && (
-                    <>
-                      <span className="size-3 bg-brand" />
-                      {/* two square eyes (decorative) */}
-                      <svg aria-hidden="true" viewBox="0 0 100 40" className="w-full">
-                        {[10, 56].map((x) => (
-                          <g key={x}>
-                            <rect x={x} y="2" width="34" height="30" fill="#fff" />
-                            <rect x={x + 10} y="10" width="14" height="14" fill="#0a0a0a" />
-                            <rect x={x + 18} y="11.5" width="4" height="4" className="fill-brand" />
-                          </g>
-                        ))}
-                      </svg>
-                      <span className={cn(small, "text-white/80")}>Design engineer</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={skip}
-                  className={cn(
-                    small,
-                    "absolute bottom-4 left-4 min-h-11 bg-white px-4 text-black outline-2 outline-black hover:bg-black hover:text-white focus-visible:outline-offset-2 focus-visible:outline-brand",
-                  )}
-                >
-                  Skip intro
-                </button>
-              </>
-            )}
-          </div>
+          <LogoIntro onUnavailable={unavailable} />
         </div>
       )}
     </>

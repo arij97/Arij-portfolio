@@ -1286,22 +1286,17 @@ html[data-theme="dark"] {
   }
 }
 
-/* Hero (src/components/hero/hero.tsx): it stays in place while you scroll the glasses onto your face. The words
-   and the cue are faded by the scroll (glasses-scene.ts). Reduced motion, no WebGL (data-still) or no scripting:
-   one screen, the words there from the start. */
-.hero-pin {
-  height: 420svh;
+/* Hero (src/components/hero/hero.tsx): one screen, the room sharp from the start. While the 3D loads, Arij's picture is
+   where the scene will put her (room-path.ts); then the scene covers it. No WebGL (data-still): the picture and the words.
+   Reduced motion or no scripting: every letter of the headline is there from the start. */
+.hero-pin .hero-words {
+  opacity: 1;
 }
-.hero-words {
-  opacity: 0;
-}
-/* While the 3D loads: Arij, out of focus, where the scene will put her (glasses-path.ts). Then the scene covers her. */
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .hero-pin:not([data-still]) .hero-fallback {
     inset: 56% auto auto 50%;
     height: 53svh;
     translate: -50% -50%;
-    filter: blur(4svh);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (min-aspect-ratio: 6/5) {
@@ -1313,38 +1308,11 @@ html[data-theme="dark"] {
   display: none;
 }
 .hero-pin[data-still] {
-  height: 100svh;
   .hero-letter {
     opacity: 1;
     filter: none;
   }
-  .hero-words {
-    opacity: 1;
-  }
-  .hero-start,
   .hero-canvas {
-    display: none;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-pin {
-    height: 100svh;
-  }
-  .hero-words {
-    opacity: 1;
-  }
-  .hero-start {
-    display: none;
-  }
-}
-@media (scripting: none) {
-  .hero-pin {
-    height: 100svh;
-  }
-  .hero-words {
-    opacity: 1;
-  }
-  .hero-start {
     display: none;
   }
 }

@@ -2,42 +2,34 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { startGlasses } from "./glasses-scene";
 import { Headline } from "./headline";
-import { COPY, NAME, ROLE, SENTENCE, SITTING } from "./hero-data";
-import { ScrollCue } from "./scroll-cue";
+import { COPY, NAME, SENTENCE, SITTING } from "./hero-data";
+import { startRoom } from "./room-scene";
 
 /**
- * Hero: from blur to focus, through your own eyes. A bright room, badly out of focus, and a pair of fine wire
- * glasses held at arm's length: only what's inside the lenses is sharp (Arij's face first). The mouse moves them.
- * Scrolling slides them over the work, then onto your face: the room comes into focus, with Arij sitting among
- * her projects, and "From blur to focus." is written letter by letter beside her (headline.tsx), above her own words. The section stays in place for about three screens of ordinary
- * scrolling (three.js: glasses-scene.ts; what's in it: glasses-model.ts; positions: glasses-path.ts).
+ * Hero: from blur to focus. Once the logo intro has handed over, a bright room, sharp, with Arij sitting among her own
+ * work, and "From blur to focus." written letter by letter beside her (headline.tsx), above her own words. One screen, in
+ * ordinary scrolling: nothing pins, nothing follows the scroll or the pointer (three.js: room-scene.ts, room-model.ts,
+ * room-path.ts).
  *
  * Fixed light colours in both themes. The scene is decorative; the words are real text, there for screen readers
- * from the start. Keyboard: the cue is a button that goes to the sharp room. Nothing moves by itself.
- * While the 3D loads: Arij's picture, blurred, where she will be. Reduced motion: one screen, already sharp, with the words. No WebGL or no scripting: Arij's picture and the words.
+ * from the start. While the 3D loads: Arij's picture where she will be. Reduced motion: the words there from the
+ * start. No WebGL or no scripting: Arij's picture and the words.
  */
 export function Hero() {
   const section = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const words = useRef<HTMLDivElement>(null);
-  const start = useRef<HTMLDivElement>(null);
   const [still, setStill] = useState(false);
   const [run, setRun] = useState(0); // one more each time the 3D has to start again
 
   useEffect(() => {
     const abort = new AbortController();
     let stop = () => {};
-    const parts = {
-      section: section.current!,
-      canvas: canvas.current!,
-      words: words.current!,
-      start: start.current!,
-    };
-    const reduced =
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true;
-    startGlasses(parts, reduced, abort.signal, () => setRun((r) => r + 1))
+    startRoom(
+      { section: section.current!, canvas: canvas.current! },
+      abort.signal,
+      () => setRun((r) => r + 1),
+    )
       .then((s) => {
         if (abort.signal.aborted) s();
         else stop = s;
@@ -64,12 +56,12 @@ export function Hero() {
       className="hero-pin tone-fixed relative z-20 bg-[#e9e9e9] text-[#0a0a0a] outline-none"
     >
       <h1 className="sr-only">{NAME}</h1>
-      <div className="sticky top-0 h-svh overflow-hidden">
+      <div className="relative h-svh overflow-hidden">
         <canvas
           key={run}
           ref={canvas}
           aria-hidden="true"
-          data-testid="hero-glasses"
+          data-testid="hero-room"
           className="hero-canvas absolute inset-0 size-full"
         />
         <Image
@@ -82,23 +74,6 @@ export function Hero() {
         />
 
         <div
-          ref={start}
-          className="hero-start absolute inset-x-4 bottom-6 flex flex-col items-start gap-2 sm:inset-x-10 sm:bottom-8 sm:flex-row sm:items-end sm:justify-between"
-        >
-          {/* Seen only: the h1 says it */}
-          <p
-            aria-hidden="true"
-            className="font-mono text-xs leading-relaxed tracking-[0.2em] uppercase"
-          >
-            {NAME}
-            <br />
-            {ROLE}
-          </p>
-          <ScrollCue />
-        </div>
-
-        <div
-          ref={words}
           className="hero-words pointer-events-none absolute inset-x-4 bottom-6 grid gap-5 sm:inset-x-10 landscape:inset-y-0 landscape:right-auto landscape:content-center landscape:gap-[min(3.5rem,6svh)]"
         >
           <Headline />

@@ -1,14 +1,6 @@
 import type * as T from "three";
-import { makeFloor, makeGlasses, makePicture } from "./glasses-model";
-import {
-  clamp,
-  damp,
-  FOV,
-  frameAt,
-  isWide,
-  SITTER,
-  type View,
-} from "./glasses-path";
+import { makeFloor, makePicture } from "./room-model";
+import { endCamera, FOV, isWide, SITTER, type View } from "./room-path";
 import { SHOTS, SITTING } from "./hero-data";
 
 /** The room's grey: the hero's background (hero.tsx) */
@@ -16,7 +8,7 @@ const ROOM = 0xe9e9e9;
 /** Where the floating header ends, px from the top */
 const HEADER = 76;
 
-/** Decoded and resized away from the page's own thread, so the intro's card keeps turning smoothly */
+/** Decoded and resized away from the page's own thread, so the intro keeps turning smoothly */
 async function loadPicture(src: string, px: number) {
   const res = await fetch(src);
   if (!res.ok) throw new Error(`${src}: ${res.status}`);
@@ -45,25 +37,23 @@ const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 type Parts = {
   section: HTMLElement;
   canvas: HTMLCanvasElement;
-  words: HTMLElement;
-  start: HTMLElement;
 };
 
 /**
- * Draws the room and the glasses, and follows the scroll and the mouse. Draws only while something changes.
+ * Draws the room: Arij sitting among her own work, sharp, once, and again when the screen changes size.
+ * Nothing moves: no scroll, no pointer. Once the intro has handed over (html[data-landed]) it marks the section
+ * data-words, so the headline starts writing itself (headline.tsx), then tells the page the hero is written.
  * `onLost`: the browser took the 3D back (a phone left asleep); it has to start again on a new canvas.
  * Throws when there is no WebGL (hero.tsx then shows the still version). Returns what stops it.
  */
-export async function startGlasses(
-  { section, canvas, words, start }: Parts,
-  reduced: boolean,
+export async function startRoom(
+  { section, canvas }: Parts,
   signal: AbortSignal,
   onLost: () => void,
 ) {
   // The pictures come down at the same time as three.js, not after it
-  const [THREE, { RoomEnvironment }, pictures] = await Promise.all([
+  const [THREE, pictures] = await Promise.all([
     import("three"),
-    import("three/examples/jsm/environments/RoomEnvironment.js"),
     Promise.all([SITTING, ...SHOTS].map((s) => loadPicture(s.src, s.px))),
   ]);
   signal.throwIfAborted();
@@ -73,22 +63,12 @@ export async function startGlasses(
 
   try {
     renderer.setClearColor(ROOM, 1);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.02, 80);
-    // What the frames reflect
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const light = pmrem.fromScene(new RoomEnvironment(), 0.03);
-    pmrem.dispose();
-    scene.environment = light.texture;
-    const key = new THREE.DirectionalLight(0xffffff, 2);
-    key.position.set(-2, 4, 5);
-    scene.add(key);
 
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const maps = pictures.map((img) => makeMap(THREE, img, anisotropy));
     cleanups.unshift(() => {
-      light.dispose();
       for (const { map } of maps) map.dispose();
       scene.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
@@ -98,10 +78,9 @@ export async function startGlasses(
     });
     signal.throwIfAborted();
 
-    const through = { value: new THREE.Matrix4() };
     const picture = (i: number, w: number, order: number) => {
       const { map, w: pxW, h: pxH } = maps[i]!;
-      const made = makePicture(THREE, map, pxW, pxH, w, through);
+      const made = makePicture(THREE, map, pxW, pxH, w);
       made.mesh.renderOrder = order;
       scene.add(made.mesh);
       return made;
@@ -113,110 +92,43 @@ export async function startGlasses(
       made.mesh.rotation.y = s.ry;
       return { ...made, s };
     });
-    const floor = makeFloor(THREE, through);
-    const glasses = makeGlasses(THREE);
-    scene.add(floor.mesh, glasses.group);
+    const floor = makeFloor(THREE);
+    scene.add(floor.mesh);
 
     let view: View | null = null;
-    const ptr = { x: 0, y: 0, on: 0 };
-    const aim = { x: 0, y: 0, on: 0 };
-    let p = reduced ? 1 : 0;
-    let last = 0;
-    let raf = 0;
     let quiet = 0;
     let announced = false;
 
-    const scrolled = () => {
-      if (reduced) return 1;
-      const r = section.getBoundingClientRect();
-      return clamp(-r.top / Math.max(1, r.height - canvas.clientHeight));
-    };
-
     const draw = (v: View) => {
-      const f = frameAt(p, v, ptr);
-      const g = f.glasses;
-      camera.position.set(f.cam.x, f.cam.y, f.cam.z);
-      glasses.group.position.set(g.x, g.y, g.z);
-      glasses.group.rotation.set(g.rx, g.ry, g.rz);
-      glasses.set(g.scale, g.opacity);
-      glasses.group.updateMatrixWorld(true);
-      through.value.copy(glasses.group.matrixWorld).invert();
-      sitter.set(f.blur, 1);
-      floor.set(f.blur);
-      for (const { mesh, set, s } of shots)
-        set(f.blur * (1 - mesh.position.z * 0.12), s.leaves ? f.leaving : 1); // further away, softer
-      const soft = 1 - f.words;
-      words.style.opacity = String(f.words);
-      words.style.filter = soft
-        ? `blur(calc(var(--blur-soft) * ${soft}))`
-        : "none";
-      words.style.translate = soft ? `0 calc(var(--rise) * ${soft})` : "none";
-      section.toggleAttribute("data-words", f.words > 0.35); // the headline starts writing itself (headline.tsx)
-      start.style.opacity = String(f.start);
-      start.style.visibility = f.start ? "visible" : "hidden";
+      const end = endCamera(v);
+      camera.position.set(end.x, end.y, end.z);
+      sitter.set(0, 1); // sharp
+      floor.set(0);
+      // On a wide screen the work on the left clears away for the words
+      for (const { set, s } of shots) set(0, s.leaves && isWide(v) ? 0 : 1);
       renderer.render(scene, camera);
     };
 
-    // Standing still, with the intro gone: the binder clips get ready now (folder-clip.tsx)
-    const rest = () => {
-      if (
-        announced ||
-        raf ||
-        !document.documentElement.hasAttribute("data-landed")
-      )
+    /** The intro has handed over (or there never was one): the headline can start writing */
+    const handedOver = () => {
+      if (announced || !document.documentElement.hasAttribute("data-landed"))
         return;
+      announced = true;
+      section.toggleAttribute("data-words", true);
       window.clearTimeout(quiet);
-      quiet = window.setTimeout(() => {
-        announced = true;
-        window.dispatchEvent(new Event("hero-written"));
-      }, 700);
-    };
-    const wake = () => {
-      window.clearTimeout(quiet);
-      if (raf) return;
-      if (performance.now() - last > 100) last = performance.now() - 16;
-      raf = requestAnimationFrame(tick);
-    };
-    const tick = (now: number) => {
-      raf = 0;
-      if (!view) return;
-      const dt = clamp((now - last) / 1000, 0.001, 0.05);
-      last = now;
-      const to = scrolled();
-      p = Math.abs(to - p) < 1e-4 ? to : damp(p, to, 4.5, dt);
-      for (const k of ["x", "y", "on"] as const)
-        ptr[k] =
-          Math.abs(aim[k] - ptr[k]) < 1e-3
-            ? aim[k]
-            : damp(ptr[k], aim[k], 6, dt);
-      draw(view);
-      if (p !== to || ptr.x !== aim.x || ptr.y !== aim.y || ptr.on !== aim.on)
-        wake();
-      else rest();
+      quiet = window.setTimeout(
+        () => window.dispatchEvent(new Event("hero-written")),
+        700,
+      );
     };
 
-    const onScroll = () => {
-      if (p !== scrolled()) wake(); // nothing to draw once the hero has gone by
-    };
-    const onMove = (e: PointerEvent) => {
-      if (e.pointerType === "touch") return; // a finger scrolls
-      const r = canvas.getBoundingClientRect();
-      aim.x = clamp(((e.clientX - r.left) / r.width) * 2 - 1, -1, 1);
-      aim.y = clamp(1 - ((e.clientY - r.top) / r.height) * 2, -1, 1);
-      aim.on = 1;
-      wake();
-    };
-    const onLeave = () => {
-      aim.on = 0;
-      wake();
-    };
     let away = false;
     const resize = () => {
       if (away) return;
       const w = canvas.clientWidth;
       const h = canvas.clientHeight;
       if (!w || !h) return;
-      view = { w, h, top: HEADER, words: words.offsetTop };
+      view = { w, h, top: HEADER, words: words() };
       const wide = isWide(view);
       for (const { mesh, s } of shots)
         mesh.position.fromArray(wide ? s.wide : s.tall);
@@ -227,8 +139,9 @@ export async function startGlasses(
       );
       renderer.setSize(w, h, false);
       draw(view); // at once: a resized canvas is empty
-      wake();
     };
+    const words = () =>
+      section.querySelector<HTMLElement>(".hero-words")?.offsetTop ?? 0;
 
     await document.fonts?.ready; // the words' height decides where Arij sits on a phone
     // One heavy thing per frame: together they would hold the page up
@@ -249,38 +162,27 @@ export async function startGlasses(
         if (away) {
           view = null;
           renderer.setSize(1, 1, false);
-        } else {
-          p = scrolled();
-          resize();
-        }
+        } else resize();
       },
       { rootMargin: "50%" },
     );
     near.observe(section);
     canvas.addEventListener("webglcontextlost", onLost);
-    const landed = new MutationObserver(rest);
+    const landed = new MutationObserver(handedOver);
     landed.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ["data-landed"],
     });
-    if (!reduced) {
-      window.addEventListener("scroll", onScroll, { passive: true });
-      section.addEventListener("pointermove", onMove);
-      section.addEventListener("pointerleave", onLeave);
-    }
+    handedOver();
     section.dataset.ready = ""; // the waiting picture goes (globals.css .hero-fallback)
     cleanups.unshift(() => {
       delete section.dataset.ready;
       delete section.dataset.words;
-      cancelAnimationFrame(raf);
       window.clearTimeout(quiet);
       sizes.disconnect();
       near.disconnect();
       canvas.removeEventListener("webglcontextlost", onLost);
       landed.disconnect();
-      window.removeEventListener("scroll", onScroll);
-      section.removeEventListener("pointermove", onMove);
-      section.removeEventListener("pointerleave", onLeave);
     });
     return stop;
   } catch (e) {

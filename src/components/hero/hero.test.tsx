@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { Hero } from "./hero";
 import { COPY, SENTENCE, SHOTS } from "./hero-data";
 
@@ -30,7 +30,7 @@ test("Arij's name is the page's h1, and her own words are real text from the sta
 test("the room is decorative, in fixed colours, and only shows published case studies", () => {
   render(<Hero />);
   expect(hero()).toHaveClass("tone-fixed");
-  expect(screen.getByTestId("hero-glasses")).toHaveAttribute(
+  expect(screen.getByTestId("hero-room")).toHaveAttribute(
     "aria-hidden",
     "true",
   );
@@ -53,26 +53,10 @@ test("without WebGL: the still version, and the binder clips are still told to g
   expect(ready).toHaveBeenCalledTimes(1);
 });
 
-test.each([
-  ["smooth", false],
-  ["auto", true],
-])(
-  "the cue is a button that goes to the sharp room (%s)",
-  (behavior, reduced) => {
-    vi.stubGlobal("matchMedia", () => ({
-      matches: reduced,
-      addEventListener() {},
-      removeEventListener() {},
-    }));
-    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
-    render(<Hero />);
-    hero().getBoundingClientRect = () => ({ bottom: 4000 }) as DOMRect;
-    const cue = screen.getByRole("button", { name: "Scroll to put them on" });
-    expect(cue).toHaveClass("min-h-11");
-    fireEvent.click(cue);
-    expect(window.scrollTo).toHaveBeenCalledWith({
-      top: window.scrollY + 4000 - window.innerHeight,
-      behavior,
-    });
-  },
-);
+test("no glasses: no cue to put them on, no scroll-pinned height, nothing that follows the pointer", () => {
+  render(<Hero />);
+  expect(screen.queryByRole("button", { name: /put them on/i })).toBeNull();
+  expect(screen.queryByText(/Scroll to put them on/)).toBeNull();
+  expect(screen.queryByTestId("hero-glasses")).toBeNull();
+  expect(hero().className).not.toMatch(/h-\[|420svh/);
+});
