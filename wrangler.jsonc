@@ -6,5 +6,7 @@
   "assets": {
     "directory": "./out",
     "not_found_handling": "404-page"
-  }
+  },
+  // Lets Cloudflare publish a preview of every branch other than V1 (`npx wrangler preview`).
+  "previews": {}
 }
