@@ -42,3 +42,7 @@ next-env.d.ts
 
 # cloudflare
 /.wrangler/
+
+# private: the CV source has a phone number and age (ADR 0004)
+/cv/
+/brand/
