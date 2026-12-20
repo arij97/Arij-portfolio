@@ -1,6 +1,6 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { Hero } from "./hero";
-import { COPY, SENTENCE, SHOTS } from "./hero-data";
+import { COPY, SENTENCE } from "./hero-data";
 
 // jsdom has no WebGL: the hero falls back to its still version and says so in the console
 beforeEach(() => {
@@ -27,20 +27,11 @@ test("Arij's name is the page's h1, and her own words are real text from the sta
   expect(screen.getByText(COPY)).toBeInTheDocument();
 });
 
-test("the room is decorative, in fixed colours, and only shows published case studies", () => {
+test("the room is decorative, in fixed colours, with Arij in it and no project pictures floating around her", () => {
   render(<Hero />);
   expect(hero()).toHaveClass("tone-fixed");
-  expect(screen.getByTestId("hero-room")).toHaveAttribute(
-    "aria-hidden",
-    "true",
-  );
-  expect(SHOTS.map((s) => s.src.split("/")[2])).toEqual([
-    "winderon",
-    "cortex",
-    "ai-re",
-    "ta",
-    "avidia",
-  ]);
+  expect(screen.getByTestId("hero-room")).toHaveAttribute("aria-hidden", "true");
+  expect(document.querySelectorAll("img")).toHaveLength(1); // only Arij's own picture, as the loading placeholder
 });
 
 test("without WebGL: the still version, and the binder clips are still told to get ready", async () => {

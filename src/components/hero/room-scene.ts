@@ -1,10 +1,9 @@
 import type * as T from "three";
 import { makeFloor, makePicture } from "./room-model";
-import { endCamera, FOV, isWide, SITTER, type View } from "./room-path";
-import { SHOTS, SITTING } from "./hero-data";
+import { endCamera, FOV, SITTER, type View } from "./room-path";
+import { SITTING } from "./hero-data";
 
 /** The room's grey: the hero's background (hero.tsx) */
-const ROOM = 0xe9e9e9;
 /** Where the floating header ends, px from the top */
 const HEADER = 76;
 
@@ -40,7 +39,7 @@ type Parts = {
 };
 
 /**
- * Draws the room: Arij sitting among her own work, sharp, once, and again when the screen changes size.
+ * Draws the room: Arij sitting in it, sharp, once, and again when the screen changes size.
  * Nothing moves: no scroll, no pointer. Once the intro has handed over (html[data-landed]) it marks the section
  * data-words, so the headline starts writing itself (headline.tsx), then tells the page the hero is written.
  * `onLost`: the browser took the 3D back (a phone left asleep); it has to start again on a new canvas.
@@ -54,15 +53,15 @@ export async function startRoom(
   // The pictures come down at the same time as three.js, not after it
   const [THREE, pictures] = await Promise.all([
     import("three"),
-    Promise.all([SITTING, ...SHOTS].map((s) => loadPicture(s.src, s.px))),
+    Promise.all([SITTING].map((s) => loadPicture(s.src, s.px))),
   ]);
   signal.throwIfAborted();
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   const cleanups = [() => renderer.dispose()];
   const stop = () => cleanups.splice(0).forEach((f) => f());
 
   try {
-    renderer.setClearColor(ROOM, 1);
+    renderer.setClearColor(0xffffff, 0); // see-through: the page's white and its hairline grid show behind
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.02, 80);
 
@@ -87,11 +86,6 @@ export async function startRoom(
     };
     const sitter = picture(0, SITTER.w, 10);
     sitter.mesh.position.y = SITTER.y;
-    const shots = SHOTS.map((s, i) => {
-      const made = picture(i + 1, s.w, 10 + s.wide[2]); // far ones first
-      made.mesh.rotation.y = s.ry;
-      return { ...made, s };
-    });
     const floor = makeFloor(THREE);
     scene.add(floor.mesh);
 
@@ -104,8 +98,6 @@ export async function startRoom(
       camera.position.set(end.x, end.y, end.z);
       sitter.set(0, 1); // sharp
       floor.set(0);
-      // On a wide screen the work on the left clears away for the words
-      for (const { set, s } of shots) set(0, s.leaves && isWide(v) ? 0 : 1);
       renderer.render(scene, camera);
     };
 
@@ -129,9 +121,6 @@ export async function startRoom(
       const h = canvas.clientHeight;
       if (!w || !h) return;
       view = { w, h, top: HEADER, words: words() };
-      const wide = isWide(view);
-      for (const { mesh, s } of shots)
-        mesh.position.fromArray(wide ? s.wide : s.tall);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(

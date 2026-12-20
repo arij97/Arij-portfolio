@@ -8,7 +8,7 @@ const H = 200;
 /** s: the drop onto the folder */
 const DROP_S = 0.7;
 
-type Studio = { canvas: HTMLCanvasElement; pose: (k: number, target: { x: number; y: number }) => void };
+type Studio = { canvas: HTMLCanvasElement; pose: (k: number, target: { x: number; y: number }) => number };
 let studio: Promise<Studio | null> | undefined;
 
 /**
@@ -49,32 +49,8 @@ const openStudio = () =>
     bodyGeo.rotateY(Math.PI / 2); // the triangle now faces sideways; the width runs along x
     const body = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({ color: 0x141414, metalness: 0.55, roughness: 0.28 }));
 
-    // The handles: steel wire loops from each side of the spine, standing up
-    const steel = new THREE.MeshStandardMaterial({ color: 0xd8dde3, metalness: 1, roughness: 0.22 });
-    const handle = (side: 1 | -1) => {
-      const pts = [
-        new THREE.Vector3(-0.62, 0.74, side * 0.3),
-        new THREE.Vector3(-0.66, 1.05, side * 0.42),
-        new THREE.Vector3(-0.5, 1.42, side * 0.5),
-        new THREE.Vector3(0, 1.5, side * 0.52),
-        new THREE.Vector3(0.5, 1.42, side * 0.5),
-        new THREE.Vector3(0.66, 1.05, side * 0.42),
-        new THREE.Vector3(0.62, 0.74, side * 0.3),
-      ];
-      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, 0.028, 10, false);
-      const mesh = new THREE.Mesh(geo, steel);
-      const pivot = new THREE.Group();
-      pivot.position.set(0, 0.74, side * 0.3);
-      mesh.position.set(0, -0.74, -side * 0.3);
-      pivot.add(mesh);
-      return pivot;
-    };
-    const front = handle(1);
-    const back = handle(-1);
-
     const clip = new THREE.Group();
-    clip.add(body, front, back);
-    clip.rotation.set(-0.12, -1.2, 0.04);
+    clip.add(body);
     scene.add(clip);
     renderer.render(scene, camera); // the first picture is the slow one: take it here
 
@@ -85,19 +61,17 @@ const openStudio = () =>
         const e = k >= 1 ? 1 : 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
         clip.position.y = (1 - e) * 2.6;
         clip.rotation.z = 0.05 + (1 - e) * 0.35;
-        // the handles open into the clip's V as it lands
-        front.rotation.x = -0.05 - 0.5 * e;
-        back.rotation.x = 0.05 + 0.5 * e;
         clip.rotation.y = -1.2 + target.x * 0.25;
         clip.rotation.x = -0.12 + target.y * 0.12;
         renderer.render(scene, camera);
+        return (1 - e) * 2.6; // how far the clip is above its place: the flat ribbon (drawn in 2D) rides with it
       },
     };
   })().catch(() => null));
 
 /**
  * A black binder clip holding a featured folder (three.js): a black spring-steel body clamped over
- * the sheet's top edge, its two steel handles standing up. When the folder first comes into view
+ * the sheet's top edge, its flat ribbon handle standing up (a simple 2D loop). When the folder first comes into view
  * the clip drops onto it from above and bites, the handles folding back as it lands; then it stays
  * still (no loop, so nothing keeps moving). It turns a touch toward the pointer while you're over
  * its folder. Decorative (aria-hidden): the sheet says "Featured" in words. Reduced motion: it's
@@ -122,8 +96,25 @@ export function FolderClip({ className }: { className?: string }) {
 
       const target = { x: 0, y: 0 };
       const pose = (k: number) => {
-        st.pose(k, target);
+        const lift = st.pose(k, target);
         ctx.clearRect(0, 0, cv.width, cv.height);
+        // The handle: a flat strap, drawn as a plain 2D band (one solid colour, square ends, no shading) standing on top of the clip
+        // and tucked behind its body
+        const px = cv.height / 3.09; // pixels per scene unit at the clip's distance
+        const x = cv.width / 2;
+        const base = cv.height / 2 - (0.62 + lift - 0.55) * px;
+        const w = 0.34 * px;
+        ctx.beginPath();
+        ctx.moveTo(x - w, base);
+        ctx.lineTo(x - w, base - 0.28 * px);
+        ctx.quadraticCurveTo(x - w, base - 0.62 * px, x, base - 0.62 * px);
+        ctx.quadraticCurveTo(x + w, base - 0.62 * px, x + w, base - 0.28 * px);
+        ctx.lineTo(x + w, base);
+        ctx.lineWidth = Math.max(6, 0.17 * px);
+        ctx.lineCap = "butt";
+        ctx.lineJoin = "miter";
+        ctx.strokeStyle = "#a3a3a3";
+        ctx.stroke();
         ctx.drawImage(st.canvas, 0, 0);
       };
 

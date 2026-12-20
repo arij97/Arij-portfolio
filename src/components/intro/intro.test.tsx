@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Intro } from "./intro";
-import { INTRO_S, LAND_S } from "./intro-timeline";
+import { INTRO_S, LAND_S } from "./push-timeline";
 
 let reducedMotion = false;
 
@@ -30,20 +30,20 @@ function WithHero() {
   );
 }
 
-test("it opens on the logo's shapes and nothing else: decorative, see-through, no card, no grid, no button, no text", () => {
+test("it opens on the push: decorative, see-through to the pointer, no card, no grid, no button", () => {
   render(<WithHero />);
   expect(intro()).toHaveAttribute("aria-hidden", "true");
   expect(intro()!.className).toContain("pointer-events-none");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("button", { name: /flip|skip/i, hidden: true })).toBeNull();
   expect(screen.queryByTestId("intro-grid")).toBeNull();
-  expect(intro()!.textContent).toBe("");
-  expect(screen.getByTestId("logo-intro-canvas")).toBeInTheDocument();
+  expect(screen.getByTestId("push-intro")).toBeInTheDocument();
 });
 
-test("the intro's background is white", () => {
+test("the intro's screen is black, with My Portfolio left on white behind it", () => {
   render(<WithHero />);
-  expect(intro()!.className).toContain("bg-white");
+  expect(screen.getByTestId("push-intro").className).toContain("bg-black");
+  expect(intro()).toHaveTextContent(/portfolio/i);
 });
 
 test("the page is handed over just before the end (headline can start, nav shows), and the intro is gone at 4.5 s", () => {

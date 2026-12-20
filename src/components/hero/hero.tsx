@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { HeroGrid } from "./hero-grid";
 import { Headline } from "./headline";
 import { COPY, NAME, SENTENCE, SITTING } from "./hero-data";
 import { startRoom } from "./room-scene";
 
 /**
- * Hero: from blur to focus. Once the logo intro has handed over, a bright room, sharp, with Arij sitting among her own
- * work, and "From blur to focus." written letter by letter beside her (headline.tsx), above her own words. One screen, in
+ * Hero: from blur to focus. Once the logo intro has handed over, a bright room, sharp, with Arij sitting in it, and "From blur to focus." written letter by letter beside her (headline.tsx), above her own words. One screen, in
  * ordinary scrolling: nothing pins, nothing follows the scroll or the pointer (three.js: room-scene.ts, room-model.ts,
  * room-path.ts).
  *
@@ -53,10 +53,11 @@ export function Hero() {
       tabIndex={-1}
       aria-label="Hero"
       data-still={still || undefined}
-      className="hero-pin tone-fixed relative z-20 bg-[#e9e9e9] text-[#0a0a0a] outline-none"
+      className="hero-pin tone-fixed relative z-20 bg-white text-[#0a0a0a] outline-none"
     >
       <h1 className="sr-only">{NAME}</h1>
       <div className="relative h-svh overflow-hidden">
+        <HeroGrid />
         <canvas
           key={run}
           ref={canvas}
@@ -79,7 +80,7 @@ export function Hero() {
           <Headline />
           <div className="grid gap-2 sm:gap-3 landscape:max-w-[44vw]">
           <p className="text-xl leading-snug font-medium text-balance sm:text-2xl">{SENTENCE}</p>
-          {/* #404040 on the room's grey: 8.5:1 */}
+          {/* #404040 on white: 10:1 */}
           <p className="max-w-[46ch] text-base leading-snug text-[#404040] sm:text-xl">
             {COPY}
           </p>

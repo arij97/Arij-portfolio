@@ -48,7 +48,7 @@ void main() {
   vec2 l = (1. - smoothstep(vec2(0.), wide, g)) * (thin / wide);
   float line = max(l.x, l.y) * .2 * (1. - smoothstep(5., 20., length(vW.xz)));
   float shadow = .22 * (1. - smoothstep(.1, 1.7 + blur * 2., length((vW.xz - vec2(0., .1)) * vec2(1., 1.7))));
-  gl_FragColor = vec4(0., 0., 0., max(line, shadow));
+  gl_FragColor = vec4(0., 0., 0., shadow); // the grid is the page's now (hero-grid.tsx)
 }`;
 
 type Three = typeof T;

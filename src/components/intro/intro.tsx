@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { SiteNav } from "@/components/site-nav";
-import { INTRO_S, LAND_S } from "./intro-timeline";
-import { LogoIntro } from "./logo-intro";
+import { PushIntro } from "./push-intro";
+import { INTRO_S, LAND_S } from "./push-timeline";
 
 const prefersReducedMotion = () =>
   window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -12,11 +12,10 @@ const prefersReducedMotion = () =>
 const SKIP_EVENTS = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
 
 /**
- * Top of the home page, in about four and a half seconds (after prompt-motion's showreel template: one beat every
- * half second at 120 BPM, each shot made out of the one before): the four shapes of Arij's mark are all there is. A
- * pink pixel snaps in and turns into the circle, the other three slide in and lock the mark together, it turns
- * three-dimensional and all the way round, splits, and the camera pushes into the gap until the screen is empty white screen, and the landing page is there (logo-intro.tsx, intro-timeline.ts). The page is handed
- * over just before the end (html[data-landed]: the headline starts writing, the nav shows).
+ * Top of the home page, in about four seconds (after huyml.co's intro): a black screen; Arij leans on its edge and pushes
+ * it off to the right, and her name is left on the white behind it; then the screen fades to the landing page
+ * (push-intro.tsx, push-timeline.ts). The page is handed over as it fades (html[data-landed]: the headline starts writing,
+ * the nav shows).
  *
  * Not a gate: the overlay ignores the pointer, and any scroll, click, touch or key (Esc included) jumps straight
  * to the end. Decorative: screen readers get the hero's own h1. Reduced motion, or arriving on a #link: no intro at all.
@@ -28,7 +27,6 @@ export function Intro() {
     setLanded(true);
     setPlaying(false);
   }, []);
-  const unavailable = useCallback(() => {}, []); // the timers below end it on time with or without WebGL
 
   useEffect(() => {
     if (prefersReducedMotion() || window.location.hash) {
@@ -38,7 +36,7 @@ export function Intro() {
     }
     const land = window.setTimeout(() => setLanded(true), LAND_S * 1000);
     // Nothing can stay stuck: it ends on time even if frames stall
-    const done = window.setTimeout(end, (INTRO_S + 0.15) * 1000);
+    const done = window.setTimeout(end, (INTRO_S + 0.1) * 1000);
     SKIP_EVENTS.forEach((type) => window.addEventListener(type, end, { passive: true }));
     return () => {
       window.clearTimeout(land);
@@ -66,14 +64,9 @@ export function Intro() {
       <SiteNav visible={landed} />
 
       {playing && (
-        // Decorative and see-through to the pointer; white
-        <div
-          data-intro-pull=""
-          data-testid="intro"
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 bg-white"
-        >
-          <LogoIntro onUnavailable={unavailable} />
+        // Decorative and see-through to the pointer: a black screen pushed off by Arij, her name left behind, then the page
+        <div data-intro-pull="" data-testid="intro" aria-hidden="true" className="pointer-events-none fixed inset-0 z-40">
+          <PushIntro />
         </div>
       )}
     </>

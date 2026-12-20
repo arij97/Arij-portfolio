@@ -11,16 +11,21 @@
 //   beats 5–6 (2.0–3.0) it turns all the way round
 //   beat 7  (3.0–3.5)  the shapes split apart, each turning a quarter
 //   beat 8  (3.5–4.0)  the camera pushes into the gap between them and they leave the frame
-//   beat 9  (4.0–4.5)  the screen is empty white; then the landing page is there
+//   then    (3.7–4.9)  the black screen is a grid curtain (4 × 3 cells, like slsh.studio's): each cell opens onto the page in
+//                      a wave from the top left, leaving thick black borders that thin into the hero's hairline grid
 
 /** Beats per minute, and the length of a beat in s */
 export const BPM = 120;
 export const BEAT_S = 60 / BPM;
-export const BEATS = 9;
+/** The logo's beats (the curtain comes in over the last one) */
+export const BEATS = 8;
+/** The grid curtain: its cells, when the first starts opening, how long one takes, how far the wave is spread, and the
+ * borders: how thick they start (half-width in px), when they start thinning, how long that takes */
+export const CURTAIN = { cols: 4, rows: 3, start: 3.7, open: 0.5, wave: 0.4, line: 18, thinFrom: 4.35, thin: 0.55 };
 /** s the whole thing takes */
-export const INTRO_S = BEATS * BEAT_S;
-/** s at which the page underneath is handed over (the headline can start writing, the nav shows) */
-export const LAND_S = 8 * BEAT_S - 0.1;
+export const INTRO_S = 4.9;
+/** s at which the page underneath is handed over (the headline can start writing, the nav shows): the cells are open */
+export const LAND_S = 4.4;
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -65,6 +70,23 @@ export type Pose = {
   landed: boolean;
   done: boolean;
 };
+
+/** How far cell (col, row) of the curtain has opened at time t, 0 shut .. 1 open. The wave runs from the top left. */
+export function cellOpen(t: number, col: number, row: number): number {
+  const reach = (col + row) / (CURTAIN.cols + CURTAIN.rows - 2); // 0 at the top left, 1 at the bottom right
+  return expOut((t - CURTAIN.start - reach * CURTAIN.wave) / CURTAIN.open);
+}
+
+/** Half the thickness of the black borders between cells, in px: thick as the cells open, then thinning to a hairline */
+export function borderHalf(t: number): number {
+  const k = expOut((t - CURTAIN.thinFrom) / CURTAIN.thin);
+  return CURTAIN.line + (0.5 - CURTAIN.line) * k;
+}
+
+/** 0..1: how far the borders have gone from black to the hero grid's own light grey, over the thinning */
+export function borderGrey(t: number): number {
+  return expOut((t - CURTAIN.thinFrom - 0.15) / CURTAIN.thin);
+}
 
 /** The camera's distance at rest, and where it ends up, inside the gap */
 export const CAMERA = { start: 3.1, end: 0.35 };

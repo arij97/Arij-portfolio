@@ -1,4 +1,4 @@
-import { BEAT_S, BEATS, BPM, CAMERA, INTRO_S, LAND_S, PIXEL, expIn, expOut, poseAt, settle, type Home } from "./intro-timeline";
+import { BEAT_S, BEATS, BPM, CAMERA, CURTAIN, INTRO_S, LAND_S, PIXEL, borderGrey, borderHalf, cellOpen, expIn, expOut, poseAt, settle, type Home } from "./intro-timeline";
 
 // the four shapes of the mark, in units of its height from its middle: three black ones in the corners and the circle top right
 const homes: Home[] = [
@@ -8,14 +8,13 @@ const homes: Home[] = [
   { x: 0.32, y: 0.3 },
 ];
 
-test("it keeps the showreel's tempo: 120 BPM, nine beats, under five seconds", () => {
+test("it keeps the showreel's tempo: 120 BPM, eight logo beats, and the whole thing under five seconds", () => {
   expect(BPM).toBe(120);
   expect(BEAT_S).toBe(0.5);
-  expect(BEATS).toBe(9);
-  expect(INTRO_S).toBe(4.5);
+  expect(BEATS).toBe(8);
   expect(INTRO_S).toBeLessThan(5); // so nothing keeps moving (WCAG 2.2.2)
   expect(LAND_S).toBeLessThan(INTRO_S);
-  expect(LAND_S).toBeGreaterThan(8 * BEAT_S - 0.2);
+  expect(LAND_S).toBeGreaterThan(CURTAIN.start);
 });
 
 test("springs and exponential easing, never a bounce: nothing overshoots 1 or goes below 0", () => {
@@ -88,15 +87,42 @@ test("beat 7: the shapes split apart, each turning a quarter; beat 8: they leave
   for (const s of gone.shapes) expect(Math.hypot(s.x, s.y)).toBeGreaterThan(4); // far out of the frame
 });
 
-test("beat 9: the page is handed over just before the end, and the intro is done at 4.5 s", () => {
+test("the page is handed over once the cells are open, and the intro is done at 4.9 s", () => {
   expect(poseAt(LAND_S - 0.01, homes).landed).toBe(false);
   expect(poseAt(LAND_S, homes).landed).toBe(true);
   expect(poseAt(INTRO_S - 0.01, homes).done).toBe(false);
   expect(poseAt(INTRO_S, homes).done).toBe(true);
 });
 
+test("the grid curtain is 4 × 3 cells, shut until it starts, and every cell is open by the time the page is handed over", () => {
+  expect([CURTAIN.cols, CURTAIN.rows]).toEqual([4, 3]);
+  for (let r = 0; r < CURTAIN.rows; r++) for (let c = 0; c < CURTAIN.cols; c++) expect(cellOpen(CURTAIN.start - 0.01, c, r)).toBe(0);
+  for (let r = 0; r < CURTAIN.rows; r++) for (let c = 0; c < CURTAIN.cols; c++) expect(cellOpen(LAND_S, c, r)).toBeGreaterThan(0.97);
+});
+
+test("the cells open in a wave from the top left: the first before the last, and each only ever opens further", () => {
+  const t = CURTAIN.start + 0.3;
+  expect(cellOpen(t, 0, 0)).toBeGreaterThan(cellOpen(t, 3, 2));
+  expect(cellOpen(t, 1, 0)).toBeGreaterThan(cellOpen(t, 1, 2));
+  for (let i = 1; i <= 40; i++) expect(cellOpen(3.7 + i * 0.03, 2, 1)).toBeGreaterThanOrEqual(cellOpen(3.7 + (i - 1) * 0.03, 2, 1));
+  for (let i = 0; i <= 60; i++) {
+    const v = cellOpen(3.5 + i * 0.03, 2, 1);
+    expect(v).toBeGreaterThanOrEqual(0);
+    expect(v).toBeLessThanOrEqual(1); // no overshoot
+  }
+});
+
+test("the borders start thick and thin to a hairline, going from black to the grid's light grey, never thickening again", () => {
+  expect(borderHalf(CURTAIN.thinFrom)).toBe(CURTAIN.line);
+  expect(borderHalf(INTRO_S)).toBeLessThan(1);
+  expect(borderHalf(INTRO_S)).toBeGreaterThanOrEqual(0.5);
+  for (let i = 1; i <= 40; i++) expect(borderHalf(4.3 + i * 0.02)).toBeLessThanOrEqual(borderHalf(4.3 + (i - 1) * 0.02));
+  expect(borderGrey(CURTAIN.thinFrom)).toBe(0);
+  expect(borderGrey(INTRO_S)).toBeGreaterThan(0.9);
+});
+
 test("something happens on every beat: the pose changes across each half second", () => {
-  for (let b = 0; b < 8; b++) {
+  for (let b = 0; b < 7; b++) {
     const a = JSON.stringify(poseAt(b * BEAT_S + 0.01, homes));
     const z = JSON.stringify(poseAt((b + 1) * BEAT_S - 0.01, homes));
     expect(a).not.toBe(z);
